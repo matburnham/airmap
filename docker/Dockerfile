@@ -4,7 +4,7 @@ FROM qgis/qgis:3.44.16@sha256:9747181506ed024cd805532a2bb301abfb45a2b1a681902e25
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      poppler-utils python3-pymupdf \
+      poppler-utils python3-pymupdf osmium-tool python3-shapely \
  && rm -rf /var/lib/apt/lists/*
 
 COPY fonts/ /usr/local/share/fonts/airmap/

@@ -9,4 +9,4 @@ exec docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$ROOT/data/cache/os":/os:ro \
   -v "$HOME/dev/airmap/data/raw/nats":/nats:ro \
   -w /work/spike/phase0 \
-  airmap-toolchain:0 "$@"
+  airmap-toolchain:1 "$@"

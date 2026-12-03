@@ -1,0 +1,45 @@
+# Reference squares for visual comparison against the CAA 1:250,000 chart (PLAN 3.2).
+# Only coordinates live here. Chart images are fetched into data/cache/mapwarper/
+# (local reference only, never committed; PLAN 9).
+#
+# map: Mapwarper map id (52803 = CAA 1:250k Sheet 8 England South scan, 2023 edition,
+#      covering about 50.4-52.7 N, 3.0 W-1.8 E).
+# centre: [lat, lon]; size_km: side of the square on the ground (26 km = 104 mm at 1:250k).
+squares:
+  - id: iow_west
+    title: Isle of Wight west and Solent
+    map: 52803
+    centre: [50.690, -1.470]
+    size_km: 26
+    looks_at: Coast, cliffs, woodland, built-up areas, roads, relief, VRP, obstacles,
+      CTA edge, hang/para winch site (Brighstone), lighthouse (the original three squares)
+  - id: salisbury_plain
+    title: Salisbury Plain
+    map: 52803
+    centre: [51.250, -1.800]
+    size_km: 26
+    looks_at: Danger areas with MATZ, glider site (Upavon), open downland relief, small towns
+  - id: reading
+    title: Reading and the Thames
+    map: 52803
+    centre: [51.450, -0.980]
+    size_km: 26
+    looks_at: Large town, motorway junctions (M4), multi-track rail, river, dual carriageways
+  - id: bristol
+    title: Bristol, Severn estuary, Chew Valley
+    map: 52803
+    centre: [51.400, -2.650]
+    size_km: 26
+    looks_at: Major airport CTR, city, estuary and foreshore, reservoirs, motorway interchange
+  - id: malvern
+    title: Malvern Hills and Worcester
+    map: 52803
+    centre: [52.120, -2.300]
+    size_km: 26
+    looks_at: Highest relief on the scan (about 1400 ft), contours and tints, town, river Severn
+  - id: portland
+    title: Portland and Weymouth
+    map: 52803
+    centre: [50.600, -2.420]
+    size_km: 26
+    looks_at: Coastal danger areas with coast-following boundaries, cliffs, foreshore, harbour

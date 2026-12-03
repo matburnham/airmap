@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-03 · **Status:** Phase 0 spike done except the printed-sheet measurement (section 7.1). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below. **Next step:** organiser prints and measures the spike sheet (7.1), then Phase 1
+**Date:** 2026-12-03 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 in progress (7.2). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below. **Next step:** organiser prints and measures the spike sheet (7.1), then Phase 1
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -219,7 +219,7 @@ Approximate map area at 1:250,000, assuming 6 mm print margins and a 20 mm margi
 
 ### 5.5 Environment
 
-Host has Docker 29.10.0; no GDAL, QGIS or pip. The toolchain runs in `airmap-toolchain` built from [docker/Dockerfile](docker/Dockerfile): `qgis/qgis:3.44.16` (LTR, Ubuntu 26.04, GDAL 3.12.2, pyproj 3.7.2), pinned by digest, plus `poppler-utils`, PyMuPDF and the bundled fonts (3.1 GB image). Build: `docker build -t airmap-toolchain:0 -f docker/Dockerfile .` `poppler-utils` in an Alpine container worked for `pdftotext`. 7 GB RAM: read large caches in place and build national outputs by region.
+Host has Docker 29.10.0; no GDAL, QGIS or pip. The toolchain runs in `airmap-toolchain` built from [docker/Dockerfile](docker/Dockerfile): `qgis/qgis:3.44.16` (LTR, Ubuntu 26.04, GDAL 3.12.2, pyproj 3.7.2), pinned by digest, plus `poppler-utils`, PyMuPDF, `osmium-tool`, shapely and the bundled fonts (3.3 GB image). Build: `docker build -t airmap-toolchain:1 -f docker/Dockerfile .` `poppler-utils` in an Alpine container worked for `pdftotext`. 7 GB RAM: read large caches in place and build national outputs by region.
 
 **Disk:** 35 GB free. The QGIS image, VectorMap District, Open Roads, Terrain 50, Open Names, the OSM extract and outputs will take most of it. Delete the Zoomstack zip after unpacking (4.3 GB) and build `chart.gpkg` with only the layers and columns needed.
 
@@ -388,6 +388,35 @@ Findings to carry forward:
 - A3 landscape with the strip along the bottom gives a 408 × 265 mm map (102 × 66 km), not the 97 × 71 km in 5.3; the vertical check line needs a home (spike puts it in a small panel over the map edge). Settle layout per paper/orientation in Phase 4.
 - The spike's airspace comes from the NATS KML footprints and is for the spike only; Phase 2 parses AIXM as planned.
 
+### 7.2 Phase 1 progress (2026-12-03)
+
+**Done:**
+- `airmap` package; run everything through [bin/airmap](bin/airmap) (toolchain image `airmap-toolchain:1`, which adds `osmium-tool` and shapely). `bin/airmap --sh "..."` runs any command in the container. Tests: `bin/airmap --sh "python3 -m pytest -q tests"`.
+- **Fetch** (`bin/airmap fetch [--only nats|os|osm] [--cache DIR]`), recorded in `data/manifest.json`:
+  - NATS: AIXM, obstacles, VRP chosen as effective on the build date (`_CORRn` handled), `.sha256` verified; aerosite CSV discovered from the resources page; AIP HTML ENR 2.2/5.5/5.1 for the effective AIRAC folder (computed from the 28-day cycle; there is no listing). Obstacles are now the 2026-11-26 file.
+  - OS: Downloads API, md5 checked, unpacked into `data/src/os/<product>/`, zip deleted (Terrain 50 grid kept zipped, read through `/vsizip/`). A cached copy with a different md5 is used and marked `stale_cache` (the cached Zoomstack is the 2026-04 release; OS lists a newer one). Unpacked files beside a cached zip are hard-linked, not re-unpacked.
+  - OSM: Geofabrik **no longer publishes a GB extract**; the dated UK extract (`united-kingdom-YYMMDD.osm.pbf`, 2.3 GB, md5 checked) is used and must be clipped to GB. `osmium tags-filter` keeps landmark and runway tags.
+  - A disk guard refuses any download or unpack that would leave under 5 GB free.
+- **Reference squares** (`bin/airmap reference`): [reference/squares.yaml](reference/squares.yaml) defines six 26 km squares on map 52803 (Isle of Wight west, Salisbury Plain, Reading, Bristol, Malverns, Portland; the scan reaches only 52.7°N, so high relief is the Malverns). Control points fitted second-order (RMS 74 m, max 122 m), unwarped WMS fetched in 512 px tiles, warped into each square's own centred TM. Stored in `data/cache/mapwarper/` (never committed).
+- **Comparison build** (`bin/airmap compare-build [square] [--cand A|B|C]`): shared terrain (relief bands, 200 ft contours, grid-summit spot heights) and candidates in one common schema ([airmap/build/candidates.py](airmap/build/candidates.py)); recipes in [airmap/build/generalise.py](airmap/build/generalise.py).
+- **Review sheets** (`bin/airmap --sh "python3 -m airmap.render.compare_sheet [square]"` → `build/compare/review_<square>.pdf`): A3, all panels at 1:250,000: chart scan, A, B, OS 250k raster, C, and chart with A overlaid; true VRP positions as magenta crosses.
+
+**Findings:**
+- Open Roads has `form_of_way` `Collapsed Dual Carriageway` (one centreline for a dual road) as well as separate `Dual Carriageway` links: the dual attribute needs no geometry merge; separate links merge visually with symbol levels.
+- Zoomstack has pre-generalised National/Regional/Local variants of woodland, surface water, waterlines and urban areas; A uses Regional.
+- Open Names has **no population**; ranking is by `local_type` only (City, Town, Village, Hamlet). Zoomstack `names` gives the same places, so names do not separate A from C.
+- **Spot heights come from VectorMap District** `spotheight` (33,263 surveyed points, metres), thinned to the highest within 5 km. Worcestershire Beacon reads 1394 ft, as on the chart; Herefordshire Beacon 1109 against the chart's 1114. Terrain 50 vector is therefore not fetched (`Terrain50Vector` stays defined but off by default). Grid-summit detection remains as a fallback.
+- VectorMap District has no land or urban layer: B's land is the area minus `tidal_water`, B's urban areas are buildings closed by 80 m (the slowest step: up to 54 s per square). Its roads carry `Collapsed Dual Carriageway` in `classification`; named places carry `font_height` (Extra Large … Small), usable as rank; its water lines are unnamed.
+- Zoomstack rail, stations and power lines match VMD feature for feature (same source).
+- **OSM landmarks** (purple on the review sheets; per-square counts printed on each sheet). Early read, to confirm on the printed sheets: hill figures, hill forts, lighthouses, runways and windmills look usable; `man_made=mast|tower` + communication gives far too many masts (101 in the Bristol square) and needs a selection rule (e.g. `height`) or moves to 6.2; `power=plant` includes solar farms and needs `plant:source` filtering; `natural=cliff` is plentiful on coasts (candidate for the 6.2 cliff item); monuments need a rule. Nodes and areas for the same object are merged within 300 m.
+- QGIS labelling: road geometry must not be a label obstacle, road numbers need merged lines and a repeat distance (60 mm), and place labels need top priority, or towns go unlabelled. QGIS expressions do not support `CASE value WHEN …` (the label silently disappears); use `CASE WHEN …` or `map_get`.
+
+**Visual review (ready):** `build/compare/review_<square>.pdf` for all six squares (built 2026-12-03). The organiser prints them at actual size on A3, scores A, B and C (position, clutter, road classes, urban shape, coast, legibility), picks the base source, and says which landmark classes to keep. Later the same squares are re-rendered for Phase 3 style rounds. Rebuild: `bin/airmap compare-build && bin/airmap --sh "python3 -m airmap.render.compare_sheet"` (about 4 minutes).
+
+**Still to do in Phase 1:** act on the review (chosen source, recipe tuning, landmark classes kept or moved to 6.2 with reasons); clip the UK OSM extract to GB; decide whether to keep the full 2.3 GB OSM file (`--drop-osm-full`); refresh the stale Zoomstack if A is chosen.
+
+**Disk (2026-12-03, after Phase 1 downloads):** 35 GB free. Largest items: VMD 7.9 GB, Zoomstack 12.6 GB (+4.3 GB zip in `one-off-data/`), OSM UK 2.3 GB, Open Names 2.2 GB, Open Roads about 2 GB, toolchain image 3.3 GB (`:0` removed).
+
 **Task overlay (future):** the competition task format is unknown. Likely approach: one internal GeoJSON form (ordered turnpoints with name, position, optional radius; track line) with adapters for CSV, GPX, KML and any real task format; orientation and centre chosen to fit the task. Labels and track styling must leave ground features along the track readable.
 
 ## 8. Acceptance criteria (proposed)
@@ -457,8 +486,8 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 
 ### 12.2 State of the repository (2026-12-03)
 
-- Files: `PLAN.md`, `PLAN_REVIEW.md`, `PROBLEM_DEFN.md` (original statement), `PROBLEM_DEFN.md.bak`, `.env`, `one-off-data/`, `.gitignore`, `docker/`, `fonts/`, `spike/phase0/`. Ignored: `.env`, `one-off-data/`, `data/` (download cache; holds Terrain 50 `data/cache/os/terr50_gagg_gb.zip`), `build/` (outputs), `*.bak`.
-- `.gitignore` exists (Phase 0). No commits yet.
+- Files: `PLAN.md`, `PLAN_REVIEW.md`, `PROBLEM_DEFN.md` (original statement), `PROBLEM_DEFN.md.bak`, `.env`, `one-off-data/`, `.gitignore`, `docker/`, `fonts/`, `spike/phase0/`, `airmap/` (package), `bin/airmap`, `tests/`, `reference/squares.yaml`. Ignored: `.env`, `one-off-data/`, `data/` (download cache; holds Terrain 50 `data/cache/os/terr50_gagg_gb.zip`), `build/` (outputs), `*.bak`.
+- Phase 0 committed (`11a0447`). Phase 1 work so far is not committed.
 - `one-off-data/` holds the Zoomstack zip and GeoPackage, `52803.tif` and `CCF03122026.pdf`.
 - An earlier implementation is in `~/dev/airmap` (`HANDOVER_PROBLEM.md`, `HANDOVER_SOLUTION.md`). Its `data/raw/nats/` holds the 2026-11-26 AIXM, obstacle (2026-10-29), VRP and UAS files, usable as a cache.
 - Files downloaded while researching (legend, aerosite CSV, ENR HTML) were kept in temporary storage only; fetch them again.
