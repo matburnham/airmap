@@ -1,0 +1,493 @@
+# airmap: Build Plan and Handover
+
+**Date:** 2026-12-03 · **Status:** Phase 0 spike done except the printed-sheet measurement (section 7.1). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below. **Next step:** organiser prints and measures the spike sheet (7.1), then Phase 1
+**Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
+
+## 1. Purpose
+
+Microlight competition pilots fly pre-plotted tracks at low level, using 1:250,000 CAA VFR charts for track-keeping, timing, photo-spotting and airfield awareness. Organisers currently photocopy sections of the official chart.
+
+Build a reproducible pipeline from open and official data that produces **scale-accurate printable charts**, visually comparable to the CAA 1:250,000 chart. Organisers print them and issue them to competitors free of charge for temporary use, and may also distribute them electronically. A slippy map is secondary and comes after v1. The aim is to improve on current practice; overlaying the task on the sheet is a future feature.
+
+**Use in flight:** a task is expected to fit on one sheet (A4 or A3, chosen to suit it); sets of joined sheets are not needed. Microlights fly at under about 80 mph; photo-spotting is typically flown at about 60 mph (the organiser's Skyranger). At 1:250,000, 60 mph is about 1.6 km or 6.4 mm on the sheet per minute, which sets the pace at which features must be found and read.
+
+## 2. Requirements
+
+### 2.1 Printed chart (primary, v1)
+
+| Item | Requirement |
+|---|---|
+| Output | PDF, vector (no embedded raster images; see 5.7) |
+| Printers | Any colour A4 or A3 printer; no printer-specific output. A Brother MFC-J5620DW is available for testing |
+| Paper | A4 and A3, portrait or landscape, chosen to suit the task. No strip maps |
+| Scale | 1:250,000. 1:200,000 is a future phase |
+| Orientation | True north up, always |
+| Projection | Transverse Mercator centred on the sheet (see 5.2) |
+| Graticule | Latitude/longitude |
+| Marginalia | Scale, scale bar, 100 mm check lines **in both axes**, "print at actual size, do not fit to page", AIRAC date, data versions, OS and OpenStreetMap attribution, notices, "not for navigation" disclaimer, "obstacles below 328 ft AGL may not be shown", "true north up; magnetic variation not shown", maximum meridian convergence at the sheet edge, list of hazard categories not depicted |
+| Interface | Command line in v1. Web frame picker later |
+
+### 2.2 Slippy map and other outputs (after v1)
+
+Raster tiles in `EPSG:3857` from the same style, with a minimal viewer, hosted as static files; also usable from QGIS. The style is designed for one scale (symbols in paper millimetres), so tiles are rendered at **one native zoom** (about z11, roughly 1:170,000 at 51°N) and the viewer over- and under-zooms; no scale-dependent restyling. No MapLibre vector style. Integration into the airfield maps website is out of scope.
+
+Further output, also after v1: georeferenced GeoTIFF (a national image at 300 dpi is about 33k × 47k px; build by region).
+
+### 2.3 Scope
+
+- **Great Britain.** Northern Ireland, Isle of Man and Channel Islands are deferred (OS products do not cover them; the cached Zoomstack has no features in an Isle of Man test window). Source data that covers them (AIXM, ENR 5.5, aerosites) is filtered to GB.
+- England South, especially the Isle of Wight and Salisbury Plain, is the first comparison area.
+- The data build is GB-wide; sheets can be produced anywhere in GB.
+- Rebuildable on each 28-day AIRAC cycle, with outputs stamped with source versions. This is part of v1.
+
+### 2.4 Airspace and obstacle rules
+
+Rules below are checked against the legend text (3.1) and the 2026-11-26 data.
+
+- **Vertical limit** (legend, verbatim intent): the chart's limit is 5000 ft ALT. Airspace with a base of FL55 is also shown, **except where a minimum ALT above 5000 ft applies**. The minimum comes from AIXM `minimumLimit` (8 volumes carry it: e.g. Moray CTA 9, FL55 minimum 5200 ft, is **not** shown; Strangford CTA 12, FL55 minimum 5000 ft, **is** shown). A 5500 ft altitude base is excluded.
+- **Controlled airspace labels:** class letter; base and upper limit, or base followed by "+" when the upper limit is FL195. Where the data gives more than one class (`D,C` or `A,C`; 9 volumes on 2026-11-26), the build report lists each case for review; the display rule is decided from those cases.
+- **Tint banding:** wide band on the inside of the extremity of the **union of displayed controlled airspace**; narrow band at level changes within it. Neighbouring sectors are densified separately and do not coincide exactly, so snap (e.g. 10 m) before the union to avoid slivers appearing as false level changes.
+- **ATZs** lying wholly within controlled airspace are not shown. Defined as: laterally inside the union of surface-based controlled airspace whose upper limit is at or above the ATZ top. An ATZ under a CTA with a raised base is shown.
+- **ATZ source:** AIP dataset (`type` `RAS`, `localType` `ATZ`), not the drone Flight Restriction Zones.
+- **Prohibited, restricted and danger areas:** AIXM `type` `P`, `R`, `D` **with empty `localType`** (2026-11-26: P 2, R 47, D 219). `R`/`RPZ` (504) and `R`/`FRZ` (308) are drone-only zones and are never drawn. Labels: identifier and upper limit (thousands of ft AMSL or FL); broken boundary where the area is activated by NOTAM. Prefixes (`*` `†` `§` `¶`), the upward arrow and the SUACS/SUAAIS frequency table are **deferred** (6.2) and named on the sheet as not depicted.
+- **Obstacles:** land obstacles 328 ft (100 m) AGL and above. The official chart also shows permanent offshore obstacles of any height; the dataset starts at 328 ft, so lower offshore ones are a **known gap**. Label with elevation AMSL (italic) and height AGL (in brackets). Cranes (`CRANE`, 577 records, largely temporary) are **not shown**, as on the official chart.
+- **Hang/para gliding winch sites:** maximum cable altitude AMSL = site elevation + max(2000 ft, notified upper limit AGL), shown as `/n.n` thousands, rounded up. All 12 AIXM hang-glider sites are treated as winch sites until checked against the chart (the `(W)` name marker is unreliable: only North Luffenham has it, yet Limerstone Down is charted). Non-winch sites are not shown.
+- **Glider launching sites:** from ENR 5.5. Maximum winch altitude AMSL = site elevation + notified upper limit AGL. How to show primary and additional activity (legend a/b/c) is settled during Phases 2–3 by reviewing rendered sites against the chart; start with `(AD)` in the ENR 5.5 name meaning additional activity at an aerodrome.
+- **Aerodromes:** see 6.4. A curated list will be supplied later; the design must accept it as an extra input.
+
+### 2.5 Out of scope for v1
+
+NOTAMs and temporary airspace; strip maps; task track and turnpoint overlay; scoring, timing marks and photo marking; magnetic variation; black-and-white or greyscale output; end-user web UI; slippy map, viewer and GeoTIFF (2.2); 1:200,000 scale; sets of joined sheets; danger-area prefixes and frequency table; Northern Ireland. See 6.2 for chart features and section 7 for future work.
+
+## 3. Reference material
+
+### 3.1 Air information legend
+
+<https://nats-uk.ead-it.com/cms-nats/export/sites/default/en/Charts/vfr-charts/1250k-chart-amendments/QUARTERLEGENDA4_2025.pdf>
+
+One A4 vector page, 136 KB, © CAA. `pdftotext -layout` (poppler, run in a container) gives the full text. It covers **air information only**. Topographic references are in 3.3 and 3.4. Points worth knowing without re-reading:
+
+- Danger-area prefixes: `*` byelaws prohibit entry (ENR 1.1); `†` Special Use Airspace Crossing Service (SUACS); `§` Special Use Airspace Activity Information Service (SUAAIS); `¶` pre-flight information by telephone. DACS and DAAIS are no longer used. Unit frequencies are listed on each chart.
+- Winch cable altitude uses a minimum cable height of 2000 ft AGL plus site elevation.
+- Parachute drop zones: circle of 1.5 or 2 NM up to FL150.
+
+### 3.2 Chart reference squares
+
+Mapwarper map `52803` (CAA 1:250k Sheet 8, England South). WMS template:
+
+`https://mapwarper.net/maps/wms/52803?FORMAT=image%2Fpng&STATUS=unwarped&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A4326&BBOX=<x0>,<y0>,<x1>,<y1>&WIDTH=256&HEIGHT=256`
+
+With `STATUS=unwarped` the BBOX is in scan pixels (13040 × 10046, y measured upwards, about 25 m per pixel). Sizes of 512 × 512 and 1024 × 768 work; one 768 × 768 request came back cropped, so check returned dimensions.
+
+| Square | BBOX (pixels) | Approx. bounds W, S, E, N | Visible features |
+|---|---|---|---|
+| Thorness Bay | 4366.336,1007.616,4702.208,1343.488 | -1.438, 50.695, -1.317, 50.770 | Coast, woodland, roads, built-up area, spot height, contour, CTA edge, obstacle, names |
+| Needles | 3694.592,671.744,4030.464,1007.616 | -1.676, 50.620, -1.556, 50.695 | VRP and label box, lighthouse and light character, cliffs, sea |
+| Brighstone Bay | 4366.336,671.744,4702.208,1007.616 | -1.439, 50.619, -1.319, 50.694 | Roads, relief, single and grouped obstacles, CTA edge, hang/para winch site |
+
+**Georeferencing:** control points are at `https://mapwarper.net/api/v1/maps/52803/gcps` (11 points; their y is measured downwards). RMS fit residuals: plain lat/lon affine 1660 m; Transverse Mercator affine 158 m; second-order polynomial 74 m (about 0.3 mm on paper). So compare in a metric projection, and add local control points per square (VRPs, obstacles, coast) to reach better than 50 m.
+
+`one-off-data/52803.tif` is Mapwarper's warped version (`EPSG:4326`, 15295 × 7347), which looks vertically squashed. Its extent matches a second-order polynomial fit of the control points in lat/lon (so expect errors of the order of 100 m). It is resampled and JPEG compressed: useful offline, but prefer unwarped WMS squares georeferenced with our own fit. A square can be located from a latitude/longitude, so only a place or feature name is needed to add one.
+
+**Further squares needed:** motorway junction with multi-track rail; large town; high relief (Wales or Lake District); danger area with MATZ (Salisbury Plain); coastal danger area (Portland or Lyme Bay, to check coast-following boundaries); glider winch site (Lasham or Upavon); major airport with CTR; unlicensed, military and disused aerodromes; wind farm; power lines; reservoir and estuary.
+
+### 3.3 Further legend and topographic references
+
+| Reference | Location (unwarped BBOX, pixels) | Use and limits |
+|---|---|---|
+| [Map 52828](https://mapwarper.net/maps/52828), 1:250k Sheet 2 (7581 × 12734) | Legend: 5870,10134,7581,12734 | Air information only, and an **older edition** (e.g. obstacles "above 300ft"). 3.1 takes precedence |
+| Map 52828, Cairngorms | 3100,5300,3900,6100 | 1:250k high relief: contours labelled 1600–2200 ft indicate a **200 ft interval**; yellow-to-orange tints; spot heights in feet |
+| [Map 52835](https://mapwarper.net/maps/52835), 1:500k Southern England (24907 × 19896) | Topographic key: 21500,900,24100,3400 | Road, railway, built-up area, landmark and spot height conventions. **Not the 1:250k style:** it uses 500 ft contours, brown tints at 500/1000/2000/3000 ft and red roads |
+
+### 3.4 1:250k topographic key (primary topographic reference)
+
+`one-off-data/CCF03122026.pdf`: the organiser's scan of the key panel on a 2023 Sheet 8 chart (one 300 dpi JPEG, 2456 × 3484, scanned upside down and slightly skewed). © CAA; local reference only, never committed. Transcribed here so it rarely needs re-reading:
+
+- **Relief:** contours every **200 ft**; tint bands with boundaries at 200, 400, 600, 800, 1000 and 1400 ft, running from white through pale yellow to gold above 1400 ft. Spot elevations: dot and height in feet. Horizontal datum WGS84.
+- **Roads:** motorway (blue; service areas, limited-access service areas, numbered junctions; under construction); main road (orange, wider form for dual carriageway; numbered); secondary road (yellow, also with dual form); main road under construction; narrow road with passing places; other road (thin white, black edged); road tunnel; roundabouts and intersections.
+- **Railways:** one symbol for **multiple and single track**; station; dismantled railway; narrow gauge; road crossing over/under; tunnel.
+- **General:** canal, lake, bridge, marsh, buildings, wood, sand, foreshore with high and low water marks, flat rock, cliff, coastal slopes, lighthouse, windmill.
+- **Landmarks:** wind generator, racecourse, radio or TV mast, ground marks (hill figures), annotated landmark, antiquity (hill fort).
+
+Tint colours should be judged against chart squares as well, since scan colour is not calibrated.
+
+## 4. Data sources
+
+All scripts **download from the original source**. A `--cache <dir>` option may use local copies. `one-off-data/` is a temporary convenience and must never be required. Copies of the 2026-11-26 NATS files are also in `~/dev/airmap/data/raw/nats/` (earlier project).
+
+### 4.1 NATS (AIRAC 2026-11-26 checked)
+
+Index page: <https://nats-uk.ead-it.com/cms-nats/opencms/en/Publications/digital-datasets/>
+
+| Dataset | File | Provides |
+|---|---|---|
+| AIP, AIXM 5.1 | `EG_AIP_DS_<date>_XML.zip` (3.6 MB; 72 MB unpacked) | 2399 airspaces (see 5.6 for what they contain); 121 `AirportHeliport` (75 `AD`, 41 `AH`, 5 `HP`), runways and centreline points, navaids. **No glider or microlight sites, no MATZ** |
+| Obstacles Area 1 | `EG_OBS_DS_AREA1_FULL_<date>_XML.zip` | About 10,570 obstacles, minimum 328 ft AGL: 9,157 wind turbines, 577 cranes, 272 towers, 211 buildings, 96 rigs, 85 transmission-line points and others. `lighted` populated (1,968 yes). Grouping: only 88 obstacles carry multi-obstacle groups (`M2`–`M13`); turbines are individually `S`. Cables are points linked only by a remark (e.g. "DEVON and SOMERSET S/CABLE") |
+| VRPs | `EG_VRP_DS_AREA1_FULL_<date>_CSV.zip` (2026-09-03) | About 400 points: name, lat, lon, aerodrome, ICAO, valid-from. Effective date differs from the AIP cycle |
+| Aerosite database | CSV linked from <https://nats-uk.ead-it.com/cms-nats/opencms/en/Charts/vfr-charts/Resources/>; the file name contains its date (`VFR-Database-Unlicensed-Military-and-Foreign-Aerosites-29-Oct-2026.csv`), so discover it from the page | 671 sites with coordinates (483 active, 188 disused; types AD, HELI, NAV, blank for disused); `Civ/Mil Traffic`; `SHEET 1`–`8` flags. **Activity columns are nearly empty** and there is no vertical-limit or runway pattern data (see 6.4) |
+| AIP HTML, ENR 2.2 | `www.aurora.nats.co.uk/htmlAIP/Publications/<date>-AIRAC/html/eAIP/EG-ENR-2.2-en-GB.html` | **MATZ table (para 2.4), 27 zones** with centre, core radius, stub bearings, stub lengths and limits in ft ALT |
+| AIP HTML, ENR 5.5 | `.../EG-ENR-5.5-en-GB.html` | **81 glider sites** (with `(W)` winch, `(T)` aerotow, upper limit AGL, site elevation), **76 microlight sites**, 28 parachute, 12 hang-glider and 40 kite sites; "Training Aerodrome" remarks |
+| AIP HTML, ENR 5.1 | `.../EG-ENR-5.1-en-GB.html` | Danger-area detail; cross-check only in v1 |
+
+Fetch rules: discover links from the index pages; choose the dataset **effective** on the build date (the next cycle is listed alongside); handle suffixes such as `_CORR1`; verify the enclosed `.sha256` (present in the AIXM, obstacle and VRP zips). The AIP HTML has no checksum: store the fetched pages in the build cache and record their AIRAC folder. The HTML embeds stable field tokens (e.g. `TAIRSPACE;TXT_NAME;<id>`, `TAIRSPACE_VOLUME;VAL_DIST_VER_UPPER;<id>`); parse against these rather than layout.
+
+### 4.2 Ordnance Survey (OGL v3)
+
+Listing, no key needed: `https://api.os.uk/downloads/v1/products/<id>/downloads`. Cycle is independent of AIRAC.
+
+| Product | GB download | Notes |
+|---|---|---|
+| `OpenZoomstack` GeoPackage | 4.3 GB (12.6 GB unpacked) | Cached copy in `one-off-data/` (inner file dated 2026-04-21; 2026-12 is current) |
+| `VectorMapDistrict` GeoPackage | 3.4 GB | Candidate base; contents not yet checked |
+| `OpenRoads` GeoPackage | 1.0 GB | Road class, primary flag, carriageway form. Dual carriageways are mostly two separate links |
+| `OpenRivers` GeoPackage | 52 MB | |
+| `Terrain50` ASCII grid | 162 MB | Relief tints and contours in feet. Check whether the Terrain 50 vector (contour) product has spot heights before deriving them from the grid |
+| `OpenNames` GeoPackage | 210 MB | Place-name selection |
+| `250kScaleColourRaster` | 134 MB | Generalisation benchmark only |
+
+Zoomstack layers checked: `roads_national` (Motorway, Primary), `roads_regional` (A, B), `roads_local`; `rail` (single, multi track, narrow gauge); `railway_stations`; `etl` (electricity transmission lines); `contours` (metres); `woodland`, `urban_areas`, `surfacewater`, `waterlines`, `foreshore`, `land`, `names`, `sites` (498 "Air Transport" polygons, usable as aerodrome field limits), `airports` (45 points only). It has **no spot heights, no terrain grid, and no dual/single carriageway attribute** in its road layers.
+
+OS Strategi and Meridian 2: no official download found; not candidates.
+
+`.env` holds OS API credentials. The downloads above did not need them for listing.
+
+### 4.3 OpenStreetMap (ODbL)
+
+**Agreed** as the source for landmarks and for runway patterns that NATS and OS do not provide. No GB-wide alternative covers these: Historic England's heritage list (OGL) is England-only and Wikidata (CC0) is patchy for runways and windmills; both may be used later as cross-checks.
+
+- Source: Geofabrik Great Britain extract (`.osm.pbf`), versioned by its date in the manifest. Size to be checked against free space before downloading.
+- Extract only the tags needed, with `osmium tags-filter` or `ogr2ogr`, into `chart.gpkg`:
+
+| Feature | Tags (to be confirmed in Phase 1) |
+|---|---|
+| Lighthouses | `man_made=lighthouse` |
+| Windmills (traditional) | `man_made=windmill` |
+| Racecourses | `leisure=track` + `sport=horse_racing`, or racecourse areas |
+| Radio/TV masts below 328 ft | `man_made=mast\|tower` + `tower:type=communication` |
+| Hill figures | `man_made=geoglyph` |
+| Hill forts | `historic=archaeological_site` + `archaeological_site=fortification`, or `historic=hillfort` |
+| Annotated landmarks (power stations, mines, monuments) | `power=plant`, `man_made=mineshaft`, `historic=monument` (selection rule in Phase 3) |
+| Runway patterns | `aeroway=runway` (lines or areas), for military, unlicensed and disused aerodromes |
+
+- Completeness and tagging vary; each class is spot-checked against reference squares, and a class that is unreliable moves to 6.2 with its reason.
+
+## 5. Architecture
+
+### 5.1 Pipeline
+
+```
+fetch (versioned manifest, checksums)
+  → ingest: GDAL; purpose-written AIXM parser; ENR 2.2 and ENR 5.5 HTML parsers; OSM tag extract
+  → chart.gpkg (generalised, chart-oriented layers; see 5.2 for CRS)
+  → one QGIS project assembled by script (single style, single renderer)
+       ├─ PDF per sheet, headless PyQGIS                   [primary, v1]
+       ├─ national GeoTIFF                                 [after v1]
+       └─ EPSG:3857 raster tiles at one native zoom
+          → PMTiles + minimal viewer                       [after v1]
+```
+
+**Why QGIS only:** one style avoids drift between print and web, gives vector PDF in a custom projection, and its label engine resolves collisions across layers. Accepted cost: web tiles are raster, single-scale, with no client-side restyling. Phase 0 must prove the risky parts (section 7); revisit if it fails.
+
+**Style source:** per-layer QML style files, editable in QGIS Desktop, are the source of truth; the script assembles them, the data sources and the print layouts into the project. Colours and line widths are defined once as project colours/variables (`project_color('…')`), so a greyscale variant can be added.
+
+### 5.2 Projection and north
+
+- **Storage:** OS data stays in `EPSG:27700`. AIXM, ENR, VRP, obstacle, aerosite and OSM data stay in `EPSG:4326` (their native CRS, lat/lon axis order in AIXM). The renderer reprojects both. Geometric operations (unions, buffers, the ATZ-in-CAS test, clustering) run in a metric CRS.
+- **Datum:** the OSTN15 grid is preferred but not critical: Helmert versus OSTN15 differs by about 2–5 m, 0.02 mm at 1:250k. Use the same transformation in ingest and render.
+- **Render:** each sheet in a Transverse Mercator on WGS84, scale factor 1, central meridian and origin at the **projection centre**, which is the sheet centre. Sets of joined sheets are not needed, because a task fits on one sheet (section 1).
+- **True north** is exactly up along the central meridian. Elsewhere meridians tilt by the convergence, about Δλ·sin φ: at an A3 landscape edge (±48.5 km from centre) 0.53° at 50.7°N and 0.70° at 58°N. Scale error at that distance is 3×10⁻⁵ (under 0.01 mm per 100 mm). The margin states the maximum convergence on the sheet, and the graticule shows local north.
+- Plain `EPSG:27700` output would put grid north up, which differs from true north by up to about 3.4° in west Scotland (about 0.5° on the Isle of Wight).
+
+### 5.3 Command line (indicative)
+
+```
+airmap fetch [--airac DATE] [--cache DIR]
+airmap build [--bbox ...]
+airmap sheet --centre LAT,LON
+             --paper a4|a3 --orientation portrait|landscape -o sheet.pdf
+airmap tiles                                   # after v1
+```
+
+Never rescale a sheet to fit content.
+
+Approximate map area at 1:250,000, assuming 6 mm print margins and a 20 mm marginalia strip (portrait; swap for landscape): A4 49 × 66 km; A3 71 × 97 km. (At 1:200,000, future: A4 40 × 53 km; A3 57 × 77 km.)
+
+### 5.4 Design allowances for future features
+
+- Keep the sheet layout able to take an extra overlay layer (task track, turnpoints).
+- Colours and line styles defined in one place (5.1), so a greyscale variant can be added.
+
+### 5.5 Environment
+
+Host has Docker 29.10.0; no GDAL, QGIS or pip. The toolchain runs in `airmap-toolchain` built from [docker/Dockerfile](docker/Dockerfile): `qgis/qgis:3.44.16` (LTR, Ubuntu 26.04, GDAL 3.12.2, pyproj 3.7.2), pinned by digest, plus `poppler-utils`, PyMuPDF and the bundled fonts (3.1 GB image). Build: `docker build -t airmap-toolchain:0 -f docker/Dockerfile .` `poppler-utils` in an Alpine container worked for `pdftotext`. 7 GB RAM: read large caches in place and build national outputs by region.
+
+**Disk:** 35 GB free. The QGIS image, VectorMap District, Open Roads, Terrain 50, Open Names, the OSM extract and outputs will take most of it. Delete the Zoomstack zip after unpacking (4.3 GB) and build `chart.gpkg` with only the layers and columns needed.
+
+Repository: git initialised, no commits. **First task:** add `.gitignore` covering `.env`, `one-off-data/`, downloads and outputs.
+
+### 5.6 AIXM parser
+
+Facts from the 2026-11-26 file:
+
+- Each `Airspace` has exactly one volume and one polygon; no interior rings; no `GeoBorder` references; all limits numeric; CRS `EPSG:4326`, lat/lon order.
+- Geometry primitives: `GeodesicString`, `ArcByCenterPoint`, `CircleByCenterPoint` and `LineStringSegment`. Radii in `[nmi_i]`, `m` and `[ft_i]`.
+- Limits: value, unit (`FT`, `FL`) and reference (`SFC`, `MSL`, `STD`); keep all three. Upper reference `SFC` means above ground (hang-glider sites).
+- `minimumLimit` on 8 volumes: needed for the FL55 rule (2.4).
+- Useful fields: `activity` (e.g. `PARACHUTE`, `HANGGLIDING`, `OTHER:KITE`, `HI_RADIO`, `GAS`, `LASER`, `SHOOTING`), `classification`, `radius`, and free-text notes (e.g. "Site elevation: 550 FT AMSL", "Activated by NOTAM").
+
+Traps that would draw wrongly **without** failing a naive parser; each has a unit test on a real feature:
+
+1. **Drone zones typed as restricted:** `R`/`RPZ` and `R`/`FRZ` are never drawn (2.4).
+2. **Coast-following boundaries stored as straight chords.** A point note says "then along the coastline" (or "along the east coast of …", "along the north coast of …"), but the segment has two points. Affected: Portland (several), Lyme Bay North, Shoeburyness, Raasay, Cape Wrath (South East), plus areas not drawn. Fix: detect the note and replace the chord with the OS high-water line between the two vertices; where that is ambiguous, use a reviewed override geometry. List affected features in the build report.
+3. **`LineStringSegment` means a parallel of latitude** ("following the line of latitude"): densify linearly in lat/lon, not as a geodesic. `GeodesicString` is densified as geodesics; arcs by centre and radius on the ellipsoid, honouring direction.
+4. **No limits:** 282 airspaces (FBZ, E3 orbit areas) have no limits; they are excluded by type before limit parsing.
+5. **`D_OTHER` with empty `localType` (274)** mixes parachute, hang-gliding, kite, HIRTA, gas venting, laser and shooting areas; they are told apart only by `activity`.
+
+Selection is an explicit table mapping (`type`, `localType`, `activity`) to a feature-inventory row or to "not drawn". Any combination not in the table, any unrecognised geometry or unit fails the build. The 2026-11-26 combinations are listed in [PLAN_REVIEW.md](PLAN_REVIEW.md) evidence and should seed the table.
+
+### 5.7 Vector PDF rules
+
+The PDF must contain no raster images. Known QGIS behaviour, to be confirmed in Phase 0:
+
+- Layer opacity, blend modes and draw effects (shadows, glows) rasterise the layer or the whole map on PDF export. Use colour alpha in symbols instead; no layer opacity, no blend modes, no effects. Label buffers (halos) are allowed.
+- Raster layers are images. Relief tints are therefore **polygonised** in the data build (`gdal_contour -p` on Terrain 50 in feet), not rendered from the grid. No hillshade.
+- Fonts: open fonts bundled in the repository and installed in the container; embedded in the PDF. Text kept as text where possible. Bundled: Fira Sans and Fira Sans Condensed (SIL OFL, [fonts/](fonts/)). Fira has no prime (′, U+2032): QGIS silently substituted DejaVu Sans, so graticule labels use an apostrophe; `pdffonts` catches any such fallback.
+- Check: `pdfimages -list` on every test sheet returns nothing; `pdffonts` shows all fonts embedded.
+
+### 5.8 Base-map generalisation
+
+The first attempt failed on this (jagged geometry, fragmented urban areas). Each layer gets a written recipe, developed in Phase 1 and applied before sources are compared:
+
+| Layer | Starting recipe |
+|---|---|
+| Urban areas | Buffer, dissolve and close (buffer out then in, e.g. 100–200 m), drop small areas, simplify |
+| Woodland | Area threshold, dissolve, simplify |
+| Water | Lakes by area threshold; rivers by rank/name from Open Rivers; coast from OS high-water line |
+| Roads | Select classes per 3.4; merge dual carriageways (shared casing drawn as one road, or a centreline from the paired links); simplify |
+| Contours | From Terrain 50 in feet at 200 ft; smooth; drop short closed loops |
+| Relief tints | Polygonised bands at 200/400/600/800/1000/1400 ft; smooth; drop small islands |
+| Spot heights | From the Terrain 50 vector product if present; otherwise summit detection with a prominence rule (grid summits read low; note this) |
+| Names | Selection by place type and population rank from Open Names/Zoomstack |
+
+Benchmark: `250kScaleColourRaster` and the chart squares.
+
+## 6. Feature inventory
+
+Drawn from the legend and reference squares. Keep it as a file in the repository (symbol, source, rule, in/out, status); it is the specification for the style. Any change between in and out is recorded there with its reason.
+
+### 6.1 In v1
+
+| Feature | Source | Rule or note |
+|---|---|---|
+| Coast, land/sea, lakes, rivers | Base-map comparison (Phase 1) | 5.8 |
+| Woodland, urban areas | Base-map comparison (Phase 1) | Flat fills; urban dissolved, no streets (5.8) |
+| Roads by class as in 3.4, dual carriageways, numbers, motorway junction numbers | Zoomstack and/or Open Roads | Zoomstack lacks the dual carriageway attribute; Open Roads has it but as separate links (5.8) |
+| Railways, stations, narrow gauge, tunnels | Zoomstack `rail`, `railway_stations` | Single and multiple track share one symbol |
+| Relief tints, contours, spot heights | Terrain 50 | 200 ft contours; tint boundaries as in 3.4; tints polygonised (5.7) |
+| Place and water names | Open Names / Zoomstack | Selection and ranking rules (5.8) |
+| Power lines | Zoomstack `etl` | Without the "200+" distinction |
+| Latitude/longitude graticule | Generated | |
+| Controlled airspace boundaries and labels | AIXM | 2.4: banding on the union, labels, "+", class letter |
+| Surface-based controlled airspace and ATZ tint | AIXM | |
+| ATZ | AIXM | 2.4 rule |
+| MATZ and stubs | ENR 2.2 para 2.4 table | **Not in AIXM.** Parse the 27-row table: centre, core radius (5 NM, or 3 NM at two zones), stub bearings and lengths (usually 5 NM; 2 and 3 NM at two zones), stub width 4 NM, limits in ft ALT. Reviewed override file for remarks cases: Warton (20 × 6 NM rectangle), Lakenheath/Mildenhall (joined circles, extended stubs), Culdrose/Predannack combined zone |
+| Prohibited, restricted, danger areas | AIXM | 2.4: identifier and upper limit; broken boundary for NOTAM activation, classified from notes ("Activated by NOTAM" = NOTAM only; "… and as activated by NOTAM" = scheduled, solid) with a reviewed override list. No prefixes in v1 |
+| RMZ, TMZ | AIXM | `RAS`/`RMZ`, `RAS`/`TMZ`, `OTHER:TMZ` |
+| Obstacles, wind turbines and farms, cables | Obstacle dataset | Single, multiple, lit/unlit (`lighted`), 1000 ft+ symbols. Wind farms by spatial clustering (best effort: e.g. turbines within 1 km form a group; minor/major split by turbine count), then the output is reviewed against reference squares and the official chart. Cables by chaining `TRANSMISSION_LINE` points with the same remark. Cranes not shown |
+| Aerodromes: licensed, unlicensed, military, heliports, disused | AIXM + aerosite CSV + OSM runways | 6.4 |
+| Glider launching sites | **ENR 5.5** | `G` symbol with maximum winch altitude AMSL (2.4); `(W)` winch, `(T)` aerotow (**not** "Training") |
+| Microlight sites | **ENR 5.5** | `M` symbol |
+| Training and unusual-activity aerodrome marks | **ENR 5.5** ("Training Aerodrome" remarks); ENR 1.1 if needed | `T`, `U` symbols; source confirmed in Phase 2 |
+| Hang/para winch launch sites | AIXM (`activity` `HANGGLIDING`) | 2.4 formula |
+| Parachute drop zones | AIXM (`activity` `PARACHUTE`) | Circle from the AIXM geometry (1.5 or 2 NM) |
+| Landmarks: windmills, lighthouses, racecourses, radio/TV masts below 328 ft, hill figures, hill forts, annotated landmarks | **OpenStreetMap** (4.3) | As shown on the 1:250k chart. A class with unreliable data moves to 6.2 with the reason |
+| VRPs | VRP dataset | Circle-cross and boxed name |
+
+### 6.2 Out of v1
+
+These are limitations of the v1 chart. "Future" items are wanted later; "Omitted" items are not planned unless requested.
+
+| Feature | Status | Reason |
+|---|---|---|
+| Task track and turnpoints | Future | Task format unknown |
+| Magnetic variation (isogonals) | Future | Not needed for v1 |
+| Black-and-white or greyscale variant | Future | Colour printing assumed |
+| Curated aerodrome list | Future | To be supplied |
+| Danger-area prefixes (`*` `†` `§` `¶`), upward arrow, SUACS/SUAAIS frequency table | Future (**deferred by agreement**) | `*` byelaw status is in neither AIXM nor ENR 5.1 (needs ENR 1.1); the others are free text only. Named on the sheet as not depicted |
+| Kite, model and rocket sites; bird sanctuaries; HIRTA; gas venting; laser sites; AIAA | Future | Kite, HIRTA, gas and laser are in AIXM `D_OTHER` by `activity`; not yet styled |
+| Navaids, VOR compass rose, instrument approach feathers | Future | Secondary to visual navigation |
+| LARS and MATZ frequencies, customs aerodromes, light beacons, low-level corridors, reporting points | Future | Secondary to visual navigation |
+| Lighthouse light characters; marine lights | Future | OSM `seamark:light:*` tags may serve later |
+| Cliffs, coastal slopes, flat rock | Future | No source confirmed (OSM `natural=cliff` is a candidate) |
+| Marsh, sand, canals as distinct symbols; dismantled railways | Future (**to be decided**) | Sources unchecked (OS and OSM both candidates) |
+| Motorway service areas | Future | Not requested |
+| Power line "200+" marking | Future | No confirmed height source |
+| Obstacles below 328 ft AGL shown as landmarks | Omitted | Not in the obstacle dataset (masts partly covered by OSM landmarks) |
+| Permanent offshore obstacles below 328 ft | Future | Not in the obstacle dataset; no source checked |
+| Maximum Elevation Figures | Omitted | Safety-related; full calculation rule not in the legend |
+| Altimeter setting region boundaries | Omitted | Not useful at competition heights |
+
+Each sheet's margin names the hazard categories it does not depict, so pilots do not assume it is complete.
+
+### 6.3 Confirmed against the data
+
+- Brighstone circle "550 /2.6" matches AIXM "Limerstone Down Hangglider Site": elevation 550 ft, upper limit 2000 ft above surface (550 + 2000 = 2550, shown as 2.6).
+- "VRP Needles Lighthouse" is in the VRP dataset.
+- FL55/5000 ft rule, "+" for FL195 upper limits and hidden ATZs within controlled airspace match the legend text.
+- MATZs are absent from the AIXM; glider and microlight sites are absent from the AIXM.
+- Aerosite `SHEET n` flags are geographically consistent (6.4).
+
+### 6.4 Aerodrome selection and symbols
+
+**Agreed:** v1 combines the AIP dataset (licensed aerodromes, runways, ATZs) with the aerosite CSV (unlicensed, military, disused, heliports), plus ENR 5.5 for activity marks and OSM for runway patterns.
+
+What the sources can and cannot provide (checked 2026-12-03):
+
+- **Selection:** the CSV's `SHEET 1`–`SHEET 8` flags are geographically consistent: 652 of 671 sites are flagged; Sheet 8 spans 50.55–53.80°N and 2.94°W–1.76°E, with Garforth (a heliport, 53.8°N) the only northern outlier, which looks like a data error. Proposed filter: any `SHEET n` flag, with a reported list of exceptions (unflagged sites: 8 active aerodromes, 5 disused, 4 heliports, 2 NAV).
+- **Symbol attributes:** `Status` (ACTIVE/DISUSED), `Type` (AD/HELI/NAV/blank), `Civ/Mil Traffic` (CIVIL/MILITARY) drive civil/government, heliport and disused. AIXM `controlType` is not usable (1 of 121 marked MIL). The CSV activity columns are nearly empty (microlight 4, training 13, unusual 3, winch 6, parachuting 8; no vertical limits); activity marks come from ENR 5.5 (6.1).
+- **Duplicates:** 35 `NAV` rows duplicate military aerodromes (Benson, Brize Norton, …): merge them. Merge CSV and AIXM aerodromes by position and name, and report conflicts.
+- **Runway patterns:** from AIXM runway centreline points for licensed aerodromes; otherwise OSM `aeroway=runway` (military, unlicensed, disused; disused shown solid); otherwise the minor-aerodrome symbol. Zoomstack `sites` "Air Transport" polygons may give field limits.
+- **Date:** record the CSV's own date on the sheet; it does not follow the AIP file's effective date.
+
+## 7. Phases
+
+| Phase | Work | Exit test |
+|---|---|---|
+| 0. Spike | `.gitignore`; containers (QGIS image is several GB: check space first); one **full A3 sheet over the Solent** from one QGIS project in the sheet projection, with real airspace tints (colour alpha), label halos, a polygonised relief band, graticule and marginalia; XYZ tiles from the same project | `pdfimages -list` empty and `pdffonts` all embedded (5.7); map CRS set from a PROJ string; projected coordinates of known points, read digitally from the PDF, within 0.1 mm; render time and memory recorded; headless render works; then 100 mm lines in both axes measure correctly on the test printer and the 6 mm margin assumption holds |
+| 1. Fetch and base-map comparison | Download scripts (NATS, AIP HTML, OS, OSM). Generalisation recipes (5.8). OSM landmark extract and spot checks (4.3). Render the three squares, after the recipes and a basic style, from (A) Zoomstack, (B) VectorMap District, (C) Open Roads + Rivers + Names with polygons from A or B; all with Terrain 50 | Side-by-side prints scored on position, clutter, road classes, urban shape, coast, build effort; organiser picks. Each landmark class kept or moved to 6.2 |
+| 2. Aeronautical data | AIXM parser with the selection table and traps (5.6); coast-boundary fix; ENR 2.2 MATZ parser and override file; ENR 5.5 parser (glider, microlight, parachute, hang-glider detail, T/U); obstacles (clustering, cables); VRPs; aerodromes (6.4) | Counts match the source each cycle (e.g. MATZ 27, glider 81, microlight 76, parachute 28, hang-glider 12, D 219); spot checks against AIP and chart squares pass; every trap has a passing test |
+| 3. Cartography | Features in 6.1, iterating over reference squares; airspace banding on the snapped union | Every 6.1 item done, or moved to 6.2 by agreement |
+| 4. Sheet product (v1) | Marginalia, A4/A3 at 1:250,000, command line; AIRAC rebuild | Section 8 passes on sheets for a real task area; clean rebuild on a new AIRAC cycle |
+| 5. After v1: national and web | GB GeoTIFF, single-zoom tiles, viewer | Tiles and GeoTIFF built from the same project |
+| Later | Task overlay (see below); 1:200,000 scale; "Future" features in 6.2 (danger-area prefixes first); web frame picker (could crop a pre-rendered 300 dpi raster with no server, rotating to true north); curated aerodromes; Northern Ireland | |
+
+### 7.1 Phase 0 results (2026-12-03)
+
+Code in [spike/phase0/](spike/phase0/) (throwaway; kept as reference): `prep.py` cuts the data, `sheet.py` builds the QGIS project and exports the PDF, `check.py` runs the digital exit tests, `run.sh` runs a command in the container. Run from the repository root: `spike/phase0/run.sh python3 prep.py`, then `sheet.py`, then `check.py`. Output: `build/spike/solent_a3.pdf` (A3 landscape, centre 50.78°N 1.30°W) and `build/spike/spike.qgz`.
+
+| Exit test | Result |
+|---|---|
+| No raster images | **Pass.** `pdfimages -list` empty with colour-alpha tints, inside-edge tint bands (line `drawInsidePolygon`, a clip path), label halos, symbol levels, relief polygons, graticule, scale bar, layout shapes |
+| Fonts embedded | **Pass.** 4 Fira faces, all embedded (not subset: the PDF is 29 MB; reduce later) |
+| Map CRS from a PROJ string | **Pass.** `QgsCoordinateReferenceSystem.fromProj("+proj=tmerc +lat_0=… +lon_0=… +k=1 … +ellps=WGS84")` |
+| Positions within 0.1 mm | **Pass.** 16 VRP test crosses read from the PDF vector content (PyMuPDF) against pyproj forward TM plus layout geometry: worst 0.018 mm, all errors +0.005 to +0.017 mm (a constant sub-0.02 mm offset; PDF page size is rounded to whole points, 420.16 × 297.04 mm) |
+| Check lines | 100.004 mm in both axes in the PDF |
+| Headless | **Pass.** `QT_QPA_PLATFORM=offscreen`, no X server |
+| Render time, memory | Project setup 0.4 s; PDF export 6.6 s; peak RSS 400 MB (2 cores). Data prep for the sheet 12 s |
+| XYZ tiles from the same project | **Pass.** `qgis_process run native:tilesxyzdirectory --project_path=…spike.qgz`, z11, 63 tiles in 3.7 s |
+| Printed 100 mm lines, 6 mm margin | **Not done: needs the organiser.** Print `build/spike/solent_a3.pdf` on the Brother MFC-J5620DW at A3, actual size (no fit to page); measure both check lines (horizontal in the bottom strip, vertical in the white panel at the map's right edge) and confirm the map frame border is printed on all four sides |
+
+Findings to carry forward:
+
+- **Sea must be a layer**, not the layout map background: tiles and other exports do not see the layout background (tiles came out with white sea).
+- **No provider subset filters on GeoPackage layers.** `setSubsetString` on one layer made a later layer from the same GeoPackage fail with "unable to open database file" (QGIS 3.44.16, GDAL 3.12.2; independent of WAL/journal mode and permissions; only with about 12 layers open). Pre-filter in `chart.gpkg` (as 5.1 intends) or filter in renderer/label rules.
+- **Road casings need symbol levels** (casing pass, then fill pass), otherwise segment joins show as beads. Symbol levels stay vector.
+- **Per-feature inside bands double up at shared edges**, as expected: the union banding rule (2.4) is needed.
+- Graticule: the built-in map grid in EPSG:4326 (10′ lines, interior ticks, labels inside the frame) works in the TM sheet CRS and draws curved/tilted lines correctly. Maximum convergence on this sheet 0.57°.
+- The 27700 → sheet transform used QGIS's default operation; the OSTN15 grid is not installed in the image. Acceptable per 5.2 (2–5 m); decide in Phase 1 whether to add the grid for both ingest and render.
+- A3 landscape with the strip along the bottom gives a 408 × 265 mm map (102 × 66 km), not the 97 × 71 km in 5.3; the vertical check line needs a home (spike puts it in a small panel over the map edge). Settle layout per paper/orientation in Phase 4.
+- The spike's airspace comes from the NATS KML footprints and is for the spike only; Phase 2 parses AIXM as planned.
+
+**Task overlay (future):** the competition task format is unknown. Likely approach: one internal GeoJSON form (ordered turnpoints with name, position, optional radius; track line) with adapters for CSV, GPX, KML and any real task format; orientation and centre chosen to fit the task. Labels and track styling must leave ground features along the track readable.
+
+## 8. Acceptance criteria (proposed)
+
+| Area | Criterion |
+|---|---|
+| Print scale | Check lines on both axes measure 100 mm within 0.5% (0.5 mm), printed at actual size |
+| North | Meridian through the sheet centre is vertical (true north up); maximum convergence stated in the margin |
+| Position | VRPs and obstacles within 0.3 mm of true position, verified digitally from the PDF (not with a ruler) |
+| Distance | Ruler distance between two surveyed points across a sheet agrees with true distance within 1 mm |
+| Vector output | No raster images in the PDF; all fonts embedded |
+| Airspace | Every airspace passing 2.4 is drawn; no drone zone is drawn; coast-following boundaries follow the coast; sampled limits match the AIP |
+| Hazard counts | MATZ, glider, microlight, parachute and hang-glider counts match their AIP sources |
+| Currency | Sheet shows AIRAC date and data versions; building with expired data warns on the sheet |
+| Legibility | Organiser judges A4 prints readable in cockpit conditions |
+| Reproducibility | One command rebuilds from a manifest on a clean machine, without `one-off-data/` |
+
+## 9. Licensing and distribution
+
+Position: sheets are **issued free for temporary use, with no sales**. "Good enough" compliance is accepted; the aim is to improve on photocopying the official chart. The working rules are:
+
+- Include OS (OGL v3) attribution, "© OpenStreetMap contributors" (ODbL; a printed sheet is a Produced Work, so attribution is required but share-alike applies only to any derived database we publish), a NATS source note and the "not for navigation" disclaimer on every sheet and in `LICENSE.md`.
+- Do not commit or re-host raw NATS files. NATS terms (<https://nats-uk.ead-it.com/cms-nats/opencms/en/agb/>) bar selling or redistributing its products in original form, allow materially transformed or value-added use, and place responsibility for accuracy on the publisher. The dataset specification adds "for aviation use only" and "not for resale".
+- If `chart.gpkg` or tiles containing OSM-derived data are ever published, they fall under ODbL share-alike for that part.
+- Use the CAA chart and legend for visual reference only: no tracing, reused pixels or artwork, logos or title block, and no committed copies.
+- Revisit this section before any sale or wider publication.
+
+## 10. Open items (none block Phase 0)
+
+| Item | Needed by | Default until answered |
+|---|---|---|
+| Wind-farm grouping and minor/major split | Phase 3 output review | Best-effort clustering (6.1) |
+| Display of airspace with more than one class (`D,C`, `A,C`) | Phase 2 build report review | Show both letters; cases listed for review |
+| Glider site primary/additional activity (legend a/b/c) | Phases 2–3 review of rendered sites | `(AD)` in the ENR 5.5 name = additional activity at an aerodrome |
+| Curated aerodrome list | Later | Aerosite database + AIP |
+| Sample competition task file | Task overlay | None needed for v1 |
+
+## 11. Review and build approach
+
+Use one session per phase. Start each by reading this plan, and record decisions and status here before ending.
+
+### 11.1 Review
+
+Done 2026-12-03 ([PLAN_REVIEW.md](PLAN_REVIEW.md)); findings incorporated. Decisions taken by the organiser: OpenStreetMap accepted for landmarks and runway patterns; danger-area prefixes deferred; 1:200,000 deferred to a future phase; cranes not shown; sets of joined sheets dropped (a task fits on one sheet); wind-farm grouping, mixed-class airspace and glider-site symbols to be settled by reviewing output.
+
+### 11.2 Model per phase
+
+| Work | Model | Why |
+|---|---|---|
+| Phase 0: QGIS and projection trial | Opus | The architecture depends on it |
+| Phase 1: download scripts and base-map comparison | Sonnet; Opus for the generalisation recipes if they stall | The organiser judges the result |
+| Phase 2: AIXM, ENR 2.2 and ENR 5.5 parsers, airspace rules | Opus | Errors can look plausible on a chart and mislead pilots |
+| Second review of airspace code after Phase 2 | Opus, fresh session | Safety-relevant |
+| Phase 3: styling | Sonnet; Opus if label placement or generalisation stalls | Many small iterations |
+| Phase 4: marginalia, command line | Sonnet | Routine |
+
+Using Opus throughout is also acceptable. Whatever the model, a person measures a printed sheet and compares airspace limits against the AIP.
+
+## 12. Handover notes
+
+### 12.1 Working agreements
+
+- Agree the plan before starting development.
+- Download source data as necessary, provided there is disk space (check free space first; ask if a download would leave the disk short). Use a cached copy where one exists.
+- Scripts fetch from the original source. `one-off-data/` is optional expediency.
+- Commit only when asked.
+
+### 12.2 State of the repository (2026-12-03)
+
+- Files: `PLAN.md`, `PLAN_REVIEW.md`, `PROBLEM_DEFN.md` (original statement), `PROBLEM_DEFN.md.bak`, `.env`, `one-off-data/`, `.gitignore`, `docker/`, `fonts/`, `spike/phase0/`. Ignored: `.env`, `one-off-data/`, `data/` (download cache; holds Terrain 50 `data/cache/os/terr50_gagg_gb.zip`), `build/` (outputs), `*.bak`.
+- `.gitignore` exists (Phase 0). No commits yet.
+- `one-off-data/` holds the Zoomstack zip and GeoPackage, `52803.tif` and `CCF03122026.pdf`.
+- An earlier implementation is in `~/dev/airmap` (`HANDOVER_PROBLEM.md`, `HANDOVER_SOLUTION.md`). Its `data/raw/nats/` holds the 2026-11-26 AIXM, obstacle (2026-10-29), VRP and UAS files, usable as a cache.
+- Files downloaded while researching (legend, aerosite CSV, ENR HTML) were kept in temporary storage only; fetch them again.
+
+### 12.3 How far claims have been checked
+
+| Checked directly | **Not yet tested or confirmed** |
+|---|---|
+| NATS download links; AIXM airspace types, geometry, limits, `minimumLimit`, activities (5.6) | ~~QGIS headless vector PDF, custom projection, tiles from one project~~ checked in Phase 0 (7.1) |
+| Legend, read in full; FL55 rule, "+" rule, prefix meanings | Printed check lines and 6 mm margin on the test printer (7.1) |
+| Obstacle types, `lighted`, grouping, cable remarks | OSM tag completeness for landmarks and runways; extract size |
+| Aerosite CSV columns, sheet flags, empty activity columns | ENR 1.1 (byelaw areas, T/U lists) |
+| ENR 2.2 MATZ table (27 zones, non-standard cases) | Terrain 50 vector product spot heights; VectorMap District contents |
+| ENR 5.5 glider (81), microlight (76) and other site counts and fields | Wind-farm grouping (review output) |
+| Coast-following danger-area boundaries stored as chords | Hang-glider sites all being winch sites (check against chart) |
+| Zoomstack layer list (`airports` points, `sites` Air Transport polygons) | Glider primary/additional activity rule |
+| Projection maths (convergence, scale error); OSTN15 impact | Mapwarper squares beyond the three listed |
+| Limerstone Down; Needles VRP; chart control-point fit residuals | |
+
+### 12.4 Corrections already made (do not reintroduce)
+
+- Obstacle threshold on the chart is 328 ft, not 300 ft. The NATS VFR obstacle `.xls` is not needed for v1.
+- Airspace ceiling is the AIP/legend rule in 2.4, not "5,500 ft"; `minimumLimit` decides the FL55 exception.
+- ATZs come from the AIP dataset, not the drone restriction zones; `R`/`RPZ` and `R`/`FRZ` are never drawn.
+- The 2025 legend has no topographic key.
+- "300 ft" obstacle wording comes from older legend editions.
+- Zoomstack does include single/multi-track rail and power lines.
+- Glider and microlight sites come from ENR 5.5, not the AIXM or the aerosite CSV.
+- MATZ dimensions come from the ENR 2.2 table, not assumed standard values.
+- `†` is SUACS and `§` is SUAAIS (not DACS/DAAIS).
+- In ENR 5.5 names, `(T)` means aerotow, not a training aerodrome.
+- Cranes are not shown.

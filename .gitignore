@@ -1,0 +1,29 @@
+# Secrets
+.env
+.env.*
+
+# Local reference data (CAA material, cached downloads): never committed
+one-off-data/
+
+# Downloads, build cache and outputs
+data/
+cache/
+build/
+out/
+output/
+*.gpkg
+*.gpkg-*
+*.zip
+*.tif
+*.pbf
+*.pmtiles
+
+# Editor backups
+*.bak
+*~
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
