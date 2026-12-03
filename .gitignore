@@ -6,11 +6,11 @@
 one-off-data/
 
 # Downloads, build cache and outputs
-data/
-cache/
-build/
-out/
-output/
+/data/
+/cache/
+/build/
+/out/
+/output/
 *.gpkg
 *.gpkg-*
 *.zip

@@ -1,0 +1,221 @@
+"""Phase 1 base-map candidates, each producing the same layer schema (PLAN 7, Phase 1).
+
+  A  OS Open Zoomstack (its pre-generalised Regional/National variants)
+  B  OS VectorMap District
+  C  OS Open Roads + Open Rivers + Open Names, with polygons from A
+
+Common layers (EPSG:27700):
+  land, foreshore, water (polygons); river (name, rank); wood; urban;
+  road (cls: motorway|primary|a|b|minor, dual, number, name); rail (kind); station;
+  etl; place (name, rank 1 city .. 4 hamlet).
+Recipes are in generalise.py; the numbers here are the Phase 1 starting values.
+"""
+from shapely import unary_union
+from shapely.geometry import box
+
+from airmap.paths import SRC
+from airmap.build import generalise as G
+from airmap.build.gio import read
+
+ZS = SRC / "os" / "OpenZoomstack" / "OS_Open_Zoomstack.gpkg"
+VMD_DIR = SRC / "os" / "VectorMapDistrict"
+ROADS_DIR = SRC / "os" / "OpenRoads"
+RIVERS = SRC / "os" / "OpenRivers" / "Data" / "oprvrs_gb.gpkg"
+NAMES = SRC / "os" / "OpenNames" / "Data" / "opname_gb.gpkg"
+
+SCHEMA = {
+    "land": ("Polygon", {}),
+    "foreshore": ("Polygon", {}),
+    "water": ("Polygon", {"name": str}),
+    "river": ("Line", {"name": str, "rank": int}),
+    "wood": ("Polygon", {}),
+    "urban": ("Polygon", {}),
+    "road": ("Line", {"cls": str, "dual": bool, "number": str, "name": str}),
+    "rail": ("Line", {"kind": str}),
+    "station": ("Point", {"name": str}),
+    "etl": ("Line", {}),
+    "place": ("Point", {"name": str, "rank": int}),
+}
+
+# Recipes (metres). Shared where sources are comparable, so differences show the source.
+URBAN = dict(close=120, min_area=0.15e6, min_hole=0.3e6, simplify=25)
+WOOD = dict(close=40, min_area=0.08e6, min_hole=0.08e6, simplify=20)
+WATER = dict(min_area=0.04e6, min_hole=0.04e6, simplify=15)
+ROAD_SIMPLIFY = 15
+
+
+def polys(gen, **recipe):
+    return [({}, p) for p in G.area_recipe([g for _, g in gen], **recipe)]
+
+
+def roads_from(rows, clip):
+    """Group (attrs, geom) road rows by attributes and merge/simplify each group."""
+    groups = {}
+    for a, g in rows:
+        groups.setdefault(tuple(sorted(a.items())), []).append(g)
+    out = []
+    for key, gs in groups.items():
+        for l in G.line_recipe(gs, simplify=ROAD_SIMPLIFY, clip=clip):
+            out.append((dict(key), l))
+    return out
+
+
+# ---------------------------------------------------------------- A: Zoomstack
+
+def zs_land(b, clip):
+    return {
+        "land": polys(read(ZS, "land", b), simplify=10, clip=clip),
+        "foreshore": polys(read(ZS, "foreshore", b), min_area=0.02e6, simplify=15, clip=clip),
+    }
+
+
+def zs_polygons(b, clip):
+    return {
+        "water": polys(read(ZS, "surfacewater", b, "type IN ('National','Regional')"),
+                       clip=clip, **WATER),
+        "wood": polys(read(ZS, "woodland", b, "type = 'Regional'"), clip=clip, **WOOD),
+        "urban": polys(read(ZS, "urban_areas", b), clip=clip, **URBAN),
+    }
+
+
+def candidate_a(b, clip):
+    out = zs_land(b, clip) | zs_polygons(b, clip)
+    rank = {"National": 1, "Regional": 2}
+    out["river"] = [({"name": "", "rank": rank[a["type"]]}, l)
+                    for a, g in read(ZS, "waterlines", b, "type IN ('National','Regional')")
+                    for l in G.line_recipe([g], simplify=15, clip=clip)]
+    cls = {"Motorway": "motorway", "Primary": "primary", "A Road": "a", "B Road": "b",
+           "Minor": "minor"}
+    rows = []
+    for layer, where in [("roads_national", None), ("roads_regional", "type IN ('A Road','B Road')"),
+                         ("roads_local", "type = 'Minor'")]:
+        for a, g in read(ZS, layer, b, where):
+            rows.append(({"cls": cls[a["type"]], "dual": False, "number": a["number"] or "",
+                          "name": ""}, g))
+    out["road"] = roads_from(rows, clip)
+    kind = {"Multi Track": "rail", "Single Track": "rail", "Narrow Gauge": "narrow",
+            "Tunnel": "tunnel"}
+    out["rail"] = [({"kind": k}, l) for k in set(kind.values())
+                   for l in G.line_recipe([g for a, g in read(ZS, "rail", b)
+                                           if kind.get(a["type"]) == k], simplify=15, clip=clip)]
+    out["station"] = [({"name": a.get("name") or ""}, g) for a, g in read(ZS, "railway_stations", b)]
+    out["etl"] = [({}, l) for l in G.line_recipe([g for _, g in read(ZS, "etl", b)],
+                                                 simplify=15, clip=clip)]
+    prank = {"Capital": 1, "City": 1, "Town": 2, "Village": 3, "Hamlet": 4}
+    out["place"] = [({"name": a["name1"], "rank": prank[a["type"]]}, g)
+                    for a, g in read(ZS, "names", b,
+                                     "type IN ('Capital','City','Town','Village','Hamlet')")]
+    return out
+
+
+# ---------------------------------------------------- C: Roads + Rivers + Names
+
+OR_CLASS = {"Motorway": "motorway", "A Road": "a", "B Road": "b",
+            "Classified Unnumbered": "minor"}
+DUAL_FORMS = ("Dual Carriageway", "Collapsed Dual Carriageway")
+
+
+def openroads(b, clip):
+    path = next(ROADS_DIR.rglob("*.gpkg"))
+    rows = []
+    where = "road_classification IN ('Motorway','A Road','B Road','Classified Unnumbered')"
+    for a, g in read(path, "road_link", b, where):
+        cls = OR_CLASS[a["road_classification"]]
+        if cls == "a" and a["primary_route"]:
+            cls = "primary"
+        rows.append(({"cls": cls, "dual": a["form_of_way"] in DUAL_FORMS,
+                      "number": a["road_classification_number"] or "", "name": ""}, g))
+    return roads_from(rows, clip)
+
+
+def openrivers(b, clip, major_km=15, minor_km=4):
+    """Rank named watercourses by their length inside the area (+ tidal rivers)."""
+    by_name, tidal = {}, set()
+    for a, g in read(RIVERS, "watercourse_link", b, "form <> 'lake'"):
+        n = a["watercourse_name"]
+        if not n:
+            continue
+        by_name.setdefault(n, []).append(g)
+        if a["form"] in ("tidalRiver", "canal"):
+            tidal.add(n)
+    out = []
+    for n, gs in by_name.items():
+        km = sum(g.length for g in gs) / 1000
+        rank = 1 if km >= major_km else 2 if (km >= minor_km or n in tidal) else None
+        if rank is None:
+            continue
+        out += [({"name": n, "rank": rank}, l)
+                for l in G.line_recipe(gs, simplify=15, smooth=1, clip=clip)]
+    return out
+
+
+def opennames(b):
+    rank = {"City": 1, "Town": 2, "Village": 3, "Hamlet": 4}
+    return [({"name": a["name1"], "rank": rank[a["local_type"]]}, g)
+            for a, g in read(NAMES, "named_place", b,
+                             "local_type IN ('City','Town','Village','Hamlet')")]
+
+
+def candidate_c(b, clip):
+    out = zs_land(b, clip) | zs_polygons(b, clip)
+    a = candidate_a(b, clip)
+    out.update({k: a[k] for k in ("rail", "station", "etl")})
+    out["road"] = openroads(b, clip)
+    out["river"] = openrivers(b, clip)
+    out["place"] = opennames(b)
+    return out
+
+
+# ---------------------------------------------------------- B: VectorMap District
+
+def vmd_path():
+    return next(VMD_DIR.rglob("*.gpkg"))
+
+
+URBAN_FROM_BUILDINGS = dict(close=80, min_area=0.15e6, min_hole=0.3e6, simplify=25)
+
+
+def candidate_b(b, clip):
+    f = vmd_path()
+    out = {}
+    sea = unary_union([g for _, g in read(f, "tidal_water", b)])
+    out["land"] = [({}, p) for p in G.area_recipe([clip.difference(sea)], simplify=10, clip=clip)]
+    out["foreshore"] = polys(read(f, "foreshore", b), min_area=0.02e6, simplify=15, clip=clip)
+    out["water"] = polys(read(f, "surface_water_area", b), clip=clip, **WATER)
+    out["wood"] = polys(read(f, "woodland", b), clip=clip, **WOOD)
+    # Urban areas from buildings: buffer out, union, buffer in (PLAN 5.8).
+    blds = [g.buffer(URBAN_FROM_BUILDINGS["close"], quad_segs=2) for _, g in read(f, "building", b)]
+    u = unary_union(blds).buffer(-URBAN_FROM_BUILDINGS["close"], quad_segs=2) if blds else None
+    out["urban"] = [({}, p) for p in G.area_recipe(
+        [u] if u is not None else [], min_area=URBAN_FROM_BUILDINGS["min_area"],
+        min_hole=URBAN_FROM_BUILDINGS["min_hole"], simplify=URBAN_FROM_BUILDINGS["simplify"],
+        clip=clip)]
+    # Rivers: VMD lines are unnamed; keep lines whose nearby water is wide enough is not
+    # possible, so take all and let the length filter thin them.
+    out["river"] = [({"name": "", "rank": 3}, l)
+                    for l in G.line_recipe([g for _, g in read(f, "surface_water_line", b)],
+                                           simplify=15, min_length=400, clip=clip)]
+    cls_map = {"Motorway": "motorway", "Primary Road": "primary", "A Road": "a",
+               "B Road": "b", "Minor Road": "minor"}
+    rows = []
+    for a, g in read(f, "road", b):
+        base, _, form = a["classification"].partition(", ")
+        if base not in cls_map:
+            continue
+        rows.append(({"cls": cls_map[base], "dual": form == "Collapsed Dual Carriageway",
+                      "number": a["road_number"] or "", "name": ""}, g))
+    out["road"] = roads_from(rows, clip)
+    kind = {"Multi Track": "rail", "Single Track": "rail", "Narrow Gauge": "narrow"}
+    out["rail"] = [({"kind": k}, l) for k in set(kind.values())
+                   for l in G.line_recipe([g for a, g in read(f, "railway_track", b)
+                                           if kind.get(a["classification"]) == k],
+                                          simplify=15, clip=clip)]
+    out["rail"] += [({"kind": "tunnel"}, l) for l in G.line_recipe(
+        [g for _, g in read(f, "railway_tunnel", b)], simplify=15, clip=clip)]
+    out["station"] = [({"name": ""}, g) for _, g in read(f, "railway_station", b)]
+    out["etl"] = [({}, l) for l in G.line_recipe(
+        [g for _, g in read(f, "electricity_transmission_line", b)], simplify=15, clip=clip)]
+    prank = {"Extra Large": 1, "Large": 2, "Medium": 3, "Small": 4}
+    out["place"] = [({"name": a["distinctive_name"], "rank": prank.get(a["font_height"], 4)}, g)
+                    for a, g in read(f, "named_place", b, "classification = 'Populated Place'")]
+    return out
