@@ -27,8 +27,8 @@ from airmap.render import style as S
 OUT = BUILD / "compare"
 CHART_DIR = CACHE / "mapwarper"
 # Power lines over the roads and railways they cross (organiser, Phase 3 round 1).
-ORDER = ["land", "relief", "foreshore", "wood", "urban", "water", "contour", "river",
-         "rail", "road", "roundabout", "etl", "station", "junction", "spot", "river_name", "water_name", "place"]
+ORDER = ["land", "relief", "foreshore", "wood", "urban", "water", "coastline", "contour",
+         "river", "rail", "road", "roundabout", "etl", "station", "junction", "spot", "river_name", "sea_name", "water_name", "place"]
 TERRAIN = {"relief", "contour", "spot"}
 CAND_TITLE = {"A": "A  OS Open Zoomstack", "B": "B  OS VectorMap District",
               "C": "C  Open Roads + Rivers + Names (polygons from A)",
@@ -99,7 +99,8 @@ class Panels:
         return lyr
 
     def vrp(self):
-        lyr = self.vec(truth_layer(), "vrp", "VRP")
+        # From the aero build: it places the name boxes.
+        lyr = self.vec(BUILD / "aero" / "aero.gpkg", "vrp", "VRP")
         S.style(lyr, "vrp")
         return lyr
 
@@ -115,9 +116,10 @@ class Panels:
             if not names and name == "place":
                 continue
             src = self.d / "terrain.gpkg" if name in TERRAIN else gpkg
-            if name not in layer_names(src):
+            table = "land" if name == "coastline" else name
+            if table not in layer_names(src) or (overlay and name == "coastline"):
                 continue
-            lyr = self.vec(src, name, f"{cand} {name}")
+            lyr = self.vec(src, table, f"{cand} {name}")
             (S.overlay if overlay else S.style)(lyr, name)
             out.append(lyr)
         return list(reversed(out))

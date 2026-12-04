@@ -13,7 +13,7 @@ Recipes are in generalise.py; the numbers here are the Phase 1 starting values.
 from shapely import unary_union
 from shapely.geometry import Point, box
 
-from airmap.paths import SRC
+from airmap.paths import ROOT, SRC
 from airmap.build import generalise as G
 from airmap.build.gio import read
 
@@ -40,6 +40,7 @@ SCHEMA = {
     "roundabout": ("Point", {"diameter_m": int, "cls": str}),
     "water_name": ("Point", {"name": str}),
     "river_name": ("Line", {"name": str}),
+    "sea_name": ("Line", {"name": str}),
 }
 
 # Recipes (metres). Shared where sources are comparable, so differences show the source.
@@ -69,7 +70,7 @@ def roads_from(rows, clip):
 
 def zs_land(b, clip):
     return {
-        "land": polys(read(ZS, "land", b), simplify=10, clip=clip),
+        "land": polys(read(ZS, "land", b), simplify=20, clip=clip),
         "foreshore": polys(read(ZS, "foreshore", b), min_area=0.02e6, simplify=15, clip=clip),
     }
 
@@ -180,14 +181,34 @@ def vmd_path():
 URBAN_FROM_BUILDINGS = dict(close=80, min_area=0.15e6, min_hole=0.3e6, simplify=25)
 
 
-def vmd_urban(b, clip):
+# Villages (organiser, round 3: some were missing, e.g. round Brook): areas down to
+# VILLAGE_M2 are kept if they hold VILLAGE_BUILDINGS, which leaves out single farms.
+VILLAGE_M2, VILLAGE_BUILDINGS = 0.025e6, 12
+# Villages strung along a road are narrower than the road symbol, which then hides them,
+# so areas under TOWN_M2 are widened, as the chart exaggerates them.
+VILLAGE_WIDEN_M, TOWN_M2 = 60.0, 0.6e6
+
+
+def vmd_urban(b, clip, villages=False):
     """Urban areas from VMD buildings: buffer out, union, buffer in (PLAN 5.8)."""
+    from shapely.strtree import STRtree
     r = URBAN_FROM_BUILDINGS
-    blds = [g.buffer(r["close"], quad_segs=2) for _, g in read(vmd_path(), "building", b)]
+    raw = [g for _, g in read(vmd_path(), "building", b)]
+    blds = [g.buffer(r["close"], quad_segs=2) for g in raw]
     u = unary_union(blds).buffer(-r["close"], quad_segs=2) if blds else None
-    return [({}, p) for p in G.area_recipe([u] if u is not None else [], min_area=r["min_area"],
-                                           min_hole=r["min_hole"], simplify=r["simplify"],
-                                           clip=clip)]
+    parts = G.area_recipe([u] if u is not None else [],
+                          min_area=VILLAGE_M2 if villages else r["min_area"],
+                          min_hole=r["min_hole"], simplify=r["simplify"], clip=clip)
+    if villages and parts:
+        centres = [g.centroid for g in raw]
+        tree = STRtree(centres)
+        parts = [p for p in parts if p.area >= r["min_area"]
+                 or len(tree.query(p, predicate="contains")) >= VILLAGE_BUILDINGS]
+        grown = unary_union([p if p.area >= TOWN_M2 else
+                             p.buffer(VILLAGE_WIDEN_M, join_style="mitre", mitre_limit=2.0)
+                             for p in parts])
+        parts = [q for p in G.polygons(grown) for q in G.polygons(p.intersection(clip))]
+    return [({}, p) for p in parts]
 
 
 def candidate_b(b, clip):
@@ -260,9 +281,11 @@ def gazetteer_places(b, size_pts, match_m=2000, spacing_m=2500, size_radius=500,
 
     The gazetteer keeps the printed case: CAPITALS are towns (rank 2, or 1 for a City
     in Open Names), Title Case are villages (rank 3). Names must match an Open Names
-    populated place within match_m. Towns are all kept; villages are taken largest
-    first (VMD buildings within size_radius as a size proxy) and kept only if at
-    least spacing_m from every name already kept and with min_buildings.
+    populated place within match_m. Towns are all kept. Villages are taken in order:
+    those Open Names calls a Village before hamlets and suburban areas (so that
+    Brighstone beats Moortown beside it), then largest first (VMD buildings within
+    size_radius as a size proxy). One is kept only if it has min_buildings and is at
+    least spacing_m from every name already kept.
     """
     import numpy as np
     x0, y0, x1, y1 = b
@@ -287,9 +310,9 @@ def gazetteer_places(b, size_pts, match_m=2000, spacing_m=2500, size_radius=500,
         if name == name.upper() and any(c.isalpha() for c in name):
             towns.append(({"name": name, "rank": 1 if "City" in near else 2}, pt))
         else:
-            villages.append((size(pt), name, pt))
+            villages.append((("Village" in near, size(pt)), name, pt))
     kept = list(towns)
-    for n_bld, name, pt in sorted(villages, key=lambda v: -v[0]):
+    for (_, n_bld), name, pt in sorted(villages, key=lambda v: v[0], reverse=True):
         if n_bld < min_buildings:
             continue
         if any(pt.distance(g) < spacing_m for _, g in kept):
@@ -369,31 +392,93 @@ def roundabouts(b):
                                        fields=["road_classification", "primary_route"])))
 
 
-# Bay and sea names exist on the map to be read over the water (organiser, round 2):
-# move each to the nearest spot where its box lies wholly off the land; drop it if
-# there is none within reach. Box size estimates for 6 pt italic at 1:250,000.
-NAME_CHAR_M, NAME_LINE_M, NAME_REACH_M = 260.0, 650.0, 2000.0  # further would mislead
+# Bay and sea names are to be read over the water (organiser, round 2), beside the
+# water they name and in the right order along the coast (round 3: Compton Bay had
+# pushed Freshwater Bay below it). Names are wrapped, which makes narrow boxes that fit
+# nearer their own bay. Box estimates for 6 pt italic at 1:250,000.
+NAME_WRAP = 10
+NAME_CHAR_M, NAME_LINE_M, NAME_REACH_M = 260.0, 660.0, 2500.0  # further would mislead
+NAME_STEP_M = 200.0
+NAME_DRY_FRACTION = (0.0, 0.12)   # share of a box allowed on land, tried in turn
 
 
-def place_over_water(rows, land, occupied=()):
-    """rows: [(attrs, Point)]; land: shapely geometry (EPSG:27700). Boxes are also kept
-    clear of the names already placed (otherwise the renderer drops one of the pair)."""
-    from math import cos, pi, sin
+def wrap_name(name):
+    import textwrap
+    return "\n".join(textwrap.wrap(name, NAME_WRAP, break_long_words=False,
+                                   break_on_hyphens=False))
+
+
+NAME_OVERLAND_M = 250.0            # a name is never moved across more land than this
+
+
+def place_over_water(rows, land, occupied=(), avoid=()):
+    """rows: [(attrs, Point)]; land: shapely geometry (EPSG:27700). Each name goes to
+    the nearest spot where its box is off the land, clear of other names, and nearer to
+    its own position than to any other water name's, so that it cannot be read as
+    naming the neighbouring bay. The names with fewest such spots are placed first.
+    If a name's spots are all taken, one neighbour is moved to another of its own spots
+    to make room. A name is also not moved across a headland from its bay. occupied boxes are never
+    overlapped; avoid areas (airspace label strips) only if there is no other spot. A
+    name with no spot within reach is dropped. Returns rows with
+    wrapped names."""
+    from math import cos, hypot, pi, sin
+    from shapely.geometry import LineString
     from shapely.prepared import prep
-    dry = prep(land)
-    out, taken = [], list(occupied)
-    for a, p in rows:
-        hw, hh = len(a["name"]) * NAME_CHAR_M / 2, NAME_LINE_M / 2
-        spots = [(p.x, p.y)] + [(p.x + r * cos(k * pi / 8), p.y + r * sin(k * pi / 8))
-                                for r in range(250, int(NAME_REACH_M) + 1, 250)
-                                for k in range(16)]
-        for x, y in spots:
+    wet_test = prep(land)
+    shun = unary_union(list(avoid)) if avoid else None
+    spots = []
+    for i, (a, p) in enumerate(rows):
+        label = wrap_name(a["name"])
+        lines = label.split("\n")
+        hw = max(map(len, lines)) * NAME_CHAR_M / 2
+        hh = len(lines) * NAME_LINE_M / 2
+        ring = [(p.x, p.y)]
+        r = NAME_STEP_M
+        while r <= NAME_REACH_M:
+            ring += [(p.x + r * cos(k * pi / 12), p.y + r * sin(k * pi / 12)) for k in range(24)]
+            r += NAME_STEP_M
+        found = []
+        for x, y in ring:
+            d = hypot(x - p.x, y - p.y)
+            if any(hypot(x - q.x, y - q.y) < d for j, (_, q) in enumerate(rows) if j != i):
+                continue
+            if d and LineString([(p.x, p.y), (x, y)]).intersection(land).length > NAME_OVERLAND_M:
+                continue
             here = box(x - hw, y - hh, x + hw, y + hh)
-            if not dry.intersects(here) and not any(here.intersects(t) for t in taken):
-                taken.append(here)
-                out.append((a, Point(x, y)))
+            dry = here.intersection(land).area / here.area if wet_test.intersects(here) else 0.0
+            if dry <= max(NAME_DRY_FRACTION):
+                tier = next(n for n, f in enumerate(NAME_DRY_FRACTION) if dry <= f)
+                if shun is not None and here.intersects(shun):
+                    tier += len(NAME_DRY_FRACTION)
+                found.append((tier, d, x, y, here))
+        spots.append((label, sorted(found, key=lambda s: s[:2])))
+    occupied, chosen = list(occupied), {}
+
+    def clashes(here, skip=()):
+        if any(here.intersects(t) for t in occupied):
+            return None                       # fixed obstruction: cannot be moved
+        return [j for j, s in chosen.items() if j not in skip and here.intersects(s[4])]
+
+    order = sorted(range(len(rows)), key=lambda i: (len(spots[i][1]), rows[i][1].x))
+    for i in order:
+        spot = next((s for s in spots[i][1] if clashes(s[4]) == []), None)
+        if spot is not None:
+            chosen[i] = spot
+    for i in order:
+        if i in chosen:
+            continue
+        for s in spots[i][1]:
+            hit = clashes(s[4])
+            if hit is None or len(hit) != 1:
+                continue
+            j = hit[0]
+            moved = next((t for t in spots[j][1] if clashes(t[4], skip=(j,)) == []
+                          and not t[4].intersects(s[4])), None)
+            if moved is not None:
+                chosen[i], chosen[j] = s, moved
                 break
-    return out
+    return [({**rows[i][0], "name": spots[i][0]}, Point(chosen[i][2], chosen[i][3]))
+            for i in sorted(chosen)]
 
 
 LAKE_MIN_M2 = 0.2e6
@@ -433,31 +518,153 @@ def river_names(b, clip):
 
 
 def vrp_boxes():
-    """Ground covered by each VRP's name box (to the right of and below the point; see
-    style.VRP), in EPSG:27700, from the aeronautical build."""
+    """Ground covered by each VRP's marker and name box, in EPSG:27700, from the
+    aeronautical build."""
     from pyproj import Transformer
+    from airmap.aero import vrp_place as V
     from airmap.paths import BUILD
     path = BUILD / "aero" / "aero.gpkg"
     if not path.exists():
         raise FileNotFoundError(f"{path}: run aero-build before compare-build")
     t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
     out = []
-    for _, g in read(path, "vrp"):
+    for a, g in read(path, "vrp"):
         p = g.geoms[0] if hasattr(g, "geoms") else g
-        x, y = t.transform(p.x, p.y)
-        out.append(box(x - 400, y - 2200, x + 4000, y + 500))
+        p = Point(*t.transform(p.x, p.y))
+        out.append(V.footprint(p, a["dx"], a["top"], a["w"], a["h"]))
+        out.append(p.buffer(V.MARKER_MM / 2 * 250))
     return out
+
+
+# Named private and local roads (organiser, round 3: roads north of Shalfleet on the
+# chart were missing: Hamstead Drive, Cranmore Avenue). Zoomstack's Minor roads leave
+# them out. Taking every such link would add farm tracks and every street, so only
+# named roads with a connected length of NAMED_ROAD_MIN_M outside towns (built-up areas
+# of TOWN_M2 or more; the streets of villages are the roads wanted).
+NAMED_ROAD_FUNCTIONS = ("Restricted Local Access Road", "Local Road", "Local Access Road")
+NAMED_ROAD_MIN_M = 900.0
+
+
+def long_named(rows, urban, min_m=NAMED_ROAD_MIN_M):
+    """rows: [(name, LineString)] in EPSG:27700. Returns the parts outside the urban
+    geometry of those connected same-named runs at least min_m long there."""
+    by = {}
+    for name, g in rows:
+        by.setdefault(name, []).extend(G.lines(g))
+    out = []
+    for name in sorted(by):
+        rest = unary_union(by[name])
+        if urban is not None:
+            rest = rest.difference(urban)
+        parts = G.lines(rest)
+        if not parts:
+            continue
+        blobs = unary_union([p.buffer(5.0) for p in parts])
+        for blob in getattr(blobs, "geoms", [blobs]):
+            mine = [p for p in parts if p.intersects(blob)]
+            if sum(p.length for p in mine) >= min_m:
+                out += mine
+    return out
+
+
+def named_roads(b, clip, urban):
+    path = next(ROADS_DIR.rglob("*.gpkg"))
+    funcs = ",".join(f"'{f}'" for f in NAMED_ROAD_FUNCTIONS)
+    rows = [(a["name_1"], g) for a, g in
+            read(path, "road_link", b, f"road_function IN ({funcs}) AND name_1 IS NOT NULL",
+                 fields=["name_1"])]
+    kept = long_named(rows, unary_union(urban) if urban else None)
+    return [({"cls": "minor", "dual": False, "number": "", "name": ""}, l)
+            for l in G.line_recipe(kept, simplify=ROAD_SIMPLIFY, clip=clip)]
+
+
+# Dismantled railways (organiser, round 3: key features for pilots), from OSM: OS
+# products do not hold them. "razed" (no trace left) is not taken. Gaps up to
+# OLD_RAIL_GAP_M between pieces count as one line; lines shorter than OLD_RAIL_MIN_M
+# in all are dropped as sidings and fragments.
+OLD_RAIL_GAP_M, OLD_RAIL_MIN_M = 400.0, 2000.0
+
+
+def long_runs(geoms, gap=OLD_RAIL_GAP_M, min_m=OLD_RAIL_MIN_M):
+    """Merged lines belonging to groups (pieces within gap of each other) whose
+    extent reaches min_m."""
+    from math import hypot
+    parts = [p for g in geoms for p in G.lines(g)]
+    if not parts:
+        return []
+    blobs = unary_union([p.buffer(gap / 2, quad_segs=2) for p in parts])
+    out = []
+    for blob in getattr(blobs, "geoms", [blobs]):
+        mine = [p for p in parts if p.intersects(blob)]
+        x0, y0, x1, y1 = unary_union(mine).bounds
+        if hypot(x1 - x0, y1 - y0) >= min_m:
+            out += mine
+    return out
+
+
+def disused_rail(b, clip):
+    from pyproj import Transformer
+    from shapely.ops import transform
+    from airmap.build import landmarks
+    to_ll = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
+    to_m = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+    xs, ys = to_ll.transform([b[0], b[2], b[0], b[2]], [b[1], b[1], b[3], b[3]])
+    found = [transform(to_m.transform, g)
+             for g in landmarks.old_railways((min(xs), min(ys), max(xs), max(ys)))]
+    return [({"kind": "disused"}, l) for l in
+            G.line_recipe(long_runs(found), simplify=15, clip=clip)]
+
+
+# Large waters named along a line (organiser, round 3: THE SOLENT, spread out).
+WATERS = ROOT / "reference" / "waters.yaml"
+
+
+def sea_names(b):
+    import yaml
+    from pyproj import Transformer
+    from shapely.geometry import LineString
+    t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+    out = []
+    for w in yaml.safe_load(WATERS.read_text())["waters"]:
+        line = LineString([t.transform(lon, lat) for lat, lon in w["line"]])
+        if line.intersects(box(*b)):
+            out.append(({"name": w["name"]}, line))
+    return out
+
+
+# Half the width of the strip in which airspace labels run (a 9.33 pt label, about
+# 4 mm high): bay names keep out of it, or the renderer drops them.
+CAS_STRIP_M = 2.0 * 250
+
+
+def cas_label_strips(b):
+    """The strips where controlled airspace labels run, in EPSG:27700."""
+    from pyproj import Transformer
+    from shapely.ops import transform
+    from airmap.paths import BUILD
+    to_ll = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
+    to_m = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+    xs, ys = to_ll.transform([b[0], b[2], b[0], b[2]], [b[1], b[1], b[3], b[3]])
+    return [transform(to_m.transform, g).buffer(CAS_STRIP_M, quad_segs=2) for _, g in
+            read(BUILD / "aero" / "aero.gpkg", "cas_label_line",
+                 (min(xs), min(ys), max(xs), max(ys)))]
 
 
 def candidate_d(b, clip):
     out = candidate_a(b, clip)
-    out["urban"] = vmd_urban(b, clip)
+    out["urban"] = vmd_urban(b, clip, villages=True)
+    towns = [g for _, g in out["urban"] if g.area >= TOWN_M2]   # village roads stay
+    out["road"] += named_roads(b, clip, towns)
+    out["rail"] += disused_rail(b, clip)
+    out["sea_name"] = sea_names(b)
     sizes = [(g.centroid.x, g.centroid.y) for _, g in read(vmd_path(), "building", b)]
     out["place"] = gazetteer_places(b, sizes)
     from shapely.ops import unary_union
     land = unary_union([g for _, g in out["land"]])
     bays = [({"name": a["name"]}, g.centroid) for a, g in water_names(b)]
-    out["water_name"] = place_over_water(bays, land, vrp_boxes()) + lake_names(b, out["water"])
+    seas = [g.buffer(NAME_LINE_M) for _, g in out["sea_name"]]
+    out["water_name"] = (place_over_water(bays, land, vrp_boxes() + seas, cas_label_strips(b))
+                         + lake_names(b, out["water"]))
     out["river_name"] = river_names(b, clip)
     out["junction"] = motorway_junctions(b)
     out["roundabout"] = roundabouts(b)

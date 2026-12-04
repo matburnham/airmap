@@ -29,7 +29,7 @@ import re
 from pyproj import Transformer
 from shapely import set_precision
 from shapely.geometry import LineString, MultiLineString, Polygon
-from shapely.ops import linemerge, transform, unary_union
+from shapely.ops import linemerge, substring, transform, unary_union
 
 from airmap.build.area import SCALE
 
@@ -41,6 +41,10 @@ WIDE_MM, NARROW_MM, PRD_MM = 3.75, 1.5, 2.5  # organiser, round 1: bands half as
 SNAP_M = 20.0                    # closes slits up to 40 m between neighbouring volumes
 MIN_REGION_M2 = 1e4              # region fragments below this are slivers
 LABEL_MIN_M = 6000.0             # shorter label lines get a point label instead
+# Distance of the CAS label centreline inside the boundary: half the height of the label
+# (9.33 pt with its class box, about 4 mm) plus a margin, so that no part of a label
+# crosses into the neighbouring airspace (organiser, round 3).
+LABEL_INSET_MM = 2.3
 CLASS_ORDER = "ABCDEFG"
 
 
@@ -169,20 +173,63 @@ def cas_bands(union, regions):
     return [(a, g) for a, g in out if not g.is_empty], level
 
 
+# A label line is cut where the boundary turns this sharply, so that each side of an
+# airspace can carry its own label (organiser, round 3: on the chart the Solent CTA is
+# labelled along the edge near Hurst Castle).
+CORNER_DEG = 40.0
+CORNER_SPAN_M = 600.0            # direction measured over this length either side
+
+
+def split_at_corners(line):
+    """Parts of a line between its corners."""
+    from math import atan2, degrees
+    length = line.length
+    if length < 2 * CORNER_SPAN_M:
+        return [line]
+    def turn(d):
+        a, b, c = (line.interpolate(x) for x in (d - CORNER_SPAN_M, d, d + CORNER_SPAN_M))
+        t = degrees(atan2(c.y - b.y, c.x - b.x) - atan2(b.y - a.y, b.x - a.x))
+        return abs((t + 180) % 360 - 180)
+    pts = list(line.coords)
+    at, d = [], 0.0
+    for p, q in zip(pts, pts[1:]):
+        d += LineString([p, q]).length
+        if CORNER_SPAN_M < d < length - CORNER_SPAN_M and turn(d) >= CORNER_DEG:
+            at.append(d)
+    cuts = []                     # one cut per corner: the sharpest vertex of a cluster
+    for d in at:
+        if cuts and d - cuts[-1] < 2 * CORNER_SPAN_M:
+            if turn(d) > turn(cuts[-1]):
+                cuts[-1] = d
+        else:
+            cuts.append(d)
+    ends = [0.0] + cuts + [length]
+    parts = [substring(line, a, b) for a, b in zip(ends, ends[1:])]
+    if line.is_ring and len(parts) > 1:   # the ring's start is not a corner
+        a, b, c = (line.interpolate(x % length) for x in (-CORNER_SPAN_M, 0, CORNER_SPAN_M))
+        from math import atan2, degrees
+        t = degrees(atan2(c.y - b.y, c.x - b.x) - atan2(b.y - a.y, b.x - a.x))
+        if abs((t + 180) % 360 - 180) < CORNER_DEG:
+            parts = [LineString(list(parts[-1].coords) + list(parts[0].coords)[1:])] + parts[1:-1]
+    return parts
+
+
 def cas_label_lines(union, regions):
-    """Lines for curved labels: each region's boundary offset inwards by half the wide
-    band. On the extremity that is the middle of the wide band; at a level change it
-    runs just inside the narrow band, so the labels on either side face each other.
+    """Lines for curved labels: each region's boundary offset inwards by LABEL_INSET_MM,
+    so a label centred on the line lies wholly inside the airspace it describes. On the
+    extremity it sits on the wide band; labels either side of a level change face each
+    other.
     Regions too small for a line of LABEL_MIN_M get a point (horizontal label)."""
-    w = WIDE_MM * M_PER_MM
+    inset = LABEL_INSET_MM * M_PER_MM
     lines, points = [], []
     for a, r in regions:
         key = a["label"]
         text = {"label": key, "name": short_name(a["name"]),
                 "cls": (a["classes"] or "").split(",")[0],
                 "limits": key.split(" ", 1)[1] if " " in key else key}
-        mid = r.buffer(-w / 2, join_style="round")
-        got = [l for l in _lines(mid.boundary) if l.length >= LABEL_MIN_M]
+        mid = r.buffer(-inset, join_style="round")
+        got = [part for l in _lines(mid.boundary) for part in split_at_corners(l)
+               if part.length >= LABEL_MIN_M]
         if got:
             lines += [(text, l) for l in got]
         elif r.area > 4e6:  # 2 km x 2 km: room for a horizontal label

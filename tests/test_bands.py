@@ -87,9 +87,10 @@ def test_label_line_runs_along_the_wide_band():
     cas = [vol("D 1500'+", box(0, 0, 20000, 20000))]
     union, regions = B.cas_regions(cas)
     lines, points = B.cas_label_lines(union, regions)
-    assert len(lines) == 1 and not points
+    assert len(lines) == 4 and not points          # one per side of the square
     line = lines[0][1]
-    assert abs(union.exterior.distance(line.interpolate(0.3, normalized=True)) - W / 2) < 50
+    assert abs(union.exterior.distance(line.interpolate(0.3, normalized=True))
+               - B.LABEL_INSET_MM * B.M_PER_MM) < 50
 
 
 def test_short_names():
@@ -113,3 +114,11 @@ def test_prd_nested_area_keeps_its_band():
     big, small = box(0, 0, 20000, 20000), box(5000, 5000, 9000, 9000)
     band = unary_union([g for _, g in B.prd_bands([big, small])])
     assert band.intersects(Point(5100, 7000))
+
+
+def test_label_lines_split_at_corners():
+    from shapely.geometry import LineString
+    ring = LineString([(0, 0), (20000, 0), (20000, 20000), (0, 20000), (0, 0)])
+    parts = B.split_at_corners(LineString([(x, y) for x, y in
+                                           ring.segmentize(500).coords]))
+    assert len(parts) == 4 and all(abs(p.length - 20000) < 700 for p in parts)

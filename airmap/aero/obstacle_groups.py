@@ -22,6 +22,9 @@ WIND_LINK_M = 1000.0
 WIND_MIN = 3
 MAJOR_WIND_MIN = 10
 CABLE_MAX_M = 2500.0
+# Masts and other structures closer than this are drawn as one multiple-obstacle symbol:
+# their symbols (up to 4.4 mm wide, 250 m per mm) would overlap.
+GROUP_LINK_M = 500.0
 
 TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
@@ -74,6 +77,32 @@ def wind_farms(rows):
                      "agl_ft": max(turb[i][0]["agl_ft"] for i in g)},
                     transform(TO_LL.transform, hull)))
     return out
+
+
+def combine(rows):
+    """Merge neighbouring obstacles into one multiple-obstacle point (legend: grouped
+    obstacles). Turbines (wind farms) and transmission-line points (cables) are left
+    alone. The group takes the position, elevation and height of its highest member
+    (AMSL), is lit if any member is lit, and keeps the class 'high' if any member is
+    1000 ft AGL or more. Returns (rows, [description of each group])."""
+    def eligible(a):
+        return a["cls"] != "turbine" and a["type"] != "TRANSMISSION_LINE"
+    mine = [r for r in rows if eligible(r[0])]
+    out = [r for r in rows if not eligible(r[0])]
+    notes = []
+    pts = _metric(mine) if mine else []
+    for g in (_clusters(pts, GROUP_LINK_M) if pts else []):
+        if len(g) == 1:
+            out.append(mine[g[0]])
+            continue
+        members = [mine[i] for i in g]
+        top, point = max(members, key=lambda r: r[0]["elev_ft"])
+        high = any(a["cls"] == "high" for a, _ in members)
+        lit = any(a["lit"] for a, _ in members)
+        out.append(({**top, "cls": "high" if high else "multiple", "lit": lit}, point))
+        notes.append(", ".join(f"{a['elev_ft']} ({a['agl_ft']}){' lit' if a['lit'] else ''}"
+                               for a, _ in members) + f" at {point.y:.4f},{point.x:.4f}")
+    return out, sorted(notes)
 
 
 def cables(rows):

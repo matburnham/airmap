@@ -300,6 +300,7 @@ Drawn from the legend and reference squares. Keep it as a file in the repository
 | Training and unusual-activity aerodrome marks | **ENR 5.5** ("Training Aerodrome" remarks); ENR 1.1 if needed | `T`, `U` symbols; source confirmed in Phase 2 |
 | Hang/para winch launch sites | AIXM (`activity` `HANGGLIDING`) | 2.4 formula |
 | Parachute drop zones | AIXM (`activity` `PARACHUTE`) | Circle from the AIXM geometry (1.5 or 2 NM) |
+| Dismantled and disused railways, dashed black | **OpenStreetMap** `railway=abandoned\|disused\|dismantled` | Added 2026-12-04 (organiser: key features for pilots). OS products do not hold them; completeness depends on OSM |
 | Roundabouts | OS Open Roads (`form_of_way`) | Motorway, A and B roads (added 2026-12-04) |
 | Landmarks: lighthouses, windmills, hill figures, power stations (annotated landmark), motorway services, runway patterns | **OpenStreetMap** (4.3) | As shown on the 1:250k chart. Classes settled in Phase 1 (2026-12-04); the others are in 6.2 |
 | VRPs | VRP dataset | Circle-cross and boxed name |
@@ -322,7 +323,7 @@ These are limitations of the v1 chart. "Future" items are wanted later; "Omitted
 | Cliffs, coastal slopes, flat rock | Future | OSM `natural=cliff` works on coasts but is plentiful and patchy inland; needs a selection rule |
 | Racecourses, hill forts, mineshafts, other annotated landmarks | Future (Phase 1 decision, 2026-12-04) | Racecourses and hill forts are hard to see from the air at chart scale and add clutter; mineshafts are mostly capped and invisible; monuments have no selection rule |
 | Radio/TV masts below 328 ft from OSM | Omitted (Phase 1 decision, 2026-12-04) | The NATS obstacle file is the only obstacle source; OSM masts added clutter not on the chart and mixed authorities |
-| Marsh, sand, canals as distinct symbols; dismantled railways | Future (**to be decided**) | Sources unchecked (OS and OSM both candidates) |
+| Marsh, sand, canals as distinct symbols | Future (**to be decided**) | Sources unchecked (OS and OSM both candidates) |
 | Power line "200+" marking | Future | No confirmed height source |
 | Obstacles below 328 ft AGL shown as landmarks | Omitted | Not in the obstacle dataset; OSM masts not used (see above) |
 | Permanent offshore obstacles below 328 ft | Future | Not in the obstacle dataset; no source checked |
@@ -591,6 +592,19 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Method for matching the chart (question): measure symbol and type sizes from the scan (visual reference only; nothing traced, PLAN 9), the organiser marking up printed sheets or screenshots, and edits in QGIS ([docs/QGIS.md](docs/QGIS.md)).
 - Open after round 3: VRP boxes placed over water or clear ground (they now cover large airspace labels, e.g. Hurst Castle over SOLENT CTA); Thorness and Colwell Bay names lose to airspace and VRP labels; Brighstone village is dropped by the village thinning in favour of Moortown (the chart shows Brighstone: rank villages by building count); THE SOLENT not named; railway/road order; northern review squares; frequencies; reading QGIS edits back.
 - README.md, LICENSE.md and CONTRIBUTING.md: to be discussed; proposed after Phase 4 (LICENSE.md attributions are required before any sheet is issued, PLAN 9).
+
+**Round 3 review (organiser, 2026-12-04) and round 4.**
+- Airspace labels two thirds of the round 3 size (CAS 9.33 pt, P/R/D 8.67 pt). Aerodrome names stay at 12 pt (not raised in the review).
+- CAS label lines run 2.3 mm inside the boundary, so a label lies wholly in its own airspace (the 3500' Solent label by Hurst Castle had straddled the line), and are cut at corners of 40 degrees or more, so each side can carry a label: the 2000' label now sits by Hurst Castle as on the chart.
+- Obstacles: mast symbols twice the size, aeronautical purple (the VRPs now the same value as class D). Non-turbine, non-cable obstacles within 500 m become one multiple symbol at the highest (AMSL) member, lit if any member is (`obstacle_groups.combine`; 84 groups, listed in the build report). **The two Rowridge masts, 1080 (621) and 960 (488), are `lighted` NO in the 2026-11-26 obstacle data**, so they are drawn unlit, although the 2023 scan shows 1082 (614) lit. Obstacle height text stays 5 pt.
+- VRPs: box position chosen in the aero build (`vrp_place.py`) clear of airspace lines, bands, label strips, other boxes and symbols, preferring water; name and tag centred; a leader line where the box stands 2 mm or more off.
+- Coast: black line on the OS land outline (Zoomstack land simplified at 20 m).
+- Roads: Zoomstack `Minor` left out chart roads north of Shalfleet. Added from Open Roads: named Restricted Local Access, Local and Local Access roads with 900 m or more connected outside towns (built-up areas of 0.6 km2 or more).
+- Villages: built-up areas down to 0.025 km2 with 12 or more buildings, areas under 0.6 km2 widened by 60 m (narrower ribbons were hidden by the road symbol). Village names: Open Names "Village" before hamlets and suburbs (Brighstone now beats Moortown).
+- Disused railways from OSM (6.1); pieces within 400 m grouped, groups under 2 km dropped.
+- Bay names: wrapped; nearest water spot that is nearer its own bay than any other and not across a headland; airspace label strips used only as a last resort. **Colwell and Thorness Bay are still dropped by the renderer** on the IoW square.
+- THE SOLENT: spaced capitals along a line in [reference/waters.yaml](reference/waters.yaml) (our own placement). Other large waters need adding there.
+- QGIS differs from the PDF mainly because the map window places labels itself; each `.qgs` now holds the page as the print layout "review sheet", which reproduces the PDF ([docs/QGIS.md](docs/QGIS.md)).
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 

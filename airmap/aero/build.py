@@ -6,7 +6,7 @@ Layers
   site         ENR 5.5 glider, microlight, parachute, hang-glider sites; T/U marks
   aerodrome    AIXM + aerosite CSV (6.4); runway lines in `runway`
   obstacle     NATS obstacles (cranes excluded); `wind_farm` areas; `cable` spans
-  vrp          NATS VRPs
+  vrp          NATS VRPs with name box positions; vrp_leader joins far boxes
   cas_band, cas_region, cas_label_line, cas_label_point, sfc_tint, prd_band,
   matz_union   chart-ready airspace geometry (bands.py)
 
@@ -22,14 +22,15 @@ from collections import Counter
 from datetime import datetime, timezone
 
 from pyproj import Transformer
-from shapely.geometry import Point
+from shapely.geometry import Point, Polygon
 from shapely.ops import transform, unary_union
 
 from airmap.aero import aerodromes as AD
-from airmap.aero import aixm, bands, coast, enr22, enr55, gb, obstacle_groups
+from airmap.aero import aixm, bands, coast, enr22, enr55, gb, obstacle_groups, vrp_place
 from airmap.aero import select as S
 from airmap.build import obstacles
-from airmap.build.gio import write
+from airmap.build.candidates import ZS
+from airmap.build.gio import read, write
 from airmap.paths import BUILD, MANIFEST, SRC
 
 OUT = BUILD / "aero"
@@ -284,6 +285,7 @@ def run(log=print):
 
     obs = list(obstacles.parse())
     obs = [r for r in obs if gb.in_gb(r[1].x, r[1].y)]
+    obs, grouped = obstacle_groups.combine(obs)
     wf = obstacle_groups.wind_farms(obs)
     write(gpkg, "obstacle", "Point", 4326, obs,
           {**obstacles.SCHEMA, "farm": int, "farm_major": bool, "farm_top": bool})
@@ -293,11 +295,20 @@ def run(log=print):
     write(gpkg, "cable", "Line", 4326, cb,
           {"span_m": int, "inferred": bool, "top_ft": int, "remark": str})
     report["obstacles"] = {"points": dict(Counter(a["cls"] for a, _ in obs)),
-                           "wind_farms": len(wf), "major_wind_farms": sum(a["major"] for a, _ in wf),
+                           "grouped": grouped, "wind_farms": len(wf), "major_wind_farms": sum(a["major"] for a, _ in wf),
                            "cable_spans": [f"{a['remark']} ({a['span_m']} m)" for a, _ in cb]}
 
     vrps = _vrps()
-    write(gpkg, "vrp", "Point", 4326, vrps, {"name": str, "aerodrome": str})
+    symbols = [g for _, g in obs] + [g for _, g in srows] + [Point(a.lon, a.lat) for a in ads]
+    metric = [(a, bands.to_m(g)) for a, g in vrps]
+    placed = vrp_place.place(metric, vrp_place.obstructions(air, layers, symbols), _land_near)
+    leaders = [({"name": a["name"]}, bands.to_ll(l)) for a, (_, p) in zip(placed, metric)
+               if (l := vrp_place.leader(p, a)) is not None]
+    write(gpkg, "vrp_leader", "Line", 4326, leaders, {"name": str})
+    vrps = [(a, g) for a, (_, g) in zip(placed, vrps)]
+    write(gpkg, "vrp", "Point", 4326, vrps,
+          {"name": str, "aerodrome": str, "label": str, "dx": float, "top": float,
+           "w": float, "h": float})
     report["vrp"] = len(vrps)
 
     report["checks"] = _checks(report)
@@ -305,6 +316,12 @@ def run(log=print):
     (OUT / "report.md").write_text(_markdown(report))
     log(f"aero build: {gpkg} ({time.time() - t0:.0f} s)")
     return report
+
+
+def _land_near(bounds):
+    """Land within the bounds (EPSG:27700), from Zoomstack."""
+    land = [g for _, g in read(ZS, "land", bounds)]
+    return unary_union(land) if land else Polygon()
 
 
 def _vrps():
@@ -399,7 +416,10 @@ def _markdown(r):
     o = r["obstacles"]
     L += ["## Obstacles", "", f"Points (GB, cranes excluded): {o['points']}",
           f"Wind farms: {o['wind_farms']} ({o['major_wind_farms']} with 10+ turbines)", "",
-          "Inferred cable spans (review against the chart):", ""]
+          f"Neighbouring obstacles drawn as one multiple symbol (the highest is labelled): "
+          f"{len(o['grouped'])}", ""]
+    L += [f"- {c}" for c in o["grouped"]]
+    L += ["", "Inferred cable spans (review against the chart):", ""]
     L += [f"- {c}" for c in o["cable_spans"]]
     L += ["", f"## VRPs: {r['vrp']}", "", "## Sources", "", "```",
           json.dumps(r["sources"], indent=1), "```", ""]

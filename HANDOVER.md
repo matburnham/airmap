@@ -1,11 +1,11 @@
 # Handover: where to pick up
 
-Updated 2026-12-04, end of the Phase 3 round 1 session. [PLAN.md](PLAN.md) is the full record; this file says what to do next.
+Updated 2026-12-04, end of the Phase 3 round 4 session. [PLAN.md](PLAN.md) is the full record; this file says what to do next.
 
 ## Where we are
 
-- Phases 0–2 are done. Phase 3 (cartography): round 3 is built and waiting for the organiser to review the A4 sheets in `build/chart/review_<square>.pdf` (PLAN 7.5).
-- All work is committed. Tests: 88 pass.
+- Phases 0–2 are done. Phase 3 (cartography): round 4 is built and waiting for the organiser to review the A4 sheets in `build/chart/review_<square>.pdf` (PLAN 7.5).
+- All work is committed. Tests: 96 pass.
 
 ## How to run
 
@@ -24,21 +24,26 @@ Key files:
 - [airmap/render/style.py](airmap/render/style.py): base-map style.
 - [airmap/render/chart_sheet.py](airmap/render/chart_sheet.py): the review sheet. The page size comes from `compare_sheet.PAGE_W`/`PAGE_H`, and the notes text is in `NOTES`.
 - [airmap/aero/build.py](airmap/aero/build.py): `cas_label`, `_upper_plus`.
+- [airmap/aero/vrp_place.py](airmap/aero/vrp_place.py): VRP box positions and weights.
+- [airmap/build/candidates.py](airmap/build/candidates.py): base-map recipes (villages, named roads, disused rail, water names).
+- A change to the OSM filter needs the extract re-filtered from `data/cache/osm/` (done for railways on 2026-12-04; `bin/airmap fetch --only osm` does it too).
 
 ## To do next
 
-1. **Organiser review of round 3.** In particular: type sizes (doubled as asked; about 11 pt airspace and 9 pt aerodrome names would match the CAA chart); the 14.8 mm site circle.
-2. **Label placement** (the main remaining Phase 3 work; PLAN 11.2 suggests Opus if it stalls):
-   - VRP boxes on whichever side is over water or clear ground, instead of always right.
-   - Thorness and Colwell Bay lose to airspace and VRP labels.
-   - Village thinning drops Brighstone in favour of Moortown: rank by building count.
-   - Name THE SOLENT and other large waters.
-3. **Frequencies** on airspace and aerodrome labels (AIXM ATC services link to airspaces). Agree the choosing rule; test against the chart. Find the source of squawk codes.
-4. **Reading changes back from QGIS**: compare an edited `.qgs` with a fresh one; consider a `style.yaml` for adjustable values.
-5. **Railway and road order** against the chart.
-6. **New review squares** (TMZ, major wind farm, cable, microlight site) from Mapwarper maps 52827 and 52830.
-7. **Close Phase 3:** go through PLAN 6.1 with the organiser: done, or moved to 6.2.
-8. **Later:** ICAO codes; QML export; README.md, LICENSE.md, CONTRIBUTING.md (to discuss).
+1. **Organiser review of round 4.** Questions open:
+   - Rowridge masts are unlit in the NATS data; the 2023 chart shows them lit. Check a current chart or ENR 5.4; report to NATS if wrong.
+   - Obstacle height text (5 pt) now looks small beside the doubled symbols.
+   - Aerodrome names (12 pt) now look large beside the 9.33 pt airspace labels.
+   - Does the organiser see QGIS differences in the "review sheet" layout too? No QGIS or Fira fonts were found on the build host, so how and where they open it is unknown.
+2. **Label placement:** Colwell and Thorness Bay dropped by the renderer; VRP boxes at a sheet edge can be cut off (the build does not know the sheet); some bay names in tight spots sit a little away from the bay.
+3. **Village names and shading** against the chart (Shalcombe, Mottistone, Yafford unnamed).
+4. **Frequencies** on airspace and aerodrome labels (AIXM ATC services link to airspaces). Agree the choosing rule; test against the chart. Find the source of squawk codes.
+5. **Reading changes back from QGIS**; consider a `style.yaml` for adjustable values.
+6. **Railway and road order** against the chart.
+7. **Large water names** beyond The Solent: add to `reference/waters.yaml` (Bristol Channel, Southampton Water, ...).
+8. **New review squares** (TMZ, major wind farm, cable, microlight site) from Mapwarper maps 52827 and 52830.
+9. **Close Phase 3:** go through PLAN 6.1 with the organiser.
+10. **Later:** ICAO codes; QML export; README.md, LICENSE.md, CONTRIBUTING.md (to discuss).
 
 ## Style: Python kept in sync with a QGIS project (decided 2026-12-04)
 

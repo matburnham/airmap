@@ -22,20 +22,23 @@ from airmap.render import style as S
 
 AERO = BUILD / "aero" / "aero.gpkg"
 OUT = BUILD / "chart"
-ROUND = 3
+ROUND = 4
 PAGE_W, PAGE_H = 297.0, 210.0   # A4 landscape (organiser: most use is A4)
-NOTES = """Phase 3, round 3
+NOTES = """Phase 3, round 4
 
 Print on A4 at actual size (no fit to page). Left: CAA chart (© CAA, reference only). Right: ours.
 
-Changed since round 2
-- Glider and hang-glider sites: 1 NM radius circle (14.8 mm, measured on the chart), no fill; also round gliding aerodromes.
-- Airspace labels and aerodrome names twice the size; names wrap.
-- Aerodrome field outlines (OpenStreetMap). Short untagged strips are no longer drawn as runways (Deptford Down).
-- Larger parachute symbol; larger ATZ and MATZ dots.
-- Lighter, less pink surface tint.
-- Roundabouts in their road colour.
-- Bay and sea names moved over the water; lake and river names added.
+Changed since round 3
+- Airspace labels two thirds the size, wholly inside their own airspace.
+- Mast symbols twice the size, in the airspace purple; masts within 500 m drawn as one multiple symbol, highest height shown.
+- VRP names centred, boxes moved clear of airspace lines (leader line if far).
+- Black coastline.
+- Named private roads of 900 m or more added.
+- More village built-up areas, slightly widened.
+- Disused railways dashed black (OpenStreetMap).
+- Bay names replaced; THE SOLENT named.
+
+Lighting is as in the NATS obstacle data.
 """
 
 
@@ -54,11 +57,13 @@ def chart_layers(P, names=True):
         marks.append(pts)
     vrp = P.vec(AERO, "vrp", "VRP")
     S.style(vrp, "vrp")
+    leader = P.vec(AERO, "vrp_leader", "VRP leader")
+    S.style(leader, "vrp_leader")
     base = P.candidate("D", names=names) or []
     top = list(reversed(aero))
     obstacle = next(l for l in top if l.name() == "aero obstacle")
     top.remove(obstacle)  # obstacles over VRP markers: the hazard must stay visible
-    return [obstacle, vrp] + top + marks + base
+    return [obstacle, vrp, leader] + top + marks + base
 
 
 def page(sq):
@@ -111,8 +116,13 @@ def fill_layer_tree(project, area, ours, chart):
     project.setBackgroundColor(S.C["sea"])
 
 
-def save_project(path):
+def save_project(path, layout):
+    """Save the project with the review page as a print layout, so that QGIS Desktop
+    can show exactly what is in the PDF (the map canvas places labels differently)."""
     project = QgsProject.instance()
+    layout.setName("review sheet")
+    if not project.layoutManager().addLayout(layout):
+        raise RuntimeError("cannot add the layout to the project")
     project.setFilePathStorage(Qgis.FilePathType.Relative)
     if not project.write(str(path)):
         raise RuntimeError(f"cannot write {path}")
@@ -134,8 +144,9 @@ def main(ids):
     OUT.mkdir(parents=True, exist_ok=True)
     for sq in load_squares(ids or None):
         pdf = OUT / f"review_{sq['id']}.pdf"
-        export(page(sq), pdf)
-        save_project(OUT / f"{sq['id']}.qgs")
+        layout = page(sq)
+        export(layout, pdf)
+        save_project(OUT / f"{sq['id']}.qgs", layout)
         print(pdf, flush=True)
     app.exitQgis()
 

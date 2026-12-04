@@ -19,6 +19,8 @@ from qgis.core import (Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSym
 from qgis.PyQt.QtCore import QSizeF, Qt
 from qgis.PyQt.QtGui import QColor, QFont
 
+from airmap.aero.vrp_place import MARKER_MM, PAD_X_MM, PAD_Y_MM, TAG_MM
+
 SYMBOLS = Path(__file__).parent / "symbols"
 FONT = "Fira Sans"
 FONT_C = "Fira Sans Condensed"
@@ -36,6 +38,7 @@ C = {
     "urban_edge": QColor(105, 105, 105),
     "water": QColor(196, 224, 240),      # inland water the same blue as the sea (CAA)
     "river": QColor(90, 160, 215),
+    "coast": QColor(45, 45, 45),         # black coastline (organiser, round 3)
     "motorway": QColor(75, 135, 225),
     "primary": QColor(225, 110, 30),
     "a": QColor(240, 150, 60),
@@ -44,20 +47,21 @@ C = {
     "casing": QColor(60, 60, 60),
     "rail": QColor(30, 30, 30),
     "etl": QColor(0x59, 0x50, 0x96),     # power lines #595096 (review 2)
-    "aero": QColor(70, 50, 150),         # aeronautical blue-violet (VRPs)
+    "aero": QColor(70, 62, 160),         # aeronautical blue-violet, as class D (VRPs)
     "station": QColor(215, 30, 30),
-    "obstacle": QColor(25, 25, 60),
+    "obstacle": QColor(70, 62, 160),     # obstacles the same purple (organiser, round 3)
     "water_name": QColor(35, 95, 165),
     "ink": QColor(0, 0, 0),
     "test": QColor(255, 0, 255),
 }
 
 
-# VRP geometry, mm from the point (y down): marker size, box left x, box top edge y,
-# text size (pt), wrap length (chars), box padding, line height and character width
-# estimates for the obstacle footprint. debug_alpha > 0 shows the footprint.
-VRP = {"marker": 3.2, "x": 2.6, "top": -0.6, "size": 6, "wrap": 11, "pad": (0.7, 0.4),
-       "line": 2.2, "char": 1.05, "debug_alpha": 0}
+SEA_SPACING_PT = 7.0   # letter spacing of large water names
+
+
+# VRP symbol and name box (mm, pt). The box position and size per VRP come from the
+# aero build (airmap/aero/vrp_place.py). debug_alpha > 0 shows the obstacle footprint.
+VRP = {"marker": MARKER_MM, "size": 6, "pad": (PAD_X_MM, PAD_Y_MM), "debug_alpha": 0}
 
 
 def fill(color, outline=None, width=0.0):
@@ -101,6 +105,15 @@ def rules(items):
     for label, expr, sym in items:
         root.appendChild(QgsRuleBasedRenderer.Rule(sym, filterExp=expr, label=label))
     return QgsRuleBasedRenderer(root)
+
+
+def dashes(color, width, dash, gap):
+    sl = QgsSimpleLineSymbolLayer(color, width)
+    sl.setUseCustomDashPattern(True)
+    sl.setCustomDashVector([dash, gap])
+    sl.setCustomDashPatternUnit(Qgis.RenderUnit.Millimeters)
+    sl.setPenCapStyle(Qt.FlatCap)
+    return sl
 
 
 def ticks(interval=6.0, length=1.3, width=0.3):
@@ -213,6 +226,10 @@ def style(lyr, name):
     """Apply the basic style for a common-schema layer name."""
     if name == "land":
         lyr.setRenderer(single(fill(C["land"])))
+    elif name == "coastline":
+        # The land layer again, outline only, above foreshore and water: the high-water
+        # line, including round inlets.
+        lyr.setRenderer(single(fill(QColor(0, 0, 0, 0), C["coast"], 0.22)))
     elif name == "foreshore":
         lyr.setRenderer(single(fill(C["foreshore"])))
     elif name == "relief":
@@ -251,6 +268,8 @@ def style(lyr, name):
         lyr.setRenderer(rules([
             ("rail", "\"kind\" = 'rail'", QgsLineSymbol([line(C["rail"], 0.5), ticks()])),
             ("narrow", "\"kind\" = 'narrow'", QgsLineSymbol([line(C["rail"], 0.2)])),
+            # Dismantled railway: dashed black, a key feature for pilots (round 3).
+            ("disused", "\"kind\" = 'disused'", QgsLineSymbol([dashes(C["rail"], 0.45, 2.2, 1.2)])),
             ("tunnel", "\"kind\" = 'tunnel'",
              QgsLineSymbol([line(C["rail"], 0.3, Qt.DashLine, Qt.FlatCap)]))]))
     elif name == "station":
@@ -309,9 +328,23 @@ def style(lyr, name):
         # Bays, seas and lakes: blue italic, centred where the build put them; shown
         # only where there is room.
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        s = pal('wordwrap("name", 14)', text_format(6, C["water_name"], italic=True, halo=0.3),
+        s = pal('"name"', text_format(6, C["water_name"], italic=True, halo=0.3),
                 Qgis.LabelPlacement.OverPoint, priority="3")
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
+        lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
+        lyr.setLabelsEnabled(True)
+    elif name == "sea_name":
+        # Large waters (THE SOLENT): blue capitals spread along the water (round 3).
+        lyr.setRenderer(single(QgsLineSymbol([line(QColor(0, 0, 0, 0), 0.0)])))
+        tf = text_format(9, C["water_name"], italic=False, halo=0.3)
+        f = tf.font()
+        f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, SEA_SPACING_PT)
+        f.setWordSpacing(SEA_SPACING_PT * 2)
+        tf.setFont(f)
+        s = pal('upper("name")', tf, Qgis.LabelPlacement.Curved, priority="8")
+        ls = s.lineSettings()
+        ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
+        s.setLineSettings(ls)
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
         lyr.setLabelsEnabled(True)
     elif name == "river_name":
@@ -362,10 +395,12 @@ def style(lyr, name):
         lyr.setRenderer(rules([
             ("runway", "\"cls\" = 'runway'", QgsLineSymbol([line(QColor(120, 40, 160), 0.5)])),
             ("cliff", "\"cls\" = 'cliff'", QgsLineSymbol([line(QColor(120, 70, 40), 0.3)]))]))
+    elif name == "vrp_leader":
+        lyr.setRenderer(single(QgsLineSymbol([line(C["aero"], 0.25, cap=Qt.FlatCap)])))
     elif name == "vrp":
-        # CAA legend: white-filled circle with cross; name boxed (wrapped onto lines);
-        # "VRP" on the box's top edge, the same size as the name. The box hangs below
-        # a fixed top edge, so the tag position does not depend on the number of lines.
+        # CAA legend: white-filled circle with cross; name boxed, centred and wrapped;
+        # "VRP" on the box's top edge. The build places each box (dx, top, w, h in mm,
+        # y down) clear of airspace lines.
         circ = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, VRP["marker"])
         circ.setColor(QColor(255, 255, 255))
         circ.setStrokeColor(C["aero"])
@@ -375,39 +410,42 @@ def style(lyr, name):
         cross.setStrokeWidth(0.35)
         # Invisible rectangle covering box and tag: point symbols are label obstacles,
         # so other names keep clear of the box (QGIS ignores label backgrounds there).
-        text = f'wordwrap(upper("name"), {VRP["wrap"]})'
-        lines = f"string_to_array({text}, '\\n')"
-        w = f"({VRP['x'] + 1.2} + {VRP['char']} * array_max(array_foreach({lines}, length(@element))))"
-        h = f"({VRP['line']} * array_length({lines}) + 2.4)"
-        x0, y0 = VRP["x"] - VRP["pad"][0], VRP["top"] - 1.1
         foot = QgsEllipseSymbolLayer()
         foot.setShape(QgsEllipseSymbolLayer.Shape.Rectangle)
         foot.setFillColor(QColor(255, 0, 0, VRP["debug_alpha"]))
         foot.setStrokeStyle(Qt.NoPen)
-        foot.setDataDefinedProperty(QgsSymbolLayer.Property.Width, QgsProperty.fromExpression(w))
-        foot.setDataDefinedProperty(QgsSymbolLayer.Property.Height, QgsProperty.fromExpression(h))
-        foot.setDataDefinedProperty(QgsSymbolLayer.Property.Offset, QgsProperty.fromExpression(
-            f"array({x0} + {w} / 2, {y0} + {h} / 2)"))
+        for prop, expr in [(QgsSymbolLayer.Property.Width, '"w"'),
+                           (QgsSymbolLayer.Property.Height, f'"h" + {TAG_MM}'),
+                           (QgsSymbolLayer.Property.Offset,
+                            f'array("dx", "top" + ("h" - {TAG_MM}) / 2)')]:
+            foot.setDataDefinedProperty(prop, QgsProperty.fromExpression(expr))
         lyr.setRenderer(single(QgsMarkerSymbol([foot, circ, cross])))
+        def at(settings, y):
+            settings.offsetUnits = Qgis.RenderUnit.Millimeters
+            settings.dataDefinedProperties().setProperty(
+                QgsPalLayerSettings.Property.OffsetXY,
+                QgsProperty.fromExpression(f"to_string(\"dx\") || ',' || to_string({y})"))
+            return settings
         tf = text_format(VRP["size"], C["aero"], bold=True, family=FONT_C)
         tf.setLineHeight(0.85)
-        name = pal(text, boxed(tf, C["aero"], VRP["pad"]), Qgis.LabelPlacement.OverPoint,
-                   offset=(VRP["x"], VRP["top"] + VRP["pad"][1]),
-                   quadrant=Qgis.LabelQuadrantPosition.BelowRight, z=1, overlap=True)
-        name.multilineAlign = Qgis.LabelMultiLineAlignment.Left
+        name = at(pal('"label"', boxed(tf, C["aero"], VRP["pad"]), Qgis.LabelPlacement.OverPoint,
+                      quadrant=Qgis.LabelQuadrantPosition.Below, z=1, overlap=True),
+                  f'"top" + {VRP["pad"][1]}')
+        name.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         ob = name.obstacleSettings()  # the VRP features (with box footprint) repel names
         ob.setFactor(2.0)
         name.setObstacleSettings(ob)
-        tag = pal("'VRP'", text_format(VRP["size"], C["aero"], bold=True, family=FONT_C,
-                                       halo=0.35),
-                  Qgis.LabelPlacement.OverPoint, offset=(VRP["x"] + 0.3, VRP["top"]),
-                  quadrant=Qgis.LabelQuadrantPosition.Right, z=2, overlap=True, obstacle=False)
+        tag = at(pal("'VRP'", text_format(VRP["size"], C["aero"], bold=True, family=FONT_C,
+                                          halo=0.35),
+                     Qgis.LabelPlacement.OverPoint, quadrant=Qgis.LabelQuadrantPosition.Over,
+                     z=2, overlap=True, obstacle=False), '"top"')
         rule_labels(lyr, [name, tag])
     elif name == "obstacle":
         # NATS obstacles (all >= 300 ft AGL): legend-style glyphs, italic AMSL over (AGL).
         col = C["obstacle"]
         items = [("turbine", "\"cls\" = 'turbine'", svg("turbine.svg", 1.9, col))]
-        for cls, size in [("single", 1.6), ("multiple", 1.9), ("high", 2.2)]:
+        # Mast symbols twice the Phase 1 size (organiser, round 3).
+        for cls, size in [("single", 3.2), ("multiple", 3.8), ("high", 4.4)]:
             stem = "multi" if cls == "multiple" else cls
             for lit in (0, 1):
                 f = f"obstacle_{stem}{'_lit' if lit else ''}.svg"

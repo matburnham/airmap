@@ -22,6 +22,20 @@ Each run of the review sheets also writes a QGIS project per square,
 4. The chart scan is the last layer, switched off. Tick it (and untick ours, or drag it
    to the top and lower its opacity in this edited copy only) to compare.
 
+## Why the map window differs from the PDF
+
+- **The map window places labels itself**, for whatever area and size it is showing, so
+  names move, appear or vanish. To see exactly what is printed, open **Project > Layouts >
+  review sheet**: it is the page in the PDF (rendered here from a saved project, it
+  matches pixel for pixel in the build's QGIS 3.44).
+- **Fonts:** without the Fira fonts (Install, step 2) text is substituted, with other
+  widths and so other placement.
+- **QGIS version:** a version other than 3.44 may place labels differently.
+- **Scale:** only 1:250,000 shows sizes and spacing in proportion.
+
+Positions of VRP boxes, bay names and airspace label lines come from the build, not from
+QGIS; moving those needs a change to the build.
+
 ## Change something
 
 - **F7** opens the Layer Styling panel. Choose a layer: "aero airspace", "aero cas_band",

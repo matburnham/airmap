@@ -23,6 +23,7 @@ FILTERS = [
     "nwr/aeroway=runway,aerodrome,airstrip",
     "nwr/natural=cliff",
     "nwr/highway=services",  # motorway service areas
+    "w/railway=abandoned,disused,dismantled",
 ]
 
 

@@ -39,3 +39,18 @@ def test_turbines_know_their_farm():
     assert all(a["farm"] == 1 and a["farm_major"] for a, _ in rows[:12])
     assert [a["farm_top"] for a, _ in rows[:12]].count(True) == 1 and rows[11][0]["farm_top"]
     assert rows[12][0]["farm"] == 0 and not rows[12][0]["farm_top"]
+
+
+def test_neighbouring_masts_become_one_multiple_symbol():
+    """The two Rowridge masts on the Isle of Wight, about 120 m apart (round 3)."""
+    from shapely.geometry import Point
+    def mast(elev, lon, lit=False, cls="single", type="TOWER"):
+        return ({"cls": cls, "type": type, "elev_ft": elev, "agl_ft": elev - 450, "lit": lit},
+                Point(lon, 50.6767))
+    rows = [mast(960, -1.3687, lit=True), mast(1080, -1.3704), mast(500, -1.30),
+            mast(700, -1.3705, cls="turbine", type="WINDMILL")]
+    got, notes = G.combine(rows)
+    group = [r for r in got if r[0]["cls"] == "multiple"]
+    assert len(got) == 3 and len(notes) == 1
+    (a, p), = group
+    assert (a["elev_ft"], a["agl_ft"], a["lit"], p.x) == (1080, 630, True, -1.3704)

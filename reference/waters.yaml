@@ -1,0 +1,7 @@
+# Large waters whose names are spread along them in capitals, as on the CAA chart.
+# line: [lat, lon] points along the middle of the water, west to east. Our own
+# placement over OS water; nothing is traced from the chart.
+waters:
+  - name: The Solent
+    line: [[50.733, -1.500], [50.748, -1.440], [50.762, -1.380], [50.778, -1.320],
+           [50.788, -1.250], [50.790, -1.180]]

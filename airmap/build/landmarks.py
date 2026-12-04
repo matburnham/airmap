@@ -50,8 +50,18 @@ def classify(t):
     return None
 
 
-def extract(b4326):
-    """Yield (attrs, geom) in EPSG:4326 for classified objects inside the bbox."""
+OLD_RAILWAY = ("abandoned", "disused", "dismantled")  # "razed": nothing left to see
+
+
+def old_railways(b4326):
+    """Lines of dismantled and disused railways meeting the bbox, EPSG:4326."""
+    for t, g in _features(b4326):
+        if t.get("railway") in OLD_RAILWAY and g.geom_type.endswith("LineString"):
+            yield g
+
+
+def _features(b4326):
+    """(tags, geometry) of every object of the filtered extract in the bbox."""
     pbf = sorted((SRC / "osm").glob("landmarks-*.osm.pbf"))[-1]
     x0, y0, x1, y1 = b4326
     with tempfile.TemporaryDirectory() as tmp:
@@ -63,11 +73,16 @@ def extract(b4326):
                              check=True, capture_output=True, text=True)
     for line in res.stdout.splitlines():
         f = json.loads(line)
-        t = f["properties"]
+        yield f["properties"], shape(f["geometry"])
+
+
+def extract(b4326):
+    """Yield (attrs, geom) in EPSG:4326 for classified objects inside the bbox."""
+    x0, y0, x1, y1 = b4326
+    for t, g in _features(b4326):
         cls = classify(t)
         if not cls:
             continue
-        g = shape(f["geometry"])
         if cls not in ("runway", "cliff"):
             g = g.representative_point() if g.geom_type != "Point" else g
         if not (x0 <= g.centroid.x <= x1 and y0 <= g.centroid.y <= y1):

@@ -52,8 +52,9 @@ BAND = {"A": rgba(170, 25, 105, 150), "C": rgba(70, 62, 160, 150),
 TEXT = {"A": rgba(150, 20, 90), "C": rgba(60, 52, 150), "D": rgba(60, 52, 150),
         "E": rgba(95, 85, 180)}
 
-# Organiser, round 2: airspace labels and aerodrome names twice the round 1 size.
-LABEL_PT = {"cas": 14.0, "prd": 13.0, "aerodrome": 12.0, "site": 8.0, "small": 5.0,
+# Organiser, round 2: airspace labels and aerodrome names twice the round 1 size;
+# round 3: airspace labels back to two thirds of that.
+LABEL_PT = {"cas": 9.33, "prd": 8.67, "aerodrome": 12.0, "site": 8.0, "small": 5.0,
             "disused": 6.0, "rmz": 8.0}
 HALO = 0.45
 
