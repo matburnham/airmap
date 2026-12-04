@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- airmap hang glider symbol (original artwork): delta wing seen from ahead. Anchor: centre. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+  <path d="M1 12 Q10 4 20 9 Q30 4 39 12 Q30 9 20 15 Q10 9 1 12 Z" fill="param(fill) #000"/>
+  <path d="M20 9 L20 19" stroke="param(outline) #000" stroke-width="2" stroke-linecap="round"/>
+</svg>

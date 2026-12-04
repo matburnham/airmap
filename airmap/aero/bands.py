@@ -22,7 +22,7 @@ computed in EPSG:27700 (scale error under 0.1%) and written back in EPSG:4326.
 
 Also: P/R/D inside bands (hatched on the chart), the MATZ union (amalgamated zones
 show one outline, as a combined zone does on the chart) and lines for CAS labels
-along the middle of the wide band.
+just inside each region's boundary.
 """
 import re
 
@@ -37,7 +37,7 @@ TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
 
 M_PER_MM = SCALE / 1000.0        # 250 m of ground per paper millimetre
-WIDE_MM, NARROW_MM, PRD_MM = 2.5, 1.0, 1.6
+WIDE_MM, NARROW_MM, PRD_MM = 2.5, 1.0, 2.5
 SNAP_M = 20.0                    # closes slits up to 40 m between neighbouring volumes
 MIN_REGION_M2 = 1e4              # region fragments below this are slivers
 LABEL_MIN_M = 6000.0             # shorter label lines get a point label instead
@@ -141,10 +141,11 @@ def cas_bands(union, regions):
 
 
 def cas_label_lines(union, regions):
-    """Lines along the middle of the wide band, per region, for curved labels; and a
-    point for regions with no usable stretch of extremity (labelled horizontally)."""
+    """Lines for curved labels: each region's boundary offset inwards by half the wide
+    band. On the extremity that is the middle of the wide band; at a level change it
+    runs just inside the narrow band, so the labels on either side face each other.
+    Regions too small for a line of LABEL_MIN_M get a point (horizontal label)."""
     w = WIDE_MM * M_PER_MM
-    edge = union.boundary.buffer(w / 2 + 2 * SNAP_M)
     lines, points = [], []
     for a, r in regions:
         key = a["label"]
@@ -152,8 +153,7 @@ def cas_label_lines(union, regions):
                 "cls": (a["classes"] or "").split(",")[0],
                 "limits": key.split(" ", 1)[1] if " " in key else key}
         mid = r.buffer(-w / 2, join_style="round")
-        got = [l for l in _lines(linemerge(_lines(mid.boundary.intersection(edge))))
-               if l.length >= LABEL_MIN_M]
+        got = [l for l in _lines(mid.boundary) if l.length >= LABEL_MIN_M]
         if got:
             lines += [(text, l) for l in got]
         elif r.area > 4e6:  # 2 km x 2 km: room for a horizontal label

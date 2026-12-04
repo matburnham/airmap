@@ -52,15 +52,23 @@ def _clusters(pts, link):
 
 def wind_farms(rows):
     """rows: (attrs, Point lon/lat) from airmap.build.obstacles.parse(). Returns
-    [(attrs, Polygon lon/lat)] for groups of WIND_MIN or more turbines."""
+    [(attrs, Polygon lon/lat)] for groups of WIND_MIN or more turbines. Also marks
+    each turbine's attrs: farm (group number, 0 = none), farm_major, farm_top (the
+    highest turbine of its farm, which carries the farm's label)."""
     turb = [r for r in rows if r[0]["cls"] == "turbine"]
+    for a, _ in rows:
+        a.update(farm=0, farm_major=False, farm_top=False)
     pts = _metric(turb)
     out = []
     for g in _clusters(pts, WIND_LINK_M):
         if len(g) < WIND_MIN:
             continue
+        gid = len(out) + 1
+        for i in g:
+            turb[i][0].update(farm=gid, farm_major=len(g) >= MAJOR_WIND_MIN)
         hull = MultiPoint([pts[i] for i in g]).convex_hull.buffer(250, 16)
         top = max(g, key=lambda i: turb[i][0]["elev_ft"])
+        turb[top][0]["farm_top"] = True
         out.append(({"n": len(g), "major": len(g) >= MAJOR_WIND_MIN,
                      "elev_ft": turb[top][0]["elev_ft"],
                      "agl_ft": max(turb[i][0]["agl_ft"] for i in g)},

@@ -279,8 +279,9 @@ def run(log=print):
 
     obs = list(obstacles.parse())
     obs = [r for r in obs if gb.in_gb(r[1].x, r[1].y)]
-    write(gpkg, "obstacle", "Point", 4326, obs, obstacles.SCHEMA)
     wf = obstacle_groups.wind_farms(obs)
+    write(gpkg, "obstacle", "Point", 4326, obs,
+          {**obstacles.SCHEMA, "farm": int, "farm_major": bool, "farm_top": bool})
     write(gpkg, "wind_farm", "Polygon", 4326, wf,
           {"n": int, "major": bool, "elev_ft": int, "agl_ft": int})
     cb = obstacle_groups.cables(obs)

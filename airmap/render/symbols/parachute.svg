@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- airmap parachute drop zone symbol (original artwork). Anchor: centre. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <path d="M5 17 A15 13 0 0 1 35 17 Z" fill="param(fill) #000"/>
+  <g stroke="param(outline) #000" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M5 17 L20 36 L35 17 M15 17 L20 36 L25 17"/>
+  </g>
+</svg>

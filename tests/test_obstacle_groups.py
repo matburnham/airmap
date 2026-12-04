@@ -26,3 +26,16 @@ def test_thames_crossing_cable(rows):
 
 def test_no_long_spans(rows):
     assert all(a["span_m"] <= G.CABLE_MAX_M for a, _ in G.cables(rows))
+
+
+def test_turbines_know_their_farm():
+    from shapely.geometry import Point
+    from airmap.aero import obstacle_groups as G
+    rows = [({"cls": "turbine", "elev_ft": 400 + i, "agl_ft": 330}, Point(-3 + i * 0.005, 55))
+            for i in range(12)]
+    rows.append(({"cls": "turbine", "elev_ft": 900, "agl_ft": 330}, Point(-2, 55)))
+    farms = G.wind_farms(rows)
+    assert len(farms) == 1 and farms[0][0]["major"]
+    assert all(a["farm"] == 1 and a["farm_major"] for a, _ in rows[:12])
+    assert [a["farm_top"] for a, _ in rows[:12]].count(True) == 1 and rows[11][0]["farm_top"]
+    assert rows[12][0]["farm"] == 0 and not rows[12][0]["farm_top"]
