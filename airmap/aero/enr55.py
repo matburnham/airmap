@@ -1,0 +1,149 @@
+"""Aerial sporting and recreational sites from AIP ENR 5.5 (PLAN 2.4, 6.1).
+
+The page is one table; every value is a <span class="SD"> followed by a hidden token
+naming its field (TAIRSPACE;TXT_NAME;id, TAIRSPACE_VERTEX;GEO_LAT;id, ...), so rows are
+read by token, not layout. The kind of site comes from its name. Name markers:
+(W) winch, (T) aerotow (not "training"), (W AND T) / (W & T) both, (AD) the activity
+is additional at an aerodrome. Training and unusual-activity aerodromes are rows
+named "... TRAINING AERODROME" / "... UNUSUAL ACT AERODROME" (T and U marks).
+"""
+import html
+import math
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from airmap.paths import CACHE
+
+PAIR = re.compile(r'<span class="SD"[^>]*>(.*?)</span>\s*<span class="sdParams"[^>]*>(.*?)</span>',
+                  re.S)
+ELEV = re.compile(r"Site elevation:\s*(?:(-?\d+)\s*FT|(SL)\b)", re.I)  # SL = sea level
+KINDS = [  # (name pattern, kind); first match wins
+    (r"\bGLIDER SITE\b", "glider"),
+    (r"\bMICROLIGHT\b", "microlight"),
+    (r"\bPARACHUTE\b", "parachute"),
+    (r"\bHANGGLIDER\b", "hang_glider"),
+    (r"\bKITE\b", "kite"),
+    (r"\bMODEL AIRCRAFT\b", "model"),
+    (r"\bROCKET\b", "rocket"),
+    (r"\bBALLOON\b", "balloon"),
+    (r"\bHELICOPTER LANDING SITE\b|\bHELIPORT\b", "heliport"),
+    (r"\bTRAINING\b.*\bAERODROME\b|\bUNUSUAL ACT AERODROME\b", "aerodrome_mark"),
+]
+EXPECTED = {"glider": 81, "microlight": 76, "parachute": 28, "hang_glider": 12}
+
+
+class Enr55Error(ValueError):
+    pass
+
+
+@dataclass
+class Site:
+    kind: str
+    name: str
+    lon: float
+    lat: float
+    elevation_ft: int = None
+    upper: float = None        # value
+    upper_uom: str = ""        # FT or FL
+    upper_ref: str = ""        # AGL, AMSL, ALT ...
+    winch: bool = False
+    aerotow: bool = False
+    at_aerodrome: bool = False
+    training: bool = False
+    unusual: bool = False
+    remarks: str = ""
+
+    @property
+    def winch_top_ft(self):
+        """Maximum cable altitude AMSL (PLAN 2.4). Gliders: elevation + notified upper
+        limit AGL. Hang/para winch sites: elevation + max(2000 ft, upper limit AGL)."""
+        if self.elevation_ft is None or self.upper is None or self.upper_uom != "FT":
+            return None
+        agl = self.upper if self.upper_ref in ("AGL", "SFC") else None
+        if agl is None:
+            return None
+        if self.kind == "hang_glider":
+            agl = max(2000, agl)
+        return self.elevation_ft + agl
+
+    @property
+    def winch_label(self):
+        """'/n.n' thousands of ft, rounded up (Brighstone 2550 -> '/2.6')."""
+        t = self.winch_top_ft
+        return None if t is None else f"/{math.ceil(t / 100) / 10:.1f}"
+
+
+def source():
+    pages = sorted((CACHE / "nats" / "aip_html").glob("*-AIRAC/EG-ENR-5.5-en-GB.html"))
+    if not pages:
+        raise Enr55Error("ENR 5.5 page not fetched (bin/airmap fetch --only nats)")
+    return pages[-1]
+
+
+def _dms(d, hemi, deg_digits):
+    v = int(d[:deg_digits]) + int(d[deg_digits:deg_digits + 2]) / 60 \
+        + float(d[deg_digits + 2:]) / 3600
+    return -v if hemi in "SW" else v
+
+
+def _kind(name):
+    for pat, k in KINDS:
+        if re.search(pat, name):
+            return k
+    raise Enr55Error(f"site kind not recognised: {name!r}")
+
+
+def parse(path=None):
+    s = Path(path or source()).read_text(encoding="utf-8")
+    t0 = s.find("<table")
+    rows = re.findall(r"<tr\b.*?</tr>", s[t0:s.find("</table>", t0)], re.S)
+    out = []
+    for r in rows:
+        f = {}
+        notes = []
+        for v, tok in PAIR.findall(r):
+            v = html.unescape(re.sub(r"<[^>]+>", "", v)).strip()
+            key = tok.split(";")[1]
+            if key.startswith("ANNOTATION"):
+                notes.append(v)
+            else:
+                f.setdefault(key, v)
+        if "TXT_NAME" not in f:
+            continue
+        name = re.sub(r"\s+", " ", f["TXT_NAME"])
+        lat_s = f.get("GEO_LAT") or f.get("GEO_LAT_ARC")
+        lon_s = f.get("GEO_LONG") or f.get("GEO_LONG_ARC")
+        m1 = re.fullmatch(r"(\d{6}(?:\.\d+)?)([NS])", lat_s or "")
+        m2 = re.fullmatch(r"(\d{7}(?:\.\d+)?)([EW])", lon_s or "")
+        if not (m1 and m2):
+            raise Enr55Error(f"{name}: position not understood ({lat_s!r}, {lon_s!r})")
+        site = Site(_kind(name), name, _dms(m2.group(1), m2.group(2), 3),
+                    _dms(m1.group(1), m1.group(2), 2))
+        marks = set(re.findall(r"\(([^)]*)\)", name))
+        site.winch = bool(marks & {"W", "W AND T", "W & T"})
+        site.aerotow = bool(marks & {"T", "W AND T", "W & T"})
+        site.at_aerodrome = "AD" in marks
+        site.training = "TRAINING" in name
+        site.unusual = "UNUSUAL ACT" in name
+        up = f.get("VAL_DIST_VER_UPPER", "-")
+        if re.fullmatch(r"\d+(\.\d+)?", up):
+            site.upper = float(up)
+            site.upper_uom = f.get("UOM_DIST_VER_UPPER", "")
+            site.upper_ref = f.get("CODE_DIST_VER_UPPER", "")
+        text = " ".join(notes)
+        site.remarks = text
+        em = ELEV.search(text)
+        if em:
+            site.elevation_ft = int(em.group(1)) if em.group(1) else 0
+        out.append(site)
+    counts = {k: sum(1 for s in out if s.kind == k) for k in EXPECTED}
+    if counts != EXPECTED:
+        raise Enr55Error(f"site counts {counts}, expected {EXPECTED}: review ENR 5.5")
+    # Winch sites need both to give the cable altitude; aerotow-only (T) glider sites
+    # are notified without an upper limit.
+    missing = [s.name for s in out if (s.winch or s.kind == "hang_glider")
+               and (s.elevation_ft is None or s.upper is None)]
+    if missing:
+        raise Enr55Error(f"winch sites without elevation or upper limit: {missing}")
+    return out

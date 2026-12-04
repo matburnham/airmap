@@ -1,0 +1,60 @@
+"""ENR 5.5 sites (2026-11-26 page) and the GB filter."""
+from collections import Counter
+
+import pytest
+
+from airmap.aero import enr55, gb
+
+
+@pytest.fixture(scope="module")
+def sites():
+    return enr55.parse()
+
+
+def find(sites, text):
+    (s,) = [s for s in sites if text in s.name]
+    return s
+
+
+def test_counts(sites):
+    c = Counter(s.kind for s in sites)
+    assert (c["glider"], c["microlight"], c["parachute"], c["hang_glider"]) == (81, 76, 28, 12)
+
+
+def test_glider_markers_and_winch_altitude(sites):
+    s = find(sites, "LASHAM")
+    assert (s.winch, s.aerotow, s.at_aerodrome) == (True, True, True)
+    assert s.elevation_ft == 618 and s.winch_top_ft == 3618 and s.winch_label == "/3.7"
+    t = find(sites, "BEMBRIDGE GLIDER")
+    assert (t.winch, t.aerotow, t.winch_top_ft) == (False, True, None)
+
+
+def test_hang_glider_cable_formula(sites):
+    """Legend: elevation + max(2000 ft, upper limit AGL). Brighstone '550 /2.6' (6.3)."""
+    s = find(sites, "LIMERSTONE")
+    assert (s.elevation_ft, s.winch_top_ft, s.winch_label) == (550, 2550, "/2.6")
+
+
+def test_sea_level_elevation(sites):
+    assert find(sites, "BENONE STRAND").elevation_ft == 0
+
+
+def test_training_and_unusual_marks(sites):
+    assert find(sites, "POPHAM TRAINING").training
+    assert find(sites, "DUNSFOLD UNUSUAL").unusual
+    nw = find(sites, "NORTH WEALD (TRAINING")
+    assert nw.training and nw.unusual
+
+
+def test_gb_filter(sites):
+    assert gb.region(*(lambda s: (s.lon, s.lat))(find(sites, "BENONE STRAND"))) == "Northern Ireland"
+    assert gb.region(*(lambda s: (s.lon, s.lat))(find(sites, "ANDREAS GLIDER"))) == "Isle of Man"
+    assert gb.in_gb(*(lambda s: (s.lon, s.lat))(find(sites, "LASHAM")))
+    # Near misses either side of the boxes.
+    for lon, lat, where in [(-5.80, 55.29, None),             # Mull of Kintyre (GB)
+                            (-5.16, 55.00, None),             # Corsewall Point (GB)
+                            (-4.86, 54.63, None),             # Mull of Galloway (GB)
+                            (-5.97, 55.05, "Northern Ireland"),   # Garron Point
+                            (-5.43, 54.40, "Northern Ireland"),   # Ards peninsula
+                            (-6.20, 55.29, "Northern Ireland")]:  # Rathlin Island
+        assert gb.region(lon, lat) == where, (lon, lat)
