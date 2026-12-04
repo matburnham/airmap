@@ -117,6 +117,17 @@ def _invisible():
     return m
 
 
+HG_SYMBOL_MM = 10.5  # hang/para gliding winch site circle (IoW scan: 110 px of 1101 = 10.5 mm)
+
+
+def _hg_symbol(color):
+    c = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, HG_SYMBOL_MM)
+    c.setColor(rgba(110, 100, 190, 60))
+    c.setStrokeColor(color)
+    c.setStrokeWidth(0.3)
+    return [c, S.svg("hang_glider.svg", 3.6, color, False)]
+
+
 def _letter_circle(letter, color, size=4.4, letter_size=3.4):
     c = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, size)
     c.setColor(QColor(255, 255, 255, 0))
@@ -222,8 +233,8 @@ def style(lyr, name):
             ("TMZ", "\"layer\" = 'tmz'", [_scallops(AC["tmz"])]),
             ("RMZ", "\"layer\" = 'rmz'", [_scallops(AC["rmz"])]),
             ("parachute", "\"layer\" = 'parachute'", [_nofill(AC["civil"], 0.3)]),
-            ("hang glider", "\"layer\" = 'hang_glider'",
-             [_fill(rgba(110, 100, 190, 45), AC["civil"], 0.3)]),
+            # Hang-glider sites: the AIXM 2 NM circle is not drawn; the chart shows a
+            # fixed-size site symbol (site layer, HG_SYMBOL_MM). Organiser, 2026-12-04.
         ]))
         for rule in lyr.renderer().rootRule().children():
             rule.symbol().setForceRHR(True)
@@ -332,7 +343,7 @@ def style(lyr, name):
             ("glider", "\"kind\" = 'glider' AND NOT \"at_aerodrome\"", _letter_circle("G", col)),
             ("microlight", "\"kind\" = 'microlight'", _letter_circle("M", col)),
             ("parachute", "\"kind\" = 'parachute'", [S.svg("parachute.svg", 3.4, col, False)]),
-            ("hang glider", "\"kind\" = 'hang_glider'", [S.svg("hang_glider.svg", 3.6, col, False)]),
+            ("hang glider", "\"kind\" = 'hang_glider'", _hg_symbol(col)),
             # Text only (G/n.n beside an aerodrome, T/U marks): invisible so it is labelled.
             ("text only", "(\"kind\" = 'glider' AND \"at_aerodrome\") OR \"kind\" = 'aerodrome_mark'",
              [_invisible()]),
@@ -353,6 +364,12 @@ def style(lyr, name):
         s.quadOffset = Qgis.LabelQuadrantPosition.BelowRight
         s.xOffset, s.yOffset = 1.6, 0.8
         s.offsetUnits = Qgis.RenderUnit.Millimeters
+        # Hang-glider labels sit outside the larger site circle.
+        r = HG_SYMBOL_MM / 2
+        s.dataDefinedProperties().setProperty(
+            QgsPalLayerSettings.Property.OffsetXY, QgsProperty.fromExpression(
+                f"CASE WHEN \"kind\" = 'hang_glider' THEN '{r * 0.75:.2f},{r * 0.6:.2f}' "
+                "ELSE '1.6,0.8' END"))
         _labels(lyr, s, blocking=True)
     else:
         raise KeyError(name)
