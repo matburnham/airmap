@@ -16,7 +16,7 @@ blend modes or effects. Symbols are original artwork; conventions follow the leg
   Aerodromes runway patterns (civil blue-violet, government magenta), minor
              aerodrome disc, heliport H, disused dashed circle
 """
-from qgis.core import (Qgis, QgsFillSymbol, QgsFontMarkerSymbolLayer,
+from qgis.core import (Qgis, QgsFillSymbol, QgsFontMarkerSymbolLayer, QgsSimpleLineSymbolLayer,
                        QgsLinePatternFillSymbolLayer, QgsLineSymbol, QgsMarkerLineSymbolLayer,
                        QgsMarkerSymbol, QgsPalLayerSettings, QgsProperty,
                        QgsSimpleFillSymbolLayer, QgsSimpleMarkerSymbolLayer,
@@ -36,10 +36,10 @@ def rgba(r, g, b, a=255):
 AC = {
     "civil": rgba(70, 62, 160),        # blue-violet: civil aerodromes, sites, class D/E
     "gov": rgba(170, 25, 105),         # magenta: government aerodromes, class A, ATZ
-    "prd": rgba(185, 25, 70),          # crimson: prohibited, restricted, danger
+    "prd": rgba(0x91, 0x29, 0x58),     # #912958 (organiser, round 1): P/R/D boundaries
     "tmz": rgba(190, 40, 140, 170),
     "rmz": rgba(90, 80, 185, 170),
-    "atz": rgba(185, 30, 130),
+    "atz": rgba(0x91, 0x29, 0x58),     # #912958 (organiser, round 1)
     "sfc": rgba(215, 120, 200, 60),    # surface tint
     "matz_fill": rgba(110, 100, 190, 26),
     "farm": rgba(110, 100, 190, 60),
@@ -78,6 +78,20 @@ def _fill(color, outline=None, width=0.0, style=Qt.SolidLine):
 
 def _nofill(outline, width, style=Qt.SolidLine):
     return _fill(QColor(0, 0, 0, 0), outline, width, style)
+
+
+# Dot size and spacing, mm (organiser, round 1: fewer, larger dots).
+DOTS = {"atz": (0.9, 2.0), "matz": (0.8, 2.2)}
+
+
+def _dashed(color, width=0.5, dash=3.0, gap=1.5):
+    """Danger-area NOTAM boundary: thicker, longer dashes (organiser, round 1)."""
+    line = QgsSimpleLineSymbolLayer(color, width)
+    line.setUseCustomDashPattern(True)
+    line.setCustomDashVector([dash, gap])
+    line.setCustomDashPatternUnit(Qgis.RenderUnit.Millimeters)
+    line.setPenCapStyle(Qt.FlatCap)
+    return line
 
 
 def _dots(color, size=0.55, interval=1.1):
@@ -192,15 +206,15 @@ def style(lyr, name):
     if name == "sfc_tint":
         lyr.setRenderer(S.single(QgsFillSymbol([_fill(AC["sfc"])])))
     elif name == "matz_union":
-        sym = QgsFillSymbol([_fill(AC["matz_fill"]), _dots(AC["civil"], 0.5, 1.3)])
+        sym = QgsFillSymbol([_fill(AC["matz_fill"]), _dots(AC["civil"], *DOTS["matz"])])
         lyr.setRenderer(S.single(sym))
     elif name == "cas_band":
         lyr.setRenderer(_rule_symbols([(c, f"\"cls\" = '{c}'", [_fill(col)])
                                        for c, col in BAND.items()]))
     elif name == "cas_region":
         lyr.setRenderer(_rule_symbols([
-            (c, f"\"cls\" = '{c}'", [_nofill(QColor(col.red(), col.green(), col.blue()), 0.15)])
-            for c, col in BAND.items()]))
+            # Darker line on the boundary itself (organiser, round 1).
+            (c, f"\"cls\" = '{c}'", [_nofill(TEXT[c], 0.3)]) for c in BAND]))
     elif name == "cas_label_line":
         lyr.setRenderer(S.single(QgsLineSymbol([S.line(QColor(0, 0, 0, 0), 0.0)])))
         s = S.pal(cas_label_expr(), _tf(LABEL_PT["cas"], TEXT["D"], html=True),
@@ -221,15 +235,16 @@ def style(lyr, name):
         _color_by(s, text_color_expr(TEXT))
         _labels(lyr, s)
     elif name == "prd_band":
-        lyr.setRenderer(S.single(QgsFillSymbol([_hatch(rgba(185, 25, 70, 170))])))
+        p = AC["prd"]
+        lyr.setRenderer(S.single(QgsFillSymbol([_hatch(rgba(p.red(), p.green(), p.blue(), 170))])))
     elif name == "airspace":
         dash = Qt.DashLine
         lyr.setRenderer(_rule_symbols([
             ("P/R/D NOTAM", "\"layer\" IN ('danger','restricted','prohibited') AND \"notam_only\"",
-             [_nofill(AC["prd"], 0.35, dash)]),
+             [_dashed(AC["prd"])]),
             ("P/R/D", "\"layer\" IN ('danger','restricted','prohibited') AND NOT \"notam_only\"",
-             [_nofill(AC["prd"], 0.35)]),
-            ("ATZ", "\"layer\" = 'atz' AND NOT \"atz_hidden\"", [_dots(AC["atz"])]),
+             [_nofill(AC["prd"], 0.4)]),
+            ("ATZ", "\"layer\" = 'atz' AND NOT \"atz_hidden\"", [_dots(AC["atz"], *DOTS["atz"])]),
             ("TMZ", "\"layer\" = 'tmz'", [_scallops(AC["tmz"])]),
             ("RMZ", "\"layer\" = 'rmz'", [_scallops(AC["rmz"])]),
             ("parachute", "\"layer\" = 'parachute'", [_nofill(AC["civil"], 0.3)]),
@@ -249,7 +264,7 @@ def style(lyr, name):
                   priority="10")
         _color_by(s, "CASE WHEN \"layer\" = 'tmz' THEN color_rgb(170,25,120) "
                      "WHEN \"layer\" = 'rmz' THEN color_rgb(70,62,160) "
-                     "ELSE color_rgb(185,25,70) END")
+                     "ELSE color_rgb(145,41,88) END")
         _labels(lyr, s)
     elif name == "matz":
         # Parts are drawn by matz_union; this layer only carries the label on the core.

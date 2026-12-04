@@ -88,14 +88,12 @@ UPPER_AIRSPACE_FL = 195  # UK airspace above FL195 is class C
 
 
 def _upper_plus(a):
-    """CAS whose upper limit is above the chart limit (5000 ft ALT, or FL55 as its
-    flight-level equivalent, PLAN 2.4) shows the base followed by '+' (organiser,
-    2026-12-04): Solent CTA 2000-5500 -> "D 2000'+". An upper of 5000 ft or FL55
-    is printed."""
+    """Legend rule (3.1): CAS with an upper limit of FL195 or above shows the base
+    followed by '+' ("A 2500'+" for the LTMA); otherwise both limits are printed
+    ("D SFC-FL105", "D 2000'-5500'"). Organiser, 2026-12-04, after round 1: the
+    'above the chart limit' variant (a11ebf9) was wrong."""
     u = a.upper
-    if u is None:
-        return False
-    return u.value > (S.CHART_TOP_FT if u.uom == "FT" else 55)
+    return u is not None and u.uom == "FL" and u.value >= UPPER_AIRSPACE_FL
 
 
 def _label_classes(a):

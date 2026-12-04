@@ -277,7 +277,18 @@ def style(lyr, name):
         lyr.setRenderer(r)
         labels(lyr, '"number"', text_format(5.5, bold=True, family=FONT_C, halo=0.5),
                Qgis.LabelPlacement.Line, show="\"cls\" IN ('motorway','primary','a')",
-               priority="2", line_repeat_mm=60, obstacle=False)
+               priority="1", line_repeat_mm=90, obstacle=False)
+        # Organiser, Phase 3 round 1: numbers in the road's colour (darkened slightly to
+        # read on the white halo); fewer where cluttered: longer repeat, lowest
+        # priority, and no label on roads shorter than 25 mm on the sheet.
+        ps = lyr.labeling().settings()
+        ps.minFeatureSize = 25
+        cols = {k: C[k].darker(115) for k in ("motorway", "primary", "a")}
+        ps.dataDefinedProperties().setProperty(
+            QgsPalLayerSettings.Property.Color, QgsProperty.fromExpression(
+                "CASE " + " ".join(f"WHEN \"cls\" = '{k}' THEN color_rgb({c.red()},{c.green()},{c.blue()})"
+                                   for k, c in cols.items()) + " ELSE color_rgb(0,0,0) END"))
+        lyr.setLabeling(QgsVectorLayerSimpleLabeling(ps))
     elif name == "place":
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
         labels(lyr, '"name"', text_format(6, bold=True, halo=0.4),

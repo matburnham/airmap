@@ -3,7 +3,7 @@
   CAA chart (scan) | our chart: base map D, OSM landmarks, aeronautical layers | notes
   below: the airspace, sites and aerodromes in the square, for checking labels.
 
-A3, both panels at 1:250,000. Local review only: the PDF embeds the chart scan (PLAN 9).
+A4 landscape, both panels at 1:250,000. Local review only: the PDF embeds the chart scan (PLAN 9).
 Rebuild: bin/airmap --sh "python3 -m airmap.render.chart_sheet [squares]"
 """
 import sys
@@ -22,27 +22,25 @@ from airmap.render import style as S
 
 AERO = BUILD / "aero" / "aero.gpkg"
 OUT = BUILD / "chart"
-ROUND = 1
-NOTES = """Phase 3, round 1: aeronautical symbology
+ROUND = 2
+PAGE_W, PAGE_H = 297.0, 210.0   # A4 landscape (organiser: most use is A4)
+NOTES = """Phase 3, round 2
 
-Print at actual size (A3, no fit to page). Left: CAA chart (© CAA, reference only). Right: ours.
+Print on A4 at actual size (no fit to page). Left: CAA chart (© CAA, reference only). Right: ours.
 
-New this round
-- Controlled airspace: translucent band inside the edge of the union of all displayed CAS, in the class colour (A magenta, D blue-violet, E pale violet); a narrow band, half in each side's colour, where the limits change inside it. Label along the band: name, class letter reversed out of a box, limits.
-- Surface-based CAS and ATZs share one pink tint.
-- ATZ: magenta dotted circle. MATZ: dotted blue-violet outline of the amalgamated zones, faint fill.
-- P/R/D: crimson boundary with a hatched inside band; broken boundary when activated by NOTAM.
-- TMZ / RMZ: scalloped edge (none in these squares).
-- Aerodromes: runway pattern (AIXM; OSM hard runways for military, unlicensed and disused fields), else a minor-aerodrome disc; heliport H; disused dashed circle; name and elevation.
-- Sites: G and M circles with winch altitude; G/n.n beside aerodromes; parachute and hang-glider glyphs; T/U marks.
-- Wind farms of 10+ turbines: one shaded area with the highest turbine labelled.
+Changed since round 1
+- "+" only for an upper limit of FL195 or above; otherwise both limits (Bristol CTR D SFC-FL105, Solent CTA D 2000'-5500').
+- Bands half as wide again (3.75 mm; level change 1.5 mm), with a darker line on the boundary.
+- Level-change band wholly on the side with the lower base (split only where both bases are equal).
+- LTMA for the London TMA.
+- ATZ and MATZ: fewer, larger dots. ATZ dots and P/R/D boundaries #912958; NOTAM boundaries thicker, longer dashes.
+- Hang-glider sites: 10.5 mm site symbol, not the 2 NM area.
+- Road numbers in the road colour, fewer of them.
+- Power lines over roads and railways.
 
-Questions for this round
-1. Band widths (wide 2.5 mm, narrow 1.0 mm) and tint strength.
-2. Narrow band centred on the level change, half in each colour: acceptable?
-3. Class C has no legend entry: drawn as D.
-4. CAS label text: full name without sector number ('SOLENT CTA'); the chart abbreviates (LTMA).
-5. Aerodrome labels: name and elevation only (no ICAO code or frequency, 6.2).
+Questions
+1. Holyhead CTA 2, 6, 7, 12, 17, 19 are class C (FL35-FL195) in the AIXM: drawn like D.
+2. Parachute drop zones: we draw the AIXM 1.5/2 NM circle. Should it be a fixed symbol, like the hang-glider sites?
 """
 
 
@@ -80,24 +78,25 @@ def page(sq):
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
     layout.pageCollection().page(0).setPageSize(
-        QgsLayoutSize(CS.PAGE_W, CS.PAGE_H, QgsUnitTypes.LayoutMillimeters))
+        QgsLayoutSize(PAGE_W, PAGE_H, QgsUnitTypes.LayoutMillimeters))
     CS.add_label(layout, f"{sq['title']}  —  Phase 3 cartography, round {ROUND}  —  "
                  f"1:250,000, {sq['size_km']} km square", CS.M, CS.M,
-                 CS.PAGE_W - 2 * CS.M, 8, S.text_format(11, bold=True))
+                 PAGE_W - 2 * CS.M, 8, S.text_format(10, bold=True))
     y1 = CS.M + CS.TITLE_H
     xs = [CS.M + i * (size + CS.GAP) for i in range(2)]
     CS.add_map(layout, crs, area, [chart] if chart else [], xs[0], y1, size,
                "CAA 1:250k chart (© CAA, reference only)")
     CS.add_map(layout, crs, area, chart_layers(P), xs[1], y1, size, "Ours")
     nx = xs[1] + size + CS.GAP
-    CS.add_label(layout, NOTES, nx, y1, CS.PAGE_W - nx - CS.M, size + 40, S.text_format(7.5))
+    CS.add_label(layout, NOTES, nx, y1, PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M,
+                 S.text_format(6))
     y2 = y1 + size + CS.CAP_H + CS.GAP
     listing = AS.square_listing(area)
     half = (len(listing) + 1) // 2
     w = (nx - CS.M - CS.GAP) / 2
     for i, chunk in enumerate((listing[:half], listing[half:])):
         CS.add_label(layout, "\n".join(chunk), CS.M + i * (w + CS.GAP), y2, w,
-                     CS.PAGE_H - y2 - CS.M, S.text_format(6.5, family=S.FONT_C))
+                     PAGE_H - y2 - CS.M, S.text_format(5.5, family=S.FONT_C))
     return layout
 
 

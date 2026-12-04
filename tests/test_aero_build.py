@@ -29,21 +29,21 @@ def test_unl_label(by_designator):
 
 
 def test_cas_labels():
-    """Organiser, 2026-12-04: '+' when the upper limit is above the chart limit
-    (5000 ft or FL55); feet carry an apostrophe; the class C above FL195 is not
-    printed; ATZs and TMZs carry no class letter."""
+    """Legend rule (organiser, 2026-12-04 after round 1): '+' only when the upper
+    limit is FL195 or above; otherwise both limits, as on the chart (Bristol CTR
+    SFC-FL105, Solent CTA 2000'-5500'). Feet carry an apostrophe; the class C above
+    FL195 is not printed."""
     named = {a.name.strip(): a for a in aixm.parse() if a.type in ("TMA", "CTA", "CTR")}
     assert B.cas_label(named["SCOTTISH TMA 1"]) == "D 4500'+"
     assert B.cas_label(named["MANCHESTER TMA 1"]) == "A 3500'+"
-    assert B.cas_label(named["SOLENT CTA 2"]) == "D 2000'+"
-    assert B.cas_label(named["BRISTOL CTR"]) == "D SFC+"
+    assert B.cas_label(named["SOLENT CTA 2"]) == "D 2000'-5500'"
+    assert B.cas_label(named["BRISTOL CTR"]) == "D SFC-FL105"
+    assert B.cas_label(named["LONDON TMA 1"]) == "A 2500'+"
     labels = {B.cas_label(a) for a in named.values()}
-    assert not any(l.endswith(("-5500'", "-FL105", "-FL195")) for l in labels)
-    low = [a for a in named.values() if a.upper.uom == "FT" and a.upper.value <= 5000]
-    assert low and all(B.cas_label(a).endswith("'") for a in low)
+    assert not any(l.endswith(("-FL195", "-FL245")) for l in labels)
 
 
 def test_only_cas_has_a_label():
     rows = {a["name"]: a for a, _ in B.airspace_layer({})}
     assert rows["REDHILL ATZ"]["label"] == "" and rows["MORAY FIRTH TMZ"]["label"] == ""
-    assert rows["SOLENT CTA 2"]["label"] == "D 2000'+"
+    assert rows["SOLENT CTA 2"]["label"] == "D 2000'-5500'"

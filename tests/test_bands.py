@@ -28,19 +28,28 @@ def test_mismatched_shared_edge_is_not_a_level_change():
     assert {a["kind"] for a, _ in bands} == {"wide"}
 
 
-def test_level_change_gets_a_centred_narrow_band_in_both_colours():
+def test_level_change_band_lies_on_the_lower_side():
+    """Organiser, 2026-12-04: the narrow band hints that the side it is on is lower."""
     cas = [vol("D 1500'+", box(0, 0, 10000, 10000)),
            vol("A 2500'+", box(9995, 0, 20000, 10000), lower="2500", lower_ft=2500)]
     union, regions = B.cas_regions(cas)
     assert len(regions) == 2
     bands, level = B.cas_bands(union, regions)
-    # The level change is the shared edge, less where it meets the extremity.
     assert abs(level.length - 10000) < 300
     narrow = {a["cls"]: g for a, g in bands if a["kind"] == "narrow"}
-    assert set(narrow) == {"A", "D"}
-    half = B.NARROW_MM * B.M_PER_MM / 2
-    assert abs(narrow["D"].bounds[0] - (10000 - half)) < 30
-    assert abs(narrow["A"].bounds[2] - (10000 + half)) < 30
+    assert set(narrow) == {"D"}
+    nw = B.NARROW_MM * B.M_PER_MM
+    assert abs(narrow["D"].bounds[0] - (10000 - nw)) < 30
+    assert abs(narrow["D"].bounds[2] - 10000) < 30
+
+
+def test_equal_bases_split_the_band():
+    cas = [vol("D 1500'-3500'", box(0, 0, 10000, 10000)),
+           vol("D 1500'+", box(10000, 0, 20000, 10000), name="TEST CTA 2")]
+    union, regions = B.cas_regions(cas)
+    bands, _ = B.cas_bands(union, regions)
+    narrow = [g for a, g in bands if a["kind"] == "narrow"]
+    assert len(narrow) == 2
 
 
 def test_bands_are_disjoint_and_wide_band_follows_extremity():
@@ -81,3 +90,9 @@ def test_label_line_runs_along_the_wide_band():
     assert len(lines) == 1 and not points
     line = lines[0][1]
     assert abs(union.exterior.distance(line.interpolate(0.3, normalized=True)) - W / 2) < 50
+
+
+def test_short_names():
+    assert B.short_name("SOLENT CTA 2") == "SOLENT CTA"
+    assert B.short_name("LONDON TMA 14") == "LTMA"
+    assert B.short_name("BRISTOL CTR") == "BRISTOL CTR"

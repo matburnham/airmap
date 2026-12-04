@@ -8,8 +8,8 @@ Controlled airspace (CAS):
   wide      Band on the inside of the extremity of the union of displayed CAS, in the
             colour of the region it lies in.
   narrow    Band along each level change inside the union (a boundary between regions
-            with different labels), centred on the boundary: each half takes the
-            colour of its own side.
+            with different labels), wholly on the side with the lower base, in that
+            side's colour; split half and half where both bases are equal.
   sfc       Tint over surface-based CAS and visible ATZs (one layer, no double tint).
 
 Neighbouring volumes are densified separately and their shared edges differ by metres,
@@ -37,7 +37,7 @@ TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
 
 M_PER_MM = SCALE / 1000.0        # 250 m of ground per paper millimetre
-WIDE_MM, NARROW_MM, PRD_MM = 2.5, 1.0, 2.5
+WIDE_MM, NARROW_MM, PRD_MM = 3.75, 1.5, 2.5  # organiser, round 1: bands half as wide again
 SNAP_M = 20.0                    # closes slits up to 40 m between neighbouring volumes
 MIN_REGION_M2 = 1e4              # region fragments below this are slivers
 LABEL_MIN_M = 6000.0             # shorter label lines get a point label instead
@@ -82,9 +82,15 @@ def _priority(a):
     return (a["lower_ft"] or 0, CLASS_ORDER.index(cls) if cls in CLASS_ORDER else 9)
 
 
+# Names the chart abbreviates (organiser, 2026-12-04: "Use LTMA").
+ABBREVIATIONS = {"LONDON TMA": "LTMA"}
+
+
 def short_name(name):
-    """Label prefix: the name without the sector number ('SOLENT CTA 2' -> 'SOLENT CTA')."""
-    return re.sub(r"\s+\d+[A-Z]?$", "", name.strip())
+    """Label prefix: the name without the sector number ('SOLENT CTA 2' -> 'SOLENT CTA';
+    'LONDON TMA 3' -> 'LTMA')."""
+    base = re.sub(r"\s+\d+[A-Z]?$", "", name.strip())
+    return ABBREVIATIONS.get(base, base)
 
 
 def cas_regions(cas):
@@ -124,19 +130,42 @@ def cas_regions(cas):
 
 
 def cas_bands(union, regions):
-    """[(attrs, Polygon)] wide and narrow bands, disjoint, in EPSG:27700."""
+    """[(attrs, Polygon)] wide and narrow bands, disjoint, in EPSG:27700, and the
+    level-change lines. The narrow band lies wholly on the side of the level change
+    with the lower base (organiser, 2026-12-04: it hints that the airspace on that
+    side is lower); where both sides have the same base it is split half and half."""
     w, n = WIDE_MM * M_PER_MM, NARROW_MM * M_PER_MM
     wide = union.difference(union.buffer(-w, join_style="mitre"))
     edges = unary_union([r.boundary for _, r in regions])
     level = edges.difference(union.boundary.buffer(2 * SNAP_M))
-    narrow = level.buffer(n / 2, cap_style="flat") if not level.is_empty else Polygon()
+    narrow = [Polygon() for _ in regions]
+    if not level.is_empty:
+        rims = [r.boundary.buffer(SNAP_M) for _, r in regions]
+        def touch(p, q):
+            return not (p[2] < q[0] or q[2] < p[0] or p[3] < q[1] or q[3] < p[1])
+        for i, (a, ra) in enumerate(regions):
+            for j in range(i + 1, len(regions)):
+                b, rb = regions[j]
+                if not touch(rims[i].bounds, rims[j].bounds) or not rims[i].intersects(rims[j]):
+                    continue
+                shared = level.intersection(rims[i]).intersection(rims[j])
+                if shared.is_empty or shared.length < 1.0:
+                    continue
+                la, lb = a["lower_ft"] or 0, b["lower_ft"] or 0
+                if la == lb:
+                    half = shared.buffer(n / 2, cap_style="flat")
+                    narrow[i] = narrow[i].union(half.intersection(ra))
+                    narrow[j] = narrow[j].union(half.intersection(rb))
+                else:
+                    k, r = (i, ra) if la < lb else (j, rb)
+                    narrow[k] = narrow[k].union(shared.buffer(n, cap_style="flat")
+                                                .intersection(r))
     out = []
-    for a, r in regions:
+    for (a, r), nb in zip(regions, narrow):
         attrs = {"label": a["label"], "cls": (a["classes"] or "").split(",")[0]}
         out.append(({**attrs, "kind": "wide"}, _clean(wide.intersection(r))))
-        if not narrow.is_empty:
-            out.append(({**attrs, "kind": "narrow"},
-                        _clean(narrow.intersection(r).difference(wide))))
+        if not nb.is_empty:
+            out.append(({**attrs, "kind": "narrow"}, _clean(nb.difference(wide))))
     return [(a, g) for a, g in out if not g.is_empty], level
 
 
