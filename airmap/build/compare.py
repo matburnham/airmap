@@ -12,7 +12,8 @@ from airmap.fetch.common import log
 from airmap.reference.mapwarper import load_squares
 
 OUT = BUILD / "compare"
-BUILDERS = {"A": C.candidate_a, "B": C.candidate_b, "C": C.candidate_c}
+BUILDERS = {"A": C.candidate_a, "B": C.candidate_b, "C": C.candidate_c,
+            "D": C.candidate_d}
 
 
 def register(name, fn):
@@ -49,7 +50,13 @@ def build_landmarks(area, d):
     from collections import Counter
     from airmap.build import landmarks
     rows = list(landmarks.extract(area.bounds(4326, pad=1500)))
+    from airmap.build import obstacles
+    b = area.bounds(4326, pad=1500)
+    obs = [(a, g) for a, g in obstacles.parse()
+           if b[0] <= g.x <= b[2] and b[1] <= g.y <= b[3]]
+    write(d / "landmarks.gpkg", "obstacle", "Point", 4326, obs, obstacles.SCHEMA)
     pts = dedupe([r for r in rows if r[1].geom_type == "Point"], area)
+    pts = drop_near(pts, obs, area, "mast", 500)
     lns = [r for r in rows if r[1].geom_type != "Point"]
     schema = {"cls": str, "name": str, "ref": str, "surface": str}
     write(d / "landmarks.gpkg", "point", "Point", 4326, pts, schema)
@@ -73,3 +80,19 @@ def dedupe(rows, area, metres=300):
         near.append((x, y))
         kept.append((a, g))
     return kept
+
+
+def drop_near(rows, others, area, cls, metres):
+    """Drop points of class `cls` within `metres` of any of `others` (e.g. OSM masts
+    that are already charted as NATS obstacles)."""
+    from pyproj import Transformer
+    t = Transformer.from_crs("EPSG:4326", area.proj, always_xy=True)
+    ox = [t.transform(g.x, g.y) for _, g in others]
+    out = []
+    for a, g in rows:
+        if a["cls"] == cls:
+            x, y = t.transform(g.x, g.y)
+            if any((x - qx) ** 2 + (y - qy) ** 2 < metres ** 2 for qx, qy in ox):
+                continue
+        out.append((a, g))
+    return out

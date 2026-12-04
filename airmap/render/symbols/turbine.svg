@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- airmap wind turbine symbol (original artwork). Anchor: bottom centre. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="40" viewBox="0 0 20 40">
+  <g stroke="param(outline) #000" stroke-width="2.6" stroke-linecap="round" fill="none">
+    <path d="M10 14 L10 38 M6 38 L14 38"/>
+    <path d="M10 14 L10 3 M10 14 L19.5 19.5 M10 14 L0.5 19.5"/>
+  </g>
+  <circle cx="10" cy="14" r="2" fill="param(fill) #000"/>
+</svg>

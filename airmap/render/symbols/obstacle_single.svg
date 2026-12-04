@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- airmap obstacle symbol (original artwork after the conventional ICAO forms).
+     Anchor: bottom centre = obstacle position. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="40" viewBox="0 0 20 40">
+<path d="M4 38 L10 10 L16 38" fill="none" stroke="param(outline) #000" stroke-width="2.8" stroke-linejoin="miter"/><circle cx="10" cy="34" r="1.6" fill="param(fill) #000"/>
+</svg>

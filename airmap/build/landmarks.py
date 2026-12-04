@@ -23,17 +23,27 @@ def classify(t):
         return "racecourse"
     if mm in ("mast", "tower") and (t.get("tower:type") == "communication"
                                     or "communication:" in " ".join(t)):
-        return "mast"
+        # Landmark masts below the obstacle threshold: broadcast masts or >= 40 m only
+        # (most OSM masts are mobile-phone masts, not shown on the chart).
+        broadcast = any(t.get(f"communication:{k}") == "yes" for k in ("television", "radio"))
+        try:
+            tall = float(t.get("height", "0").split()[0]) >= 40
+        except ValueError:
+            tall = False
+        return "mast" if broadcast or tall else None
     if mm == "geoglyph":
         return "hill_figure"
     if hist == "hillfort" or (hist == "archaeological_site" and arch in ("hillfort", "fortification")):
         return "hill_fort"
     if t.get("power") == "plant":
+        # Annotated landmark: thermal and nuclear plants only, not solar/wind/battery.
+        src = t.get("plant:source", "")
+        if src in ("solar", "wind", "battery", ""):
+            return None
         return "power_station"
     if mm == "mineshaft":
         return "mineshaft"
-    if hist == "monument":
-        return "monument"
+    # historic=monument (memorials, obelisks) is not classified: no selection rule yet.
     if t.get("aeroway") == "runway":
         return "runway"
     if t.get("aeroway") in ("aerodrome", "airstrip"):

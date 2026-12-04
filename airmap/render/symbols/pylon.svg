@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- airmap power-line pylon tick (original artwork). Centre on the line. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+  <g stroke="param(outline) #000" stroke-width="1.6" fill="none" stroke-linejoin="round">
+    <path d="M10 1 L6 19 M10 1 L14 19 M5 6 L15 6 M6.5 11 L13.5 11"/>
+  </g>
+</svg>

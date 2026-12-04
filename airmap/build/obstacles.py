@@ -1,0 +1,69 @@
+"""NATS Area 1 obstacles (PLAN 2.4, 4.1): VerticalStructure -> chart points.
+
+Field meanings checked against the chart (Green Park turbine: chart 519 (394)):
+  ElevatedPoint/elevation   = top of obstacle, ft AMSL (italic on the chart)
+  part/verticalExtent       = height above ground, ft AGL (bracketed)
+Cranes (largely temporary) are not shown, as on the chart.
+Classes: turbine (type WINDMILL), and for other types: high (>= 1000 ft AGL),
+multiple (group YES), single; plus the lighted flag.
+Cables (TRANSMISSION_LINE points linked by remark) are drawn as single obstacles
+for now; chaining them is Phase 2.
+"""
+import xml.etree.ElementTree as ET
+
+from shapely.geometry import Point
+
+from airmap.paths import SRC
+
+NS = {"aixm": "http://www.aixm.aero/schema/5.1", "gml": "http://www.opengis.net/gml/3.2"}
+EXCLUDE = {"CRANE"}
+
+
+def source():
+    return sorted((SRC / "nats").glob("EG_OBS_DS_AREA1_FULL_*_XML*/*.xml"))[-1]
+
+
+def feet(el):
+    v = float(el.text)
+    uom = el.get("uom", "FT").upper()
+    if uom == "M":
+        return v / 0.3048
+    if uom != "FT":
+        raise ValueError(f"unexpected unit {uom}")
+    return v
+
+
+def parse(path=None):
+    """Yield (attrs, Point(lon, lat)) for every obstacle drawn on the chart."""
+    for _, el in ET.iterparse(path or source(), events=("end",)):
+        if el.tag != f"{{{NS['aixm']}}}VerticalStructure":
+            continue
+        ts = el.find(".//aixm:VerticalStructureTimeSlice", NS)
+        typ = ts.findtext("aixm:type", "", NS)
+        if typ in EXCLUDE:
+            el.clear()
+            continue
+        pos = ts.find(".//aixm:ElevatedPoint/gml:pos", NS)
+        lat, lon = map(float, pos.text.split()[:2])  # EPSG:4326 lat/lon order
+        elev = feet(ts.find(".//aixm:ElevatedPoint/aixm:elevation", NS))
+        agl = feet(ts.find(".//aixm:part//aixm:verticalExtent", NS))
+        lit = ts.findtext("aixm:lighted", "", NS) == "YES"
+        group = ts.findtext("aixm:group", "", NS) == "YES"
+        note = ts.findtext(".//aixm:note", "", NS)
+        remark = ""
+        if "outputremark:" in note:
+            remark = note.split("outputremark:", 1)[1].split(", group:")[0].strip()
+        if typ == "WINDMILL":
+            cls = "turbine"
+        elif agl >= 1000:
+            cls = "high"
+        elif group:
+            cls = "multiple"
+        else:
+            cls = "single"
+        yield ({"cls": cls, "type": typ, "elev_ft": int(round(elev)), "agl_ft": int(round(agl)),
+                "lit": lit, "remark": remark}, Point(lon, lat))
+        el.clear()
+
+
+SCHEMA = {"cls": str, "type": str, "elev_ft": int, "agl_ft": int, "lit": bool, "remark": str}

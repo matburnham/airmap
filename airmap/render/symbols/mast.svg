@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- airmap mast symbol (original artwork): lattice mast outline with a beacon dot.
+     The anchor (QGIS marker centre) is the base of the mast: see style.py. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="40" viewBox="0 0 20 40">
+  <g fill="none" stroke="param(outline) #000" stroke-width="param(outline-width) 1.6"
+     stroke-linejoin="round">
+    <path d="M10 6 L4 38 M10 6 L16 38 M4 38 L16 38"/>
+    <path d="M6.6 25 L13.4 25 M5.4 31.5 L14.6 31.5 M7.8 18 L12.2 18"/>
+  </g>
+  <circle cx="10" cy="4" r="3" fill="param(fill) #000"/>
+</svg>

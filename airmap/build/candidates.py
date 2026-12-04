@@ -34,7 +34,8 @@ SCHEMA = {
     "rail": ("Line", {"kind": str}),
     "station": ("Point", {"name": str}),
     "etl": ("Line", {}),
-    "place": ("Point", {"name": str, "rank": int}),
+    "place": ("Point", {"name": str, "rank": int}),     # rank 1-3 places, 5 water names
+    "junction": ("Point", {"name": str, "rank": int}),  # motorway junction numbers
 }
 
 # Recipes (metres). Shared where sources are comparable, so differences show the source.
@@ -175,6 +176,16 @@ def vmd_path():
 URBAN_FROM_BUILDINGS = dict(close=80, min_area=0.15e6, min_hole=0.3e6, simplify=25)
 
 
+def vmd_urban(b, clip):
+    """Urban areas from VMD buildings: buffer out, union, buffer in (PLAN 5.8)."""
+    r = URBAN_FROM_BUILDINGS
+    blds = [g.buffer(r["close"], quad_segs=2) for _, g in read(vmd_path(), "building", b)]
+    u = unary_union(blds).buffer(-r["close"], quad_segs=2) if blds else None
+    return [({}, p) for p in G.area_recipe([u] if u is not None else [], min_area=r["min_area"],
+                                           min_hole=r["min_hole"], simplify=r["simplify"],
+                                           clip=clip)]
+
+
 def candidate_b(b, clip):
     f = vmd_path()
     out = {}
@@ -183,13 +194,7 @@ def candidate_b(b, clip):
     out["foreshore"] = polys(read(f, "foreshore", b), min_area=0.02e6, simplify=15, clip=clip)
     out["water"] = polys(read(f, "surface_water_area", b), clip=clip, **WATER)
     out["wood"] = polys(read(f, "woodland", b), clip=clip, **WOOD)
-    # Urban areas from buildings: buffer out, union, buffer in (PLAN 5.8).
-    blds = [g.buffer(URBAN_FROM_BUILDINGS["close"], quad_segs=2) for _, g in read(f, "building", b)]
-    u = unary_union(blds).buffer(-URBAN_FROM_BUILDINGS["close"], quad_segs=2) if blds else None
-    out["urban"] = [({}, p) for p in G.area_recipe(
-        [u] if u is not None else [], min_area=URBAN_FROM_BUILDINGS["min_area"],
-        min_hole=URBAN_FROM_BUILDINGS["min_hole"], simplify=URBAN_FROM_BUILDINGS["simplify"],
-        clip=clip)]
+    out["urban"] = vmd_urban(b, clip)
     # Rivers: VMD lines are unnamed; keep lines whose nearby water is wide enough is not
     # possible, so take all and let the length filter thin them.
     out["river"] = [({"name": "", "rank": 3}, l)
@@ -218,4 +223,107 @@ def candidate_b(b, clip):
     prank = {"Extra Large": 1, "Large": 2, "Medium": 3, "Small": 4}
     out["place"] = [({"name": a["distinctive_name"], "rank": prank.get(a["font_height"], 4)}, g)
                     for a, g in read(f, "named_place", b, "classification = 'Populated Place'")]
+    return out
+
+
+# ------------------------------------------- D: hybrid after the first review
+
+GAZ = SRC / "os" / "250kScaleColourRaster" / "ras250_gb" / "gazetteer"
+POPULATED = ("City", "Town", "Village", "Hamlet", "Other Settlement", "Suburban Area")
+
+
+WATER_TYPES = ("Bay", "Estuary", "Sea")
+
+
+def read_gazetteer(b):
+    from shapely.geometry import Point
+    x0, y0, x1, y1 = b
+    out = []
+    for f in GAZ.glob("*.txt"):
+        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = line.split("*")
+            if len(parts) < 4:
+                continue
+            e, n = float(parts[2]), float(parts[3])
+            if x0 <= e <= x1 and y0 <= n <= y1:
+                out.append((parts[0], Point(e, n)))
+    return out
+
+
+def gazetteer_places(b, size_pts, match_m=2000, spacing_m=2500, size_radius=500,
+                     min_buildings=25):
+    """Names printed on the OS 1:250k raster, thinned towards the CAA density.
+
+    The gazetteer keeps the printed case: CAPITALS are towns (rank 2, or 1 for a City
+    in Open Names), Title Case are villages (rank 3). Names must match an Open Names
+    populated place within match_m. Towns are all kept; villages are taken largest
+    first (VMD buildings within size_radius as a size proxy) and kept only if at
+    least spacing_m from every name already kept and with min_buildings.
+    """
+    import numpy as np
+    x0, y0, x1, y1 = b
+    pad = (x0 - match_m, y0 - match_m, x1 + match_m, y1 + match_m)
+    on = {}
+    types = ",".join(f"'{t}'" for t in POPULATED)
+    for a, g in read(NAMES, "named_place", pad, f"local_type IN ({types})",
+                     fields=["name1", "local_type"]):
+        on.setdefault(a["name1"].lower(), []).append((a["local_type"], g))
+    xy = np.array(size_pts) if size_pts else np.zeros((0, 2))
+
+    def size(pt):
+        if not len(xy):
+            return 0
+        return int((((xy[:, 0] - pt.x) ** 2 + (xy[:, 1] - pt.y) ** 2) < size_radius ** 2).sum())
+
+    towns, villages = [], []
+    for name, pt in read_gazetteer(b):
+        near = [t for t, g in on.get(name.lower(), []) if g.distance(pt) <= match_m]
+        if not near:
+            continue
+        if name == name.upper() and any(c.isalpha() for c in name):
+            towns.append(({"name": name, "rank": 1 if "City" in near else 2}, pt))
+        else:
+            villages.append((size(pt), name, pt))
+    kept = list(towns)
+    for n_bld, name, pt in sorted(villages, key=lambda v: -v[0]):
+        if n_bld < min_buildings:
+            continue
+        if any(pt.distance(g) < spacing_m for _, g in kept):
+            continue
+        kept.append(({"name": name, "rank": 3}, pt))
+    return kept
+
+
+def water_names(b, spacing_m=500):
+    """Bays, estuaries, channels and seas from Open Names (rank 5 = water label).
+
+    The 1:250k gazetteer has few water names (43 bays in GB), so Open Names is used,
+    thinned so no two water names are closer than spacing_m.
+    """
+    types = ",".join(f"'{t}'" for t in WATER_TYPES)
+    kept = []
+    for a, g in read(NAMES, "named_place", b, f"local_type IN ({types})",
+                     fields=["name1", "local_type"]):
+        if any(g.distance(q) < spacing_m for _, q in kept):
+            continue
+        kept.append(({"name": a["name1"], "rank": 5}, g))
+    return kept
+
+
+def motorway_junctions(b):
+    path = next(ROADS_DIR.rglob("*.gpkg"))
+    out = []
+    for a, g in read(path, "motorway_junction", b):
+        num = (a["junction_number"] or "").rsplit(" J", 1)[-1]
+        if num:
+            out.append(({"name": num, "rank": 0}, g))
+    return out
+
+
+def candidate_d(b, clip):
+    out = candidate_a(b, clip)
+    out["urban"] = vmd_urban(b, clip)
+    sizes = [(g.centroid.x, g.centroid.y) for _, g in read(vmd_path(), "building", b)]
+    out["place"] = gazetteer_places(b, sizes) + water_names(b)
+    out["junction"] = motorway_junctions(b)
     return out

@@ -27,10 +27,11 @@ from airmap.render import style as S
 OUT = BUILD / "compare"
 CHART_DIR = CACHE / "mapwarper"
 ORDER = ["land", "relief", "foreshore", "wood", "urban", "water", "contour", "river", "etl",
-         "rail", "road", "station", "spot", "place"]
+         "rail", "road", "station", "junction", "spot", "place"]
 TERRAIN = {"relief", "contour", "spot"}
 CAND_TITLE = {"A": "A  OS Open Zoomstack", "B": "B  OS VectorMap District",
-              "C": "C  Open Roads + Rivers + Names (polygons from A)"}
+              "C": "C  Open Roads + Rivers + Names (polygons from A)",
+              "D": "D  Hybrid: Zoomstack roads, VMD urban, OS 250k names"}
 
 PAGE_W, PAGE_H = 420.0, 297.0
 M, GAP, TITLE_H, CAP_H = 8.0, 6.0, 12.0, 5.0
@@ -96,7 +97,12 @@ class Panels:
         S.style(lyr, "truth")
         return lyr
 
-    def candidate(self, cand, overlay=False):
+    def vrp(self):
+        lyr = self.vec(truth_layer(), "vrp", "VRP")
+        S.style(lyr, "vrp")
+        return lyr
+
+    def candidate(self, cand, overlay=False, names=True):
         """Layers for a candidate, top first (QGIS map item order)."""
         gpkg = self.d / f"{cand}.gpkg"
         if not gpkg.exists():
@@ -105,7 +111,11 @@ class Panels:
         for name in ORDER:
             if overlay and name not in ("land", "road", "urban", "rail"):
                 continue
+            if not names and name == "place":
+                continue
             src = self.d / "terrain.gpkg" if name in TERRAIN else gpkg
+            if name not in layer_names(src):
+                continue
             lyr = self.vec(src, name, f"{cand} {name}")
             (S.overlay if overlay else S.style)(lyr, name)
             out.append(lyr)
@@ -119,12 +129,22 @@ class Panels:
         S.style(pts, "landmark")
         lns = self.vec(gpkg, "line", "landmark lines")
         S.style(lns, "landmark_line")
-        return [pts, lns]
+        out = [pts, lns]
+        if "obstacle" in layer_names(gpkg):
+            obs = self.vec(gpkg, "obstacle", "NATS obstacles")
+            S.style(obs, "obstacle")
+            out.insert(0, obs)
+        return out
 
     def raster(self, path, title):
         if not Path(path).exists():
             return None
         return self.add(QgsRasterLayer(str(path), title, "gdal"))
+
+
+def layer_names(gpkg):
+    ds = ogr.Open(str(gpkg))
+    return {ds.GetLayer(i).GetName() for i in range(ds.GetLayerCount())}
 
 
 def landmark_counts(area):
@@ -183,38 +203,41 @@ def page(sq, notes=""):
     y1 = M + TITLE_H
     y2 = y1 + size + CAP_H + GAP
     xs = [M + i * (size + GAP) for i in range(3)]
+    def cand(c, names=True):
+        cl = P.candidate(c, names=names)
+        return [P.vrp()] + P.landmarks() + cl if cl else None
+
+    d_all, d_quiet, a_all = cand("D"), cand("D", names=False), cand("A")
+    ov = P.candidate("D", overlay=True)
     panels = [
         (xs[0], y1, [truth, chart] if chart else [truth], "CAA 1:250k chart (© CAA, reference only)"),
-        (xs[1], y1, None, CAND_TITLE["A"], "A"),
-        (xs[2], y1, None, CAND_TITLE["B"], "B"),
+        (xs[1], y1, d_all, CAND_TITLE["D"]),
+        (xs[2], y1, d_quiet, "D without place names (legibility)"),
         (xs[0], y2, [truth, ras] if ras else [truth], "OS 1:250k Scale Colour Raster (benchmark)"),
-        (xs[1], y2, None, CAND_TITLE["C"], "C"),
+        (xs[1], y2, a_all, CAND_TITLE["A"] + " (restyled, for comparison)"),
+        (xs[2], y2, [truth] + P.landmarks() + ov + [chart] if chart and ov else None,
+         "Chart with D and OSM landmarks overlaid (magenta: D; purple: OSM)"),
     ]
-    for item in panels:
-        x, y, layers, cap = item[:4]
+    for x, y, layers, cap in panels:
         if layers is None:
-            cl = P.candidate(item[4])
-            lm = P.landmarks() if item[4] == "A" else []
-            layers = [truth] + lm + cl if cl else [truth]
-            if not cl:
-                cap += "  (not built yet)"
+            layers, cap = [truth], cap + "  (not built yet)"
         add_map(layout, crs, area, layers, x, y, size, cap)
-    ov = P.candidate("A", overlay=True)
-    if chart and ov:
-        add_map(layout, crs, area, [truth] + P.landmarks() + ov + [chart], xs[2], y2, size,
-                "Chart with A and OSM landmarks overlaid (purple diamonds/lines: OSM)")
     nx = xs[2] + size + GAP
     add_label(layout,
               "How to review\n\n"
               "Print at actual size (A3, no fit to page). Each panel is "
               f"{size:.0f} mm = {sq['size_km']} km.\n\n"
-              "Score each candidate on: position, clutter, road classes, urban shape, "
-              "coast, legibility at arm's length.\n\n"
-              "Magenta crosses: true VRP positions. Their offset on the chart panels is "
-              "the georeferencing error of the scan (fit RMS about 75 m = 0.3 mm), "
-              "not an error in our data.\n\n"
-              "Purple diamonds (panel A and overlay): OpenStreetMap landmark candidates, "
-              "labelled by class; purple lines: OSM runways; brown: OSM cliffs.\n\n"
+              "Round 3 (after the second review): fewer village names (OS 1:250k names "
+              "kept only for larger places, 2.5 km apart); bay and estuary names in blue "
+              "italic; foreshore sea blue. NATS obstacles drawn with legend-style glyphs "
+              "and italic AMSL over (AGL); OSM masts now small and unlabelled. Power lines "
+              "#595096 with pylons; railways ticked; stations solid red; motorway lighter "
+              "blue with numbered junctions; rivers and roads thicker.\n\n"
+              "VRPs on our panels are drawn CAA-style from the NATS VRP dataset. Magenta "
+              "crosses on the chart and OS panels are the same true positions, showing "
+              "the scan's georeferencing error (fit RMS about 75 m = 0.3 mm).\n\n"
+              "Purple: OpenStreetMap landmark candidates (small mast icon; other classes "
+              "labelled), runways as lines; brown lines: OSM cliffs.\n\n"
               f"OSM objects in square: {landmark_counts(area)}\n\n"
               f"Looks at: {sq.get('looks_at', '')}\n\n{notes}",
               nx, y1, PAGE_W - nx - M, 2 * size, S.text_format(8))

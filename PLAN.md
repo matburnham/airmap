@@ -413,6 +413,30 @@ Findings to carry forward:
 
 **Visual review (ready):** `build/compare/review_<square>.pdf` for all six squares (built 2026-12-03). The organiser prints them at actual size on A3, scores A, B and C (position, clutter, road classes, urban shape, coast, legibility), picks the base source, and says which landmark classes to keep. Later the same squares are re-rendered for Phase 3 style rounds. Rebuild: `bin/airmap compare-build && bin/airmap --sh "python3 -m airmap.render.compare_sheet"` (about 4 minutes).
 
+**First review (organiser, 2026-12-03)** and what changed:
+- Position: A, B and C all correct.
+- Road classes: A (Zoomstack) closest, including the smaller roads. **Roads from Zoomstack.**
+- Urban shape: B (buildings) closest to the chart; **urban areas from VMD buildings**, drawn **grey** as on the chart (yellow is for relief only).
+- Names: B far too many; A and C more than the OS raster and many more than the chart. **Names from the OS 1:250k raster gazetteer** (`250K_Raster_Gaz_2026.txt`, OGL; 25,473 names in their printed case), kept where they match an Open Names populated place within 2 km. CAPITALS = towns, Title Case = villages. Checked on the Isle of Wight: chart capitals LYMINGTON and YARMOUTH, and chart villages Milford on Sea, Downton, Lower Pennington, Totland and Freshwater, all match; PORTISHEAD (missing from A and B) is present. The CAA name selection appears to follow the OS 1:250k selection.
+- Coast: inland water (e.g. the Fleet behind Chesil Beach) was a different blue from the sea; **all water now the sea blue**.
+- VRPs: placed correctly; now drawn CAA-style (circle-cross, boxed "VRP" + name). May be thinned later for clutter.
+- Railway stations: circle with **red centre**. Power lines: **purple**, 0.3 mm. Masts: mast icon (original artwork, [airmap/render/symbols/mast.svg](airmap/render/symbols/mast.svg)).
+- OSM landmark labels on the first sheets: "Pwr" = `power=plant`, "Mon" = `historic=monument`. Power stations are now limited to thermal/nuclear (`plant:source` not solar, wind, battery or missing) and labelled "Power Sta"; monuments are dropped (no selection rule).
+- Legibility could not be judged through the clutter: the review sheet now has a "D without place names" panel.
+
+These form **candidate D** (`candidate_d` in [airmap/build/candidates.py](airmap/build/candidates.py)): Zoomstack roads, rail, water, woodland and land; VMD urban; gazetteer names. Review sheets round 2: top row chart, D, D without names; bottom row OS raster, A restyled, chart with D and OSM overlaid.
+
+**Second review (organiser, 2026-12-03): D accepted as the base**, with these changes (sheets re-rendered as round 3):
+- Names: still too dense; names matter less than features from the air. Villages are now kept only where VMD has at least 25 buildings within 500 m and no other kept name is within 2.5 km; all gazetteer towns stay. Isle of Wight: Norton and Norton Green gone; YARMOUTH and Totland kept, as on the chart.
+- Water names: bays were missing (Colwell, Totland, Alum, Thorness). The gazetteer has almost none, so bays, estuaries and seas come from Open Names (`local_type` Bay/Estuary/Sea, 500 m apart), drawn blue italic. Alum Bay is in the data but its label is dropped under the NEEDLES LIGHTHOUSE VRP box; offshore placement of water names is Phase 3 labelling.
+- Coast: foreshore drawn sea blue, so estuaries have no grey "coast".
+- VRPs (from the legend, no screenshot needed): white-filled circle-cross; the name alone in a box on one line; small "VRP" on the box's top edge. An invisible footprint the size of the box makes other names keep clear (QGIS collision ignores label backgrounds; feature obstacles must stay enabled on that labelling rule).
+- Obstacles: the chart's large mast icons are the NATS obstacles (dataset threshold about 300 ft AGL). Now drawn from the NATS obstacle file ([airmap/build/obstacles.py](airmap/build/obstacles.py); cranes excluded; classes turbine, single, multiple, high ≥ 1000 ft AGL, each lit or unlit) with original legend-style glyphs in [airmap/render/symbols/](airmap/render/symbols/), labelled italic AMSL over (AGL). OSM masts only where `communication:*` or height ≥ 40 m, not within 500 m of a NATS obstacle, small and unlabelled (Reading: 7, was many).
+- **Burghfield 650 (501)** (on the 2023 chart, centre of R104) is **not in the 2026-11-26 NATS obstacle dataset** (nothing within about 10 km). Not added by hand; check against AIP ENR 5.4 / the eTOD source before Phase 3.
+- Georeferencing offset between the scan and our data: our fit of the scan (RMS 74 m, max 122 m, i.e. 0.3–0.5 mm) is the likely cause; NATS VRPs land on the chart's VRP symbols and OS data is metre-accurate. Local control points per square would reduce it if it gets in the way of review.
+- Line work: power lines #595096, 0.5 mm, with pylon ticks every 8 mm; railways 0.5 mm with cross-ticks every 6 mm; stations solid red, no outline; rivers and roads thicker; motorway lighter blue; motorway junctions from Open Roads `motorway_junction` drawn as a blue disc with the white number.
+- QGIS notes: SVG markers that use `param(outline-width)` need an explicit stroke width or QGIS draws them as blobs; a label rule with `obstacle=False` also stops its features being obstacles.
+
 **Still to do in Phase 1:** act on the review (chosen source, recipe tuning, landmark classes kept or moved to 6.2 with reasons); clip the UK OSM extract to GB; decide whether to keep the full 2.3 GB OSM file (`--drop-osm-full`); refresh the stale Zoomstack if A is chosen.
 
 **Disk (2026-12-03, after Phase 1 downloads):** 35 GB free. Largest items: VMD 7.9 GB, Zoomstack 12.6 GB (+4.3 GB zip in `one-off-data/`), OSM UK 2.3 GB, Open Names 2.2 GB, Open Roads about 2 GB, toolchain image 3.3 GB (`:0` removed).
@@ -482,12 +506,12 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 - Agree the plan before starting development.
 - Download source data as necessary, provided there is disk space (check free space first; ask if a download would leave the disk short). Use a cached copy where one exists.
 - Scripts fetch from the original source. `one-off-data/` is optional expediency.
-- Commit only when asked.
+- Commit as work progresses (organiser, 2026-12-04): commit each coherent step without waiting to be asked; never stage `.env`, `one-off-data/` or data files.
 
 ### 12.2 State of the repository (2026-12-03)
 
 - Files: `PLAN.md`, `PLAN_REVIEW.md`, `PROBLEM_DEFN.md` (original statement), `PROBLEM_DEFN.md.bak`, `.env`, `one-off-data/`, `.gitignore`, `docker/`, `fonts/`, `spike/phase0/`, `airmap/` (package), `bin/airmap`, `tests/`, `reference/squares.yaml`. Ignored: `.env`, `one-off-data/`, `data/` (download cache; holds Terrain 50 `data/cache/os/terr50_gagg_gb.zip`), `build/` (outputs), `*.bak`.
-- Phase 0 committed (`11a0447`). Phase 1 work so far is not committed.
+- Phase 0 committed (`11a0447`); Phase 1 to the first review committed (`a20a240`, `3e5776e`). Candidate D and the second-review changes are not committed.
 - `one-off-data/` holds the Zoomstack zip and GeoPackage, `52803.tif` and `CCF03122026.pdf`.
 - An earlier implementation is in `~/dev/airmap` (`HANDOVER_PROBLEM.md`, `HANDOVER_SOLUTION.md`). Its `data/raw/nats/` holds the 2026-11-26 AIXM, obstacle (2026-10-29), VRP and UAS files, usable as a cache.
 - Files downloaded while researching (legend, aerosite CSV, ENR HTML) were kept in temporary storage only; fetch them again.
