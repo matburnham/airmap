@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 2 sheets (A4) ready for the organiser (7.5); next steps in [HANDOVER.md](HANDOVER.md). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 4 reviewed, round 5 next (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -605,6 +605,8 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Bay names: wrapped; nearest water spot that is nearer its own bay than any other and not across a headland; airspace label strips used only as a last resort. **Colwell and Thorness Bay are still dropped by the renderer** on the IoW square.
 - THE SOLENT: spaced capitals along a line in [reference/waters.yaml](reference/waters.yaml) (our own placement). Other large waters need adding there.
 - QGIS differs from the PDF mainly because the map window places labels itself; each `.qgs` now holds the page as the print layout "review sheet", which reproduces the PDF ([docs/QGIS.md](docs/QGIS.md)).
+
+**Round 4 review (organiser, 2026-12-04):** 15 points on QGIS, coastline, landmarks, stations, surface tint, airspace labels and bands, danger-area lines, ATZ/MATZ dots, obstacle figures and aerodromes. Listed with notes in [HANDOVER.md](HANDOVER.md) (round 5, not started). It answers two round 4 questions: obstacle figures bigger; aerodrome names 66% of current size.
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
