@@ -1,0 +1,91 @@
+"""Wind farms and cables from the NATS obstacle points (PLAN 6.1).
+
+Wind farms: turbines (type WINDMILL) linked when within WIND_LINK_M of each other
+(single linkage); a group of at least WIND_MIN turbines is a wind farm, drawn as an
+area with the highest elevation; MAJOR_WIND_MIN or more is a major farm. Best effort,
+reviewed against the chart.
+
+Cables: the dataset holds TRANSMISSION_LINE points linked only by free-text remarks,
+which are inconsistent ("L14" is used in three places; one Usk crossing carries five
+different remarks). Points are therefore joined by distance: a minimum spanning tree
+with edges up to CABLE_MAX_M (long crossing spans are about 1.6 km). Every chain is
+inferred and listed in the build report for review.
+"""
+from collections import defaultdict
+
+from pyproj import Transformer
+from shapely.geometry import LineString, MultiPoint, Point
+from shapely.ops import transform
+from shapely.strtree import STRtree
+
+WIND_LINK_M = 1000.0
+WIND_MIN = 3
+MAJOR_WIND_MIN = 10
+CABLE_MAX_M = 2500.0
+
+TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
+
+
+def _metric(rows):
+    return [Point(*TO_M.transform(g.x, g.y)) for _, g in rows]
+
+
+def _clusters(pts, link):
+    """Single-linkage groups of point indices."""
+    parent = list(range(len(pts)))
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    tree = STRtree(pts)
+    for i, p in enumerate(pts):
+        for j in tree.query(p.buffer(link)):
+            if j > i and pts[j].distance(p) <= link:
+                parent[find(i)] = find(int(j))
+    groups = defaultdict(list)
+    for i in range(len(pts)):
+        groups[find(i)].append(i)
+    return list(groups.values())
+
+
+def wind_farms(rows):
+    """rows: (attrs, Point lon/lat) from airmap.build.obstacles.parse(). Returns
+    [(attrs, Polygon lon/lat)] for groups of WIND_MIN or more turbines."""
+    turb = [r for r in rows if r[0]["cls"] == "turbine"]
+    pts = _metric(turb)
+    out = []
+    for g in _clusters(pts, WIND_LINK_M):
+        if len(g) < WIND_MIN:
+            continue
+        hull = MultiPoint([pts[i] for i in g]).convex_hull.buffer(250, 16)
+        top = max(g, key=lambda i: turb[i][0]["elev_ft"])
+        out.append(({"n": len(g), "major": len(g) >= MAJOR_WIND_MIN,
+                     "elev_ft": turb[top][0]["elev_ft"],
+                     "agl_ft": max(turb[i][0]["agl_ft"] for i in g)},
+                    transform(TO_LL.transform, hull)))
+    return out
+
+
+def cables(rows):
+    """[(attrs, LineString lon/lat)]: spanning-tree edges between TRANSMISSION_LINE
+    points up to CABLE_MAX_M apart."""
+    pyl = [r for r in rows if r[0]["type"] == "TRANSMISSION_LINE"]
+    pts = _metric(pyl)
+    out = []
+    for g in _clusters(pts, CABLE_MAX_M):
+        if len(g) < 2:
+            continue
+        # Prim's algorithm within the group.
+        done, todo = {g[0]}, set(g[1:])
+        while todo:
+            d, i, j = min((pts[i].distance(pts[j]), i, j) for i in done for j in todo)
+            done.add(j)
+            todo.discard(j)
+            remarks = sorted({pyl[i][0]["remark"], pyl[j][0]["remark"]})
+            out.append(({"span_m": round(d), "inferred": True,
+                         "top_ft": max(pyl[i][0]["elev_ft"], pyl[j][0]["elev_ft"]),
+                         "remark": " / ".join(remarks)},
+                        LineString([pyl[i][1].coords[0], pyl[j][1].coords[0]])))
+    return out
