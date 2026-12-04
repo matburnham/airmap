@@ -94,3 +94,12 @@ def test_limits_text(airspaces):
     a = by_name(airspaces, "SOLENT CTA 1")
     assert (a.lower.text, a.upper.text) == ("1500 ft ALT", "5500 ft ALT")
     assert a.classes == ["D"]
+
+
+def test_see_above_activation_resolves_to_h24():
+    """Salisbury Plain areas give 'Hours: See above.'; their remarks hold an H24 limit,
+    so they are solid, not NOTAM-only."""
+    got = {a.designator: (S.see_above_h24(a), S.notam_only(a)) for a in aixm.parse()
+           if a.designator in ("EGD123", "EGD125", "EGD126", "EGD128", "EGD124")}
+    assert got["EGD124"] == (None, True)  # Lavington: activated by NOTAM
+    assert all(got[d] == (True, False) for d in ("EGD123", "EGD125", "EGD126", "EGD128"))

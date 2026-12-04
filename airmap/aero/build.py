@@ -110,8 +110,9 @@ def airspace_layer(report):
         if not shown:
             above[lyr] += 1
             continue
-        if any("see above" in t.lower() for t in a.activation):
-            see_above.add(a.name.strip())
+        h24 = S.see_above_h24(a)
+        if h24 is not None:
+            see_above.add(f"{a.name.strip()} ({'H24 limit in remarks' if h24 else 'UNRESOLVED'})")
         if len(a.classes) > 1:
             multi.append(f"{a.name}: {','.join(a.classes)} ({_short(a.lower)}-{_short(a.upper)})")
         attrs = {
@@ -293,7 +294,8 @@ def _markdown(r):
           ", ".join(a["notam_only"]), "",
           f"Normal ceiling with an occasional maximum (label 'ident/normal OCNL/max'): "
           f"{len(a['ocnl'])}", "", "; ".join(a["ocnl"]), "",
-          "Activation given only as 'See above.' (drawn solid; check ENR 5.1): "
+          "Activation 'See above.' (ENR 5.1: refers to the area's remarks; solid when "
+          "they give an H24 limit): "
           + ", ".join(a["see_above"]), ""]
     L += ["## MATZ", "", f"{r['matz']['zones']} zones; reviewed overrides: "
           f"{', '.join(r['matz']['overrides'])}", ""]

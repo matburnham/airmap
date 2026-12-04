@@ -6,6 +6,8 @@ airspace in a later AIRAC cycle is looked at before it is drawn or dropped.
 Seeded from the 2026-11-26 file (every combination present is listed).
 """
 
+import re
+
 CAS = "cas"            # controlled airspace: CTA, CTR, TMA (class letter, limits, banding)
 ATZ = "atz"
 TMZ = "tmz"
@@ -98,6 +100,17 @@ def within_chart_limit(a):
 # notified by NOTAM; solid where it has published hours ("...; and as activated by
 # NOTAM") or no activation statement (H24 or not stated). Reviewed exceptions by name.
 NOTAM_OVERRIDES = {}
+
+
+def see_above_h24(a):
+    """ENR 5.1 'Hours: See above.' points back to the area's own remarks. For the
+    Salisbury Plain areas (D123, D125, D126, D128) these hold an H24 normal limit
+    ('Vertical Limit 3000 FT ALT H24'), so the area is always active and drawn solid.
+    Returns None when the activation is not 'See above', else whether an H24 limit
+    was found (False is an unresolved case, listed in the build report)."""
+    if not any("see above" in t.lower() for t in a.activation):
+        return None
+    return any(re.search(r"\bH24\b", t) for _, t in a.notes)
 
 
 def notam_only(a):
