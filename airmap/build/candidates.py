@@ -19,6 +19,7 @@ from airmap.build.gio import read
 
 ZS = SRC / "os" / "OpenZoomstack" / "OS_Open_Zoomstack.gpkg"
 VMD_DIR = SRC / "os" / "VectorMapDistrict"
+RIVERS_DIR = SRC / "os" / "OpenRivers"
 ROADS_DIR = SRC / "os" / "OpenRoads"
 RIVERS = SRC / "os" / "OpenRivers" / "Data" / "oprvrs_gb.gpkg"
 NAMES = SRC / "os" / "OpenNames" / "Data" / "opname_gb.gpkg"
@@ -36,7 +37,9 @@ SCHEMA = {
     "etl": ("Line", {}),
     "place": ("Point", {"name": str, "rank": int}),     # rank 1-3 places, 5 water names
     "junction": ("Point", {"name": str, "rank": int}),  # motorway junction numbers
-    "roundabout": ("Point", {"diameter_m": int}),
+    "roundabout": ("Point", {"diameter_m": int, "cls": str}),
+    "water_name": ("Point", {"name": str}),
+    "river_name": ("Line", {"name": str}),
 }
 
 # Recipes (metres). Shared where sources are comparable, so differences show the source.
@@ -339,12 +342,20 @@ def roundabout_points(rows):
     out = []
     for blob in getattr(blobs, "geoms", [blobs]):
         mine = [(a, g) for a, g in rows if g.intersects(blob)]
-        if not any(a["road_classification"] in ROUNDABOUT_CLASSES for a, _ in mine):
+        got = {a["road_classification"] for a, _ in mine}
+        if not got & ROUNDABOUT_CLASSES:
             continue
+        # The most important road through it gives the colour.
+        if "Motorway" in got:
+            cls = "motorway"
+        elif any(a["road_classification"] == "A Road" and a.get("primary_route") for a, _ in mine):
+            cls = "primary"
+        else:
+            cls = "a" if "A Road" in got else "b"
         x0, y0, x1, y1 = unary_union([g for _, g in mine]).bounds
         size = max(x1 - x0, y1 - y0)
         if size >= ROUNDABOUT_MIN_M:
-            out.append(({"diameter_m": int(round(size))}, Point((x0 + x1) / 2, (y0 + y1) / 2)))
+            out.append(({"diameter_m": int(round(size)), "cls": cls}, Point((x0 + x1) / 2, (y0 + y1) / 2)))
     kept = []
     for a, p in sorted(out, key=lambda r: -r[0]["diameter_m"]):  # largest first
         if all(p.distance(q) >= ROUNDABOUT_SPACING_M for _, q in kept):
@@ -355,14 +366,99 @@ def roundabout_points(rows):
 def roundabouts(b):
     path = next(ROADS_DIR.rglob("*.gpkg"))
     return roundabout_points(list(read(path, "road_link", b, "form_of_way = 'Roundabout'",
-                                       fields=["road_classification"])))
+                                       fields=["road_classification", "primary_route"])))
+
+
+# Bay and sea names exist on the map to be read over the water (organiser, round 2):
+# move each to the nearest spot where its box lies wholly off the land; drop it if
+# there is none within reach. Box size estimates for 6 pt italic at 1:250,000.
+NAME_CHAR_M, NAME_LINE_M, NAME_REACH_M = 260.0, 650.0, 2000.0  # further would mislead
+
+
+def place_over_water(rows, land, occupied=()):
+    """rows: [(attrs, Point)]; land: shapely geometry (EPSG:27700). Boxes are also kept
+    clear of the names already placed (otherwise the renderer drops one of the pair)."""
+    from math import cos, pi, sin
+    from shapely.prepared import prep
+    dry = prep(land)
+    out, taken = [], list(occupied)
+    for a, p in rows:
+        hw, hh = len(a["name"]) * NAME_CHAR_M / 2, NAME_LINE_M / 2
+        spots = [(p.x, p.y)] + [(p.x + r * cos(k * pi / 8), p.y + r * sin(k * pi / 8))
+                                for r in range(250, int(NAME_REACH_M) + 1, 250)
+                                for k in range(16)]
+        for x, y in spots:
+            here = box(x - hw, y - hh, x + hw, y + hh)
+            if not dry.intersects(here) and not any(here.intersects(t) for t in taken):
+                taken.append(here)
+                out.append((a, Point(x, y)))
+                break
+    return out
+
+
+LAKE_MIN_M2 = 0.2e6
+RIVER_MIN_M = 6000.0
+
+
+def lake_names(b, water):
+    """Open Names 'Inland Water' names lying on (or beside) a lake of LAKE_MIN_M2."""
+    big = [g for _, g in water if g.area >= LAKE_MIN_M2]
+    found = {}
+    for a, g in read(NAMES, "named_place", b, "local_type = 'Inland Water'",
+                     fields=["name1"]):
+        for i, lake in enumerate(big):
+            if lake.distance(g) < 100 and i not in found:
+                found[i] = ({"name": a["name1"]}, lake.representative_point())
+    return list(found.values())
+
+
+def river_names(b, clip):
+    """Open Rivers lines by name, merged; only rivers with RIVER_MIN_M in the area."""
+    from shapely.ops import linemerge, unary_union
+    path = next(RIVERS_DIR.rglob("*.gpkg"))
+    by = {}
+    for a, g in read(path, "watercourse_link", b, "watercourse_name IS NOT NULL",
+                     fields=["watercourse_name"]):
+        by.setdefault(a["watercourse_name"], []).append(g)
+    out = []
+    for name, gs in by.items():
+        u = unary_union(gs).intersection(clip)
+        if u.length < RIVER_MIN_M:
+            continue
+        merged = linemerge(u) if u.geom_type == "MultiLineString" else u
+        for part in getattr(merged, "geoms", [merged]):
+            if part.length >= 3000:
+                out.append(({"name": name}, part.simplify(120)))
+    return out
+
+
+def vrp_boxes():
+    """Ground covered by each VRP's name box (to the right of and below the point; see
+    style.VRP), in EPSG:27700, from the aeronautical build."""
+    from pyproj import Transformer
+    from airmap.paths import BUILD
+    path = BUILD / "aero" / "aero.gpkg"
+    if not path.exists():
+        raise FileNotFoundError(f"{path}: run aero-build before compare-build")
+    t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+    out = []
+    for _, g in read(path, "vrp"):
+        p = g.geoms[0] if hasattr(g, "geoms") else g
+        x, y = t.transform(p.x, p.y)
+        out.append(box(x - 400, y - 2200, x + 4000, y + 500))
+    return out
 
 
 def candidate_d(b, clip):
     out = candidate_a(b, clip)
     out["urban"] = vmd_urban(b, clip)
     sizes = [(g.centroid.x, g.centroid.y) for _, g in read(vmd_path(), "building", b)]
-    out["place"] = gazetteer_places(b, sizes) + water_names(b)
+    out["place"] = gazetteer_places(b, sizes)
+    from shapely.ops import unary_union
+    land = unary_union([g for _, g in out["land"]])
+    bays = [({"name": a["name"]}, g.centroid) for a, g in water_names(b)]
+    out["water_name"] = place_over_water(bays, land, vrp_boxes()) + lake_names(b, out["water"])
+    out["river_name"] = river_names(b, clip)
     out["junction"] = motorway_junctions(b)
     out["roundabout"] = roundabouts(b)
     out["etl"] = [(at, g) for at, geom in out["etl"] for g in eastward_runs(geom)]

@@ -210,6 +210,9 @@ def _same_name(a, b):
 # and military runways are paved), not at unlicensed strips.
 OSM_RUNWAY_M = 2000.0     # runway midpoint to aerodrome reference point
 OSM_RUNWAY_MIN_M = 300.0
+# An untagged runway shorter than this is not assumed hard (Deptford Down, 650 m, is a
+# grass strip the chart shows as a minor aerodrome).
+UNTAGGED_HARD_MIN_M = 1000.0
 HARD = {"asphalt", "concrete", "paved", "concrete:plates", "concrete:lanes", "tarmac",
         "bitumen", "chipseal", "metal", "paving_stones"}
 
@@ -242,6 +245,54 @@ def osm_runway_lines():
     return out
 
 
+FIELD_NEAR_M = 500.0   # aerodrome reference point to its OSM field outline
+FIELD_MIN_M2 = 0.2e6   # smaller outlines (under about 2 mm square) keep the symbol
+
+
+def osm_field_areas():
+    """Polygons of aeroway=aerodrome/airstrip in the filtered OSM extract (lon/lat)."""
+    import json
+    import subprocess
+    from shapely.geometry import shape
+    from airmap.paths import SRC
+    pbf = sorted((SRC / "osm").glob("landmarks-*.osm.pbf"))[-1]
+    res = subprocess.run(["osmium", "export", "-f", "geojsonseq", "-x",
+                          "print_record_separator=false", str(pbf)],
+                         check=True, capture_output=True, text=True)
+    out = []
+    for line in res.stdout.splitlines():
+        f = json.loads(line)
+        if f["properties"].get("aeroway") in ("aerodrome", "airstrip") \
+                and f["geometry"]["type"] in ("Polygon", "MultiPolygon"):
+            out.append(shape(f["geometry"]))
+    return out
+
+
+def fields(ads, areas=None):
+    """[(aerodrome, polygon)]: the smallest OSM outline containing, or within
+    FIELD_NEAR_M of, each active aerodrome (not heliports or disused sites)."""
+    from shapely.strtree import STRtree
+    areas = osm_field_areas() if areas is None else areas
+    tree = STRtree(areas)
+    out = []
+    for a in ads:
+        if a.category not in ("licensed", "unlicensed", "military"):
+            continue
+        p = Point(a.lon, a.lat)
+        near = []
+        for i in tree.query(p.buffer(0.02)):
+            g = areas[int(i)]
+            q = g.boundary.interpolate(g.boundary.project(p))
+            d = 0.0 if g.contains(p) else _dist((a.lon, a.lat), (q.x, q.y))
+            if d <= FIELD_NEAR_M:
+                near.append((d, g.area, int(i)))
+        if near:
+            g = areas[min(near)[2]]
+            if abs(GEOD.geometry_area_perimeter(g)[0]) >= FIELD_MIN_M2:
+                out.append((a, g))
+    return out
+
+
 def _long_axis(r):
     """Long axis of a rectangle given as its four corners (lon/lat)."""
     mid = lambda p, q: ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
@@ -270,7 +321,8 @@ def add_osm_runways(ads, lines=None):
         a = min(near, key=lambda da: da[0])[1]
         surface = t.get("surface", "")
         hard = surface in HARD or (not surface and a.category in ("military", "disused",
-                                                                  "licensed"))
+                                                                  "licensed")
+                                   and GEOD.geometry_length(g) >= UNTAGGED_HARD_MIN_M)
         if not hard:
             rep["grass_or_unknown"] += 1
             continue

@@ -1,0 +1,40 @@
+# Adjusting the chart style in QGIS Desktop
+
+Each run of the review sheets also writes a QGIS project per square,
+`build/chart/<square>.qgs`, holding our layers as styled.
+
+## Install (once)
+
+1. Install QGIS Desktop, 3.40 or later (the build uses 3.44):
+   `sudo apt install qgis`, or `flatpak install flathub org.qgis.qgis`.
+2. Install the chart fonts, or QGIS substitutes others and sizes look wrong. From the
+   repository folder:
+   `mkdir -p ~/.local/share/fonts && cp -r fonts/* ~/.local/share/fonts/ && fc-cache -f`
+
+## Open a square
+
+1. From the repository folder: `qgis build/chart/salisbury_plain.qgs`
+2. Straight away, **Project > Save As** under a new name in the same folder, for example
+   `salisbury_plain_edit.qgs`. The next build overwrites the original.
+3. In the status bar set **Scale** to `1:250000`. Symbol and text sizes are in paper
+   millimetres and points, so they are only in proportion at that scale. Screen zoom is
+   not true print size; judge sizes by comparison, or on a print.
+4. The chart scan is the last layer, switched off. Tick it (and untick ours, or drag it
+   to the top and lower its opacity in this edited copy only) to compare.
+
+## Change something
+
+- **F7** opens the Layer Styling panel. Choose a layer: "aero airspace", "aero cas_band",
+  "aero site_ring", "D road" and so on.
+- Symbol tab: colours, widths, dot size and spacing, dash pattern. Layers with several
+  rules list one symbol per rule; double-click a rule.
+- Labels tab (the "abc" icon): text size, colour, halo, wrapping.
+- Do not use layer opacity, blend modes or draw effects: they turn the printed PDF into
+  a picture. Use the opacity of a colour instead.
+
+## Hand it back
+
+Save, then say which file you edited and roughly what you changed. For now the values
+are copied into the Python style by Claude reading your project; an automatic comparison
+is not written yet. Changes to shapes or positions of data (not style) cannot be made
+this way.

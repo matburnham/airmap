@@ -4,14 +4,14 @@ Updated 2026-12-04, end of the Phase 3 round 1 session. [PLAN.md](PLAN.md) is th
 
 ## Where we are
 
-- Phases 0–2 are done. Phase 3 (cartography): round 2 is built and waiting for the organiser to review the A4 sheets in `build/chart/review_<square>.pdf` (PLAN 7.5).
-- All work is committed. Tests: 83 pass.
+- Phases 0–2 are done. Phase 3 (cartography): round 3 is built and waiting for the organiser to review the A4 sheets in `build/chart/review_<square>.pdf` (PLAN 7.5).
+- All work is committed. Tests: 88 pass.
 
 ## How to run
 
 ```
 bin/airmap aero-build                                      # build/aero/aero.gpkg + report.md (about 17 s)
-bin/airmap compare-build --cand D --cand L --skip-terrain  # base map, roundabouts, landmarks
+bin/airmap compare-build --cand D --cand L --skip-terrain  # base map, roundabouts, names, landmarks (after aero-build)
 bin/airmap --sh "python3 -m airmap.render.chart_sheet"     # build/chart/review_<square>.pdf and <square>.qgs
 bin/airmap --sh "python3 -m pytest -q tests"
 ```
@@ -27,12 +27,18 @@ Key files:
 
 ## To do next
 
-1. **Organiser review of round 2.** Questions printed on the sheets: class C Holyhead CTAs (drawn like D); parachute zones as fixed symbols like hang-glider sites; roundabout selection and size.
-2. **Reading changes back from QGIS** (see below): a script comparing an edited `.qgs` with a freshly generated one.
-3. **Railway and road order.** Compare with the chart; Zoomstack has no bridge or tunnel levels.
-4. **New review squares** for TMZ, major wind farm, cable crossing and microlight site, from the northern sheets, Mapwarper maps 52827 and 52830. `reference/squares.yaml` takes a `map` id per square; check `airmap/reference/mapwarper.py` fetches control points for a new id.
-5. Offshore placement of water names; town label positions (BRISTOL under the Clifton VRP box).
-6. **Later:** ICAO codes and frequencies on aerodrome labels; QML export.
+1. **Organiser review of round 3.** In particular: type sizes (doubled as asked; about 11 pt airspace and 9 pt aerodrome names would match the CAA chart); the 14.8 mm site circle.
+2. **Label placement** (the main remaining Phase 3 work; PLAN 11.2 suggests Opus if it stalls):
+   - VRP boxes on whichever side is over water or clear ground, instead of always right.
+   - Thorness and Colwell Bay lose to airspace and VRP labels.
+   - Village thinning drops Brighstone in favour of Moortown: rank by building count.
+   - Name THE SOLENT and other large waters.
+3. **Frequencies** on airspace and aerodrome labels (AIXM ATC services link to airspaces). Agree the choosing rule; test against the chart. Find the source of squawk codes.
+4. **Reading changes back from QGIS**: compare an edited `.qgs` with a fresh one; consider a `style.yaml` for adjustable values.
+5. **Railway and road order** against the chart.
+6. **New review squares** (TMZ, major wind farm, cable, microlight site) from Mapwarper maps 52827 and 52830.
+7. **Close Phase 3:** go through PLAN 6.1 with the organiser: done, or moved to 6.2.
+8. **Later:** ICAO codes; QML export; README.md, LICENSE.md, CONTRIBUTING.md (to discuss).
 
 ## Style: Python kept in sync with a QGIS project (decided 2026-12-04)
 
@@ -46,7 +52,7 @@ Plan:
    - The organiser can also edit that file directly and re-render.
 4. **Option:** QGIS project colours and variables (`project_color('atz')`) for shared colours, so one change in QGIS updates every symbol that uses it (PLAN 5.1).
 
-The organiser needs QGIS Desktop on their machine to open the `.qgs`. The data paths in it must resolve: open from the repository root, or write relative paths.
+Instructions for the organiser: [docs/QGIS.md](docs/QGIS.md). The data paths in it must resolve: open from the repository root, or write relative paths.
 
 Later (end of Phase 3): decide whether the QML/QGIS files become the source and the Python only assembles them.
 

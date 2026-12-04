@@ -291,12 +291,33 @@ def style(lyr, name):
                                    for k, c in cols.items()) + " ELSE color_rgb(0,0,0) END"))
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(ps))
     elif name == "roundabout":
-        # A ring at the roundabout, larger than life so it reads from the air chart.
-        ring = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 1.4)
-        ring.setColor(QColor(255, 255, 255))
-        ring.setStrokeColor(C["casing"])
-        ring.setStrokeWidth(0.35)
-        lyr.setRenderer(single(QgsMarkerSymbol([ring])))
+        # A ring in the colour of its road, larger than life so it reads from the chart
+        # (organiser, rounds 1 and 2).
+        items = []
+        for cls in ("motorway", "primary", "a", "b"):
+            outer = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 1.8)
+            outer.setColor(C[cls])
+            outer.setStrokeColor(C["casing"])
+            outer.setStrokeWidth(0.15)
+            hole = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 0.7)
+            hole.setColor(QColor(255, 255, 255))
+            hole.setStrokeColor(C["casing"])
+            hole.setStrokeWidth(0.12)
+            items.append((cls, f"\"cls\" = '{cls}'", QgsMarkerSymbol([outer, hole])))
+        lyr.setRenderer(rules(items))
+    elif name == "water_name":
+        # Bays, seas and lakes: blue italic, centred where the build put them; shown
+        # only where there is room.
+        lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
+        s = pal('wordwrap("name", 14)', text_format(6, C["water_name"], italic=True, halo=0.3),
+                Qgis.LabelPlacement.OverPoint, priority="3")
+        s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
+        lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
+        lyr.setLabelsEnabled(True)
+    elif name == "river_name":
+        lyr.setRenderer(single(QgsLineSymbol([line(QColor(0, 0, 0, 0), 0.0)])))
+        labels(lyr, '"name"', text_format(5.5, C["water_name"], italic=True, halo=0.3),
+               Qgis.LabelPlacement.Curved, priority="1", line_repeat_mm=120, obstacle=False)
     elif name == "place":
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
         labels(lyr, '"name"', text_format(6, bold=True, halo=0.4),

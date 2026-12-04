@@ -40,7 +40,7 @@ AC = {
     "tmz": rgba(190, 40, 140, 170),
     "rmz": rgba(90, 80, 185, 170),
     "atz": rgba(0x91, 0x29, 0x58),     # #912958 (organiser, round 1)
-    "sfc": rgba(215, 120, 200, 60),    # surface tint
+    "sfc": rgba(185, 135, 200, 34),    # surface tint (round 2: less pink, lighter)
     "matz_fill": rgba(110, 100, 190, 26),
     "farm": rgba(110, 100, 190, 60),
     "disused": rgba(120, 112, 175),
@@ -52,7 +52,9 @@ BAND = {"A": rgba(170, 25, 105, 150), "C": rgba(70, 62, 160, 150),
 TEXT = {"A": rgba(150, 20, 90), "C": rgba(60, 52, 150), "D": rgba(60, 52, 150),
         "E": rgba(95, 85, 180)}
 
-LABEL_PT = {"cas": 7.0, "prd": 6.5, "aerodrome": 6.0, "site": 6.0, "small": 5.0}
+# Organiser, round 2: airspace labels and aerodrome names twice the round 1 size.
+LABEL_PT = {"cas": 14.0, "prd": 13.0, "aerodrome": 12.0, "site": 8.0, "small": 5.0,
+            "disused": 6.0, "rmz": 8.0}
 HALO = 0.45
 
 
@@ -81,7 +83,7 @@ def _nofill(outline, width, style=Qt.SolidLine):
 
 
 # Dot size and spacing, mm (organiser, round 1: fewer, larger dots).
-DOTS = {"atz": (0.9, 2.0), "matz": (0.8, 2.2)}
+DOTS = {"atz": (1.6, 3.2), "matz": (1.5, 3.4)}   # round 2: as big as roundabouts
 
 
 def _dashed(color, width=0.5, dash=3.0, gap=1.5):
@@ -131,15 +133,18 @@ def _invisible():
     return m
 
 
-HG_SYMBOL_MM = 10.5  # hang/para gliding winch site circle (IoW scan: 110 px of 1101 = 10.5 mm)
+# Circle round glider and hang/para gliding winch sites: 1 NM radius, 14.8 mm at
+# 1:250,000. Measured on the chart scan (Limerstone Down and Upavon: 14.6 mm, 2026-12-04).
+# Pilots avoid the circle, so its size matters. No fill.
+SITE_RING_MM = 1852 * 2 / 250
 
 
-def _hg_symbol(color):
-    c = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, HG_SYMBOL_MM)
-    c.setColor(rgba(110, 100, 190, 60))
+def _ring(color):
+    c = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, SITE_RING_MM)
+    c.setColor(QColor(0, 0, 0, 0))
     c.setStrokeColor(color)
-    c.setStrokeWidth(0.3)
-    return [c, S.svg("hang_glider.svg", 3.6, color, False)]
+    c.setStrokeWidth(0.4)
+    return c
 
 
 def _letter_circle(letter, color, size=4.4, letter_size=3.4):
@@ -302,6 +307,13 @@ def style(lyr, name):
                 ("disused", "\"category\" = 'disused'", AC["disused"])]:
             items.append((label, expr, QgsLineSymbol([S.line(col, 1.0, cap=Qt.FlatCap)])))
         lyr.setRenderer(S.rules(items))
+    elif name == "field":
+        # Field limits (legend: "field limits with hard runway pattern"), OSM outline.
+        items = []
+        for label, expr, c in [("civil", "\"category\" IN ('licensed','unlicensed')", AC["civil"]),
+                               ("government", "\"category\" = 'military'", AC["gov"])]:
+            items.append((label, expr, [_fill(QColor(c.red(), c.green(), c.blue(), 85), c, 0.3)]))
+        lyr.setRenderer(_rule_symbols(items))
     elif name == "aerodrome":
         def disc(col):
             m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 2.6)
@@ -322,27 +334,29 @@ def style(lyr, name):
         dis.setStrokeStyle(Qt.DashLine)
         lyr.setRenderer(_rule_symbols([
             ("heliport", "\"category\" = 'heliport'", [heli, hf]),
-            ("minor civil", "\"category\" IN ('licensed','unlicensed') AND NOT \"has_runways\"",
+            ("minor civil", "\"category\" IN ('licensed','unlicensed') AND NOT \"has_runways\" AND NOT \"has_field\"",
              disc(AC["civil"])),
-            ("minor government", "\"category\" = 'military' AND NOT \"has_runways\"",
+            ("minor government", "\"category\" = 'military' AND NOT \"has_runways\" AND NOT \"has_field\"",
              disc(AC["gov"])),
             ("disused", "\"category\" = 'disused' AND NOT \"has_runways\"", [dis]),
             # Drawn by the runway layer; an invisible symbol so the label is placed
             # (QGIS does not label features that no rule renders).
-            ("runway pattern", "\"category\" <> 'heliport' AND \"has_runways\"",
+            ("drawn elsewhere", "\"category\" NOT IN ('heliport','disused') AND (\"has_runways\" OR \"has_field\")",
              [_invisible()]),
+            ("disused with runways", "\"category\" = 'disused' AND \"has_runways\"", [_invisible()]),
         ], fill=False))
         # Aerosite names carry a county ('CROFT FARM, WORCS.'): the chart drops it.
         nm = "regexp_replace(\"name\", ',.*$', '')"
-        s = S.pal(f"CASE WHEN \"category\" = 'disused' THEN {nm} ELSE upper({nm}) || "
+        s = S.pal(f"CASE WHEN \"category\" = 'disused' THEN {nm} ELSE wordwrap(upper({nm}), 9) || "
                   "coalesce('\\n' || \"elevation_ft\", '') END",
                   _tf(LABEL_PT["aerodrome"], AC["civil"]),
                   Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                   priority="CASE WHEN \"category\" = 'disused' THEN 5 ELSE 9 END")
         s.dist = 1.2
+        s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         dd = s.dataDefinedProperties()
         dd.setProperty(QgsPalLayerSettings.Property.Size, QgsProperty.fromExpression(
-            f"CASE WHEN \"category\" = 'disused' THEN {LABEL_PT['small']} "
+            f"CASE WHEN \"category\" = 'disused' THEN {LABEL_PT['disused']} "
             f"ELSE {LABEL_PT['aerodrome']} END"))
         dd.setProperty(QgsPalLayerSettings.Property.Bold,
                        QgsProperty.fromExpression("\"category\" <> 'disused'"))
@@ -352,16 +366,28 @@ def style(lyr, name):
                      "WHEN \"category\" = 'disused' THEN color_rgb(120,112,175) "
                      "ELSE color_rgb(70,62,160) END")
         _labels(lyr, s, blocking=True)
+    elif name == "site_ring":
+        # A separate, unlabelled layer: as part of the site symbol the whole circle
+        # would repel the village names inside it.
+        lyr.setRenderer(_rule_symbols([
+            ("gliding", "\"kind\" IN ('glider','hang_glider')", [_ring(AC["civil"])])],
+            fill=False))
     elif name == "site":
         col = AC["civil"]
+        def letter(ch, size):
+            f = QgsFontMarkerSymbolLayer(FONT_C, ch, size, col)
+            f.setFontStyle("Bold")
+            return f
         lyr.setRenderer(_rule_symbols([
-            ("glider", "\"kind\" = 'glider' AND NOT \"at_aerodrome\"", _letter_circle("G", col)),
+            ("glider", "\"kind\" = 'glider' AND NOT \"at_aerodrome\"", [letter("G", 5.5)]),
+            # At an aerodrome (legend b, c) only the circle (site_ring) and the label.
+            ("glider at aerodrome", "\"kind\" = 'glider' AND \"at_aerodrome\"", [_invisible()]),
+            ("hang glider", "\"kind\" = 'hang_glider'",
+             [S.svg("hang_glider.svg", 6.0, col, False)]),
             ("microlight", "\"kind\" = 'microlight'", _letter_circle("M", col)),
-            ("parachute", "\"kind\" = 'parachute'", [S.svg("parachute.svg", 3.4, col, False)]),
-            ("hang glider", "\"kind\" = 'hang_glider'", _hg_symbol(col)),
-            # Text only (G/n.n beside an aerodrome, T/U marks): invisible so it is labelled.
-            ("text only", "(\"kind\" = 'glider' AND \"at_aerodrome\") OR \"kind\" = 'aerodrome_mark'",
-             [_invisible()]),
+            ("parachute", "\"kind\" = 'parachute'", [S.svg("parachute.svg", 6.5, col, False)]),
+            # Text only (T/U marks): invisible so that it is labelled.
+            ("text only", "\"kind\" = 'aerodrome_mark'", [_invisible()]),
         ], fill=False))
         # Labels: winch altitude beside the G circle ('/2.5'); 'G/2.5' or 'G' beside an
         # aerodrome (additional activity, legend b/c); hang-glider elevation and cable
@@ -376,15 +402,13 @@ def style(lyr, name):
         s = S.pal(expr, _tf(LABEL_PT["site"], col), Qgis.LabelPlacement.OverPoint,
                   priority="9")
         s.placementSettings().setOverlapHandling(Qgis.LabelOverlapHandling.AllowOverlapIfRequired)
-        s.quadOffset = Qgis.LabelQuadrantPosition.BelowRight
-        s.xOffset, s.yOffset = 1.6, 0.8
+        s.quadOffset = Qgis.LabelQuadrantPosition.Over
         s.offsetUnits = Qgis.RenderUnit.Millimeters
-        # Hang-glider labels sit outside the larger site circle.
-        r = HG_SYMBOL_MM / 2
+        # Ringed sites carry the label on the bottom of the circle; marks sit beside.
         s.dataDefinedProperties().setProperty(
             QgsPalLayerSettings.Property.OffsetXY, QgsProperty.fromExpression(
-                f"CASE WHEN \"kind\" = 'hang_glider' THEN '{r * 0.75:.2f},{r * 0.6:.2f}' "
-                "ELSE '1.6,0.8' END"))
+                f"CASE WHEN \"kind\" IN ('glider','hang_glider') THEN '0,{SITE_RING_MM / 2:.2f}' "
+                "ELSE '3,2' END"))
         _labels(lyr, s, blocking=True)
     else:
         raise KeyError(name)
@@ -392,5 +416,5 @@ def style(lyr, name):
 
 # Draw order, bottom first. Label-only layers last so their labels win placement ties.
 ORDER = ["sfc_tint", "matz_union", "cas_band", "cas_region", "prd_band", "airspace", "matz",
-         "wind_farm", "cable", "runway", "aerodrome", "site", "obstacle",
+         "wind_farm", "cable", "field", "runway", "site_ring", "aerodrome", "site", "obstacle",
          "cas_label_line", "cas_label_point"]

@@ -22,28 +22,20 @@ from airmap.render import style as S
 
 AERO = BUILD / "aero" / "aero.gpkg"
 OUT = BUILD / "chart"
-ROUND = 2
+ROUND = 3
 PAGE_W, PAGE_H = 297.0, 210.0   # A4 landscape (organiser: most use is A4)
-NOTES = """Phase 3, round 2
+NOTES = """Phase 3, round 3
 
 Print on A4 at actual size (no fit to page). Left: CAA chart (© CAA, reference only). Right: ours.
 
-Changed since round 1
-- "+" only for an upper limit of FL195 or above; otherwise both limits (Bristol CTR D SFC-FL105, Solent CTA D 2000'-5500').
-- Bands half as wide again (3.75 mm; level change 1.5 mm), with a darker line on the boundary.
-- Level-change band wholly on the side with the lower base (split only where both bases are equal).
-- LTMA for the London TMA.
-- ATZ and MATZ: fewer, larger dots. ATZ dots and P/R/D boundaries #912958; NOTAM boundaries thicker, longer dashes.
-- Hang-glider sites: 10.5 mm site symbol, not the 2 NM area.
-- Road numbers in the road colour, fewer of them.
-- Power lines over roads and railways.
-- Hatching of adjoining danger areas merged (no doubled hatching).
-- Roundabouts on motorway, A and B roads (white ring). Motorway services: S diamond.
-
-Questions
-1. Holyhead CTA 2, 6, 7, 12, 17, 19 are class C (FL35-FL195) in the AIXM: drawn like D.
-2. Parachute drop zones: we draw the AIXM 1.5/2 NM circle. Should it be a fixed symbol, like the hang-glider sites?
-3. Roundabouts: right roads and size? Too many in towns?
+Changed since round 2
+- Glider and hang-glider sites: 1 NM radius circle (14.8 mm, measured on the chart), no fill; also round gliding aerodromes.
+- Airspace labels and aerodrome names twice the size; names wrap.
+- Aerodrome field outlines (OpenStreetMap). Short untagged strips are no longer drawn as runways (Deptford Down).
+- Larger parachute symbol; larger ATZ and MATZ dots.
+- Lighter, less pink surface tint.
+- Roundabouts in their road colour.
+- Bay and sea names moved over the water; lake and river names added.
 """
 
 
@@ -51,7 +43,7 @@ def chart_layers(P, names=True):
     """Our chart, top first (map item order)."""
     aero = []
     for name in A.ORDER:
-        lyr = P.vec(AERO, name, f"aero {name}")
+        lyr = P.vec(AERO, "site" if name == "site_ring" else name, f"aero {name}")
         A.style(lyr, name)
         aero.append(lyr)
     marks = []

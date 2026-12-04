@@ -261,13 +261,20 @@ def run(log=print):
     ads, adrep = AD.combine()
     ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]
     adrep["osm_runways"] = AD.add_osm_runways(ads)
+    fl = AD.fields(ads)
+    with_field = {id(a) for a, _ in fl}
+    write(gpkg, "field", "Polygon", 4326,
+          [({"aerodrome": a.name, "category": a.category}, g) for a, g in fl],
+          {"aerodrome": str, "category": str})
+    adrep["fields"] = len(fl)
     write(gpkg, "aerodrome", "Point", 4326,
           [({"name": a.name, "category": a.category, "icao": a.icao,
              "elevation_ft": int(a.elevation_ft) if a.elevation_ft is not None else None,
-             "sources": "+".join(a.sources), "has_runways": bool(a.runways)},
+             "sources": "+".join(a.sources), "has_runways": bool(a.runways),
+             "has_field": id(a) in with_field},
             Point(a.lon, a.lat)) for a in ads],
           {"name": str, "category": str, "icao": str, "elevation_ft": int, "sources": str,
-           "has_runways": bool})
+           "has_runways": bool, "has_field": bool})
     write(gpkg, "runway", "Line", 4326,
           [({"aerodrome": a.name, "category": a.category,
              "source": "osm" if "osm" in a.sources else "aixm"}, r)
@@ -386,6 +393,7 @@ def _markdown(r):
           f"- Navaid rows merged: {len(ad['nav_merged'])}; unmatched: {', '.join(ad['nav_unmatched'])}",
           f"- AIXM = CSV: {', '.join(ad['aixm_matched'])}",
           f"- Near but different (kept both): {'; '.join(ad['name_conflicts'])}",
+          f"- Field outlines from OSM: {ad['fields']}",
           f"- OSM runway patterns (hard surfaces, within {AD.OSM_RUNWAY_M:.0f} m): "
           f"{ad['osm_runways']}", ""]
     o = r["obstacles"]
