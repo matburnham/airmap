@@ -326,4 +326,33 @@ def candidate_d(b, clip):
     sizes = [(g.centroid.x, g.centroid.y) for _, g in read(vmd_path(), "building", b)]
     out["place"] = gazetteer_places(b, sizes) + water_names(b)
     out["junction"] = motorway_junctions(b)
+    out["etl"] = [(at, g) for at, geom in out["etl"] for g in eastward_runs(geom)]
+    return out
+
+
+def eastward_runs(geom, steep=0.3):
+    """Split a line into runs drawn west to east, reversing westward runs, so symbols
+    placed along it (pylons) keep their top on the north side of the line. Segments
+    within `steep` (|dx| / length) of north-south keep the current run's direction, so
+    wiggles in a north-south line do not chop it up."""
+    from math import hypot
+    from shapely.geometry import LineString
+    parts = getattr(geom, "geoms", [geom])
+    out = []
+    for part in parts:
+        pts = list(part.coords)
+        run, sign = [pts[0]], None
+        for p, q in zip(pts, pts[1:]):
+            dx = q[0] - p[0]
+            if sign is not None and abs(dx) <= steep * hypot(dx, q[1] - p[1]):
+                s = sign
+            else:
+                s = 1 if dx >= 0 else -1
+            if sign is not None and s != sign:
+                out.append(LineString(run if sign > 0 else run[::-1]))
+                run = [p]
+            run.append(q)
+            sign = s
+        if len(run) > 1:
+            out.append(LineString(run if (sign or 1) > 0 else run[::-1]))
     return out

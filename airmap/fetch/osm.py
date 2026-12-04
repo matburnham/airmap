@@ -16,7 +16,7 @@ BASE = "https://download.geofabrik.de/europe/united-kingdom/"
 
 # Candidate tags for 6.1 landmarks and 6.4 runways; refined in Phase 1 spot checks.
 FILTERS = [
-    "nwr/man_made=lighthouse,windmill,mast,tower,geoglyph,mineshaft",
+    "nwr/man_made=lighthouse,windmill,geoglyph,mineshaft",
     "nwr/historic=archaeological_site,hillfort,monument,windmill",
     "nwr/leisure=track", "nwr/sport=horse_racing", "nwr/landuse=racecourse",
     "nwr/power=plant",

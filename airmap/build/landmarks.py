@@ -21,16 +21,6 @@ def classify(t):
     if (t.get("leisure") == "track" and "horse_racing" in t.get("sport", "")) \
             or t.get("landuse") == "racecourse":
         return "racecourse"
-    if mm in ("mast", "tower") and (t.get("tower:type") == "communication"
-                                    or "communication:" in " ".join(t)):
-        # Landmark masts below the obstacle threshold: broadcast masts or >= 40 m only
-        # (most OSM masts are mobile-phone masts, not shown on the chart).
-        broadcast = any(t.get(f"communication:{k}") == "yes" for k in ("television", "radio"))
-        try:
-            tall = float(t.get("height", "0").split()[0]) >= 40
-        except ValueError:
-            tall = False
-        return "mast" if broadcast or tall else None
     if mm == "geoglyph":
         return "hill_figure"
     if hist == "hillfort" or (hist == "archaeological_site" and arch in ("hillfort", "fortification")):

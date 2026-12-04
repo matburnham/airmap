@@ -52,6 +52,13 @@ C = {
 }
 
 
+# VRP geometry, mm from the point (y down): marker size, box left x, box top edge y,
+# text size (pt), wrap length (chars), box padding, line height and character width
+# estimates for the obstacle footprint. debug_alpha > 0 shows the footprint.
+VRP = {"marker": 3.2, "x": 2.6, "top": -0.6, "size": 6, "wrap": 11, "pad": (0.7, 0.4),
+       "line": 2.2, "char": 1.05, "debug_alpha": 0}
+
+
 def fill(color, outline=None, width=0.0):
     sl = QgsSimpleFillSymbolLayer(color)
     if outline is None:
@@ -246,9 +253,10 @@ def style(lyr, name):
             ("tunnel", "\"kind\" = 'tunnel'",
              QgsLineSymbol([line(C["rail"], 0.3, Qt.DashLine, Qt.FlatCap)]))]))
     elif name == "station":
-        dot = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 1.4)
+        dot = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 1.5)
         dot.setColor(C["station"])
-        dot.setStrokeStyle(Qt.NoPen)
+        dot.setStrokeColor(C["ink"])
+        dot.setStrokeWidth(0.12)
         lyr.setRenderer(single(QgsMarkerSymbol([dot])))
     elif name == "road":
         items = []
@@ -272,14 +280,15 @@ def style(lyr, name):
                priority="2", line_repeat_mm=60, obstacle=False)
     elif name == "place":
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        labels(lyr, '"name"', text_format(7, bold=True, halo=0.6),
+        labels(lyr, '"name"', text_format(6, bold=True, halo=0.4),
                Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                show='"rank" <= 3 OR "rank" = 5', priority='11 - "rank"')
-        # Size and weight by rank: city 9 pt bold, town 7.5 pt bold, village 5.5 pt.
+        # Kept quieter than the aeronautical layer (review 3): city 7.5 pt bold,
+        # town 6.5 pt bold, village 5 pt regular dark grey, water 5 pt blue italic.
         ps = lyr.labeling().settings()
         dd = ps.dataDefinedProperties()
         dd.setProperty(QgsPalLayerSettings.Property.Size, QgsProperty.fromExpression(
-            'CASE WHEN "rank" = 1 THEN 8.5 WHEN "rank" = 2 THEN 7 ELSE 5.5 END'))
+            'CASE WHEN "rank" = 1 THEN 7.5 WHEN "rank" = 2 THEN 6.5 ELSE 5 END'))
         dd.setProperty(QgsPalLayerSettings.Property.Bold,
                        QgsProperty.fromExpression('"rank" <= 2'))
         # Water names (rank 5): blue italic, as on the chart.
@@ -288,58 +297,62 @@ def style(lyr, name):
         wc = C["water_name"]
         dd.setProperty(QgsPalLayerSettings.Property.Color, QgsProperty.fromExpression(
             f'CASE WHEN "rank" = 5 THEN color_rgb({wc.red()},{wc.green()},{wc.blue()}) '
-            "ELSE color_rgb(0,0,0) END"))
+            "WHEN \"rank\" <= 2 THEN color_rgb(0,0,0) ELSE color_rgb(55,55,55) END"))
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(ps))
     elif name == "landmark":
-        # OSM masts (below the NATS 300 ft threshold or unlisted): small, unlabelled.
-        mast = svg("mast.svg", 1.3, C["aero"])
         dia = QgsMarkerSymbol.createSimple(
             {"name": "diamond", "size": "1.4", "color": "120,40,160",
              "outline_color": "255,255,255", "outline_width": "0.15"})
-        lyr.setRenderer(rules([("mast", "\"cls\" = 'mast'", QgsMarkerSymbol([mast])),
-                               ("other", "\"cls\" <> 'mast'", dia)]))
+        lyr.setRenderer(single(dia))
         abbrev = ("map_get(map('lighthouse','Lt Ho','windmill','Windmill','racecourse',"
                   "'Racecourse','hill_figure','Hill fig','hill_fort','Fort',"
                   "'power_station','Power Sta','mineshaft','Mine','aerodrome','AD'), \"cls\")")
         labels(lyr, abbrev, text_format(4.5, QColor(120, 40, 160), bold=True, family=FONT_C,
                                         halo=0.4),
-               Qgis.LabelPlacement.OrderedPositionsAroundPoint, priority="9",
-               show="\"cls\" <> 'mast'")
+               Qgis.LabelPlacement.OrderedPositionsAroundPoint, priority="9")
     elif name == "landmark_line":
         lyr.setRenderer(rules([
             ("runway", "\"cls\" = 'runway'", QgsLineSymbol([line(QColor(120, 40, 160), 0.5)])),
             ("cliff", "\"cls\" = 'cliff'", QgsLineSymbol([line(QColor(120, 70, 40), 0.3)]))]))
     elif name == "vrp":
-        # CAA legend: white-filled circle with cross; name boxed; small "VRP" on the box's
-        # top edge. Names on one line so the box height (and the tag offset) is constant.
-        circ = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 2.4)
+        # CAA legend: white-filled circle with cross; name boxed (wrapped onto lines);
+        # "VRP" on the box's top edge, the same size as the name. The box hangs below
+        # a fixed top edge, so the tag position does not depend on the number of lines.
+        circ = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, VRP["marker"])
         circ.setColor(QColor(255, 255, 255))
         circ.setStrokeColor(C["aero"])
-        circ.setStrokeWidth(0.3)
-        cross = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Cross, 2.4)
+        circ.setStrokeWidth(0.35)
+        cross = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Cross, VRP["marker"])
         cross.setStrokeColor(C["aero"])
-        cross.setStrokeWidth(0.3)
-        # Invisible rectangle covering the name box: point symbols are label obstacles,
+        cross.setStrokeWidth(0.35)
+        # Invisible rectangle covering box and tag: point symbols are label obstacles,
         # so other names keep clear of the box (QGIS ignores label backgrounds there).
+        text = f'wordwrap(upper("name"), {VRP["wrap"]})'
+        lines = f"string_to_array({text}, '\\n')"
+        w = f"({VRP['x'] + 1.2} + {VRP['char']} * array_max(array_foreach({lines}, length(@element))))"
+        h = f"({VRP['line']} * array_length({lines}) + 2.4)"
+        x0, y0 = VRP["x"] - VRP["pad"][0], VRP["top"] - 1.1
         foot = QgsEllipseSymbolLayer()
         foot.setShape(QgsEllipseSymbolLayer.Shape.Rectangle)
-        foot.setFillColor(QColor(255, 255, 255, 0))
+        foot.setFillColor(QColor(255, 0, 0, VRP["debug_alpha"]))
         foot.setStrokeStyle(Qt.NoPen)
-        w = "(3.0 + 1.0 * length(\"name\"))"
         foot.setDataDefinedProperty(QgsSymbolLayer.Property.Width, QgsProperty.fromExpression(w))
-        foot.setSymbolHeight(3.6)
-        foot.setDataDefinedProperty(QgsSymbolLayer.Property.Offset,
-                                    QgsProperty.fromExpression(f"array({w} / 2 + 1.4, 0)"))
+        foot.setDataDefinedProperty(QgsSymbolLayer.Property.Height, QgsProperty.fromExpression(h))
+        foot.setDataDefinedProperty(QgsSymbolLayer.Property.Offset, QgsProperty.fromExpression(
+            f"array({x0} + {w} / 2, {y0} + {h} / 2)"))
         lyr.setRenderer(single(QgsMarkerSymbol([foot, circ, cross])))
-        name = pal('upper("name")', boxed(text_format(5, C["aero"], bold=True, family=FONT_C),
-                                          C["aero"]),
-                   Qgis.LabelPlacement.OverPoint, offset=(2.2, 0),
-                   quadrant=Qgis.LabelQuadrantPosition.Right, z=1, overlap=True)
+        tf = text_format(VRP["size"], C["aero"], bold=True, family=FONT_C)
+        tf.setLineHeight(0.85)
+        name = pal(text, boxed(tf, C["aero"], VRP["pad"]), Qgis.LabelPlacement.OverPoint,
+                   offset=(VRP["x"], VRP["top"] + VRP["pad"][1]),
+                   quadrant=Qgis.LabelQuadrantPosition.BelowRight, z=1, overlap=True)
+        name.multilineAlign = Qgis.LabelMultiLineAlignment.Left
         ob = name.obstacleSettings()  # the VRP features (with box footprint) repel names
         ob.setFactor(2.0)
         name.setObstacleSettings(ob)
-        tag = pal("'VRP'", text_format(3.5, C["aero"], bold=True, family=FONT_C, halo=0.3),
-                  Qgis.LabelPlacement.OverPoint, offset=(2.6, -1.35),
+        tag = pal("'VRP'", text_format(VRP["size"], C["aero"], bold=True, family=FONT_C,
+                                       halo=0.35),
+                  Qgis.LabelPlacement.OverPoint, offset=(VRP["x"] + 0.3, VRP["top"]),
                   quadrant=Qgis.LabelQuadrantPosition.Right, z=2, overlap=True, obstacle=False)
         rule_labels(lyr, [name, tag])
     elif name == "obstacle":

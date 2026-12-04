@@ -437,6 +437,14 @@ These form **candidate D** (`candidate_d` in [airmap/build/candidates.py](airmap
 - Line work: power lines #595096, 0.5 mm, with pylon ticks every 8 mm; railways 0.5 mm with cross-ticks every 6 mm; stations solid red, no outline; rivers and roads thicker; motorway lighter blue; motorway junctions from Open Roads `motorway_junction` drawn as a blue disc with the white number.
 - QGIS notes: SVG markers that use `param(outline-width)` need an explicit stroke width or QGIS draws them as blobs; a label rule with `obstacle=False` also stops its features being obstacles.
 
+**Third review (organiser, 2026-12-04)** and changes (round 4):
+- **OSM masts dropped**: the NATS obstacle file is the only obstacle source (the chart shows only notified obstacles; OSM masts added clutter that is not on the chart and mixes authorities). `mast`/`tower` removed from the OSM filter and the classifier.
+- Stations: red dot with a thin black ring.
+- Pylons: power lines are split into runs drawn west to east (`eastward_runs`; near-vertical segments keep the run's direction), so the pylon glyph is never upside down; on north-south lines it lies on its side.
+- VRPs: bigger marker (3.2 mm); name wrapped at 11 characters, 6 pt; "VRP" on the box's top edge at the same 6 pt; the box hangs from a fixed top edge so the tag needs no per-feature offset. Box geometry constants in `VRP` in [airmap/render/style.py](airmap/render/style.py) (`debug_alpha` shows the obstacle footprint).
+- Place names quieter: city 7.5 pt, town 6.5 pt bold black; village 5 pt regular dark grey; water 5 pt blue italic; halo 0.4 mm.
+- Known: BRISTOL loses its label where the CLIFTON SUSPENSION BRIDGE box covers the city centre; town labels need more candidate positions (Phase 3 labelling).
+
 **Still to do in Phase 1:** act on the review (chosen source, recipe tuning, landmark classes kept or moved to 6.2 with reasons); clip the UK OSM extract to GB; decide whether to keep the full 2.3 GB OSM file (`--drop-osm-full`); refresh the stale Zoomstack if A is chosen.
 
 **Disk (2026-12-03, after Phase 1 downloads):** 35 GB free. Largest items: VMD 7.9 GB, Zoomstack 12.6 GB (+4.3 GB zip in `one-off-data/`), OSM UK 2.3 GB, Open Names 2.2 GB, Open Roads about 2 GB, toolchain image 3.3 GB (`:0` removed).
