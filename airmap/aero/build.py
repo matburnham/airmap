@@ -39,7 +39,7 @@ EXPECTED = {"MATZ": 27, "glider": 81, "microlight": 76, "parachute": 28,
 
 AIRSPACE_SCHEMA = {
     "layer": str, "type": str, "local_type": str, "name": str, "designator": str,
-    "ident": str, "classes": str, "lower": str, "upper": str, "lower_ft": int,
+    "ident": str, "classes": str, "classes_aip": str, "lower": str, "upper": str, "lower_ft": int,
     "upper_ft": int, "upper_plus": bool, "notam_only": bool, "coast_fixed": bool,
     "atz_hidden": bool, "activities": str, "uuid": str,
     "upper_normal": str, "ocnl": bool,
@@ -80,6 +80,26 @@ def _short(limit):
     if limit.value == 0:
         return "SFC"
     return f"{int(limit.value)}"
+
+
+LABEL_TOP_FL = 195  # top of UK lower airspace; above it the chart label is just "+"
+
+
+def _upper_plus(a):
+    """CAS upper limit at or above FL195 is shown as '+' ('D 4500+'; organiser,
+    2026-12-04). Covers the FL245 TMA volumes as well as FL195."""
+    return a.upper is not None and a.upper.uom == "FL" and a.upper.value >= LABEL_TOP_FL
+
+
+def _label_classes(a):
+    """Classes for the label. A volume reaching above FL195 with more than one class
+    carries class C for the part above FL195 (UK upper airspace): label the class
+    below ('A,C' -> 'A' for Manchester TMA 1; 'D,C' -> 'D' for Scottish TMA 1, 5)."""
+    if _upper_plus(a) and len(a.classes) > 1 and "C" in a.classes:
+        below = [c for c in a.classes if c != "C"]
+        if below:
+            return below
+    return a.classes
 
 
 def _ident(a):
@@ -125,13 +145,16 @@ def airspace_layer(report):
         if h24 is not None:
             see_above.add(f"{a.name.strip()} ({'H24 limit in remarks' if h24 else 'UNRESOLVED'})")
         if len(a.classes) > 1:
-            multi.append(f"{a.name}: {','.join(a.classes)} ({_short(a.lower)}-{_short(a.upper)})")
+            multi.append(f"{a.name}: {','.join(a.classes)} ({_short(a.lower)}-{_short(a.upper)})"
+                         f" -> label {','.join(_label_classes(a))}"
+                         f" {_short(a.lower)}{'+' if _upper_plus(a) else '-' + _short(a.upper)}")
         attrs = {
             "layer": lyr, "type": a.type, "local_type": a.local_type, "name": a.name.strip(),
-            "designator": a.designator, "ident": _ident(a), "classes": ",".join(a.classes),
+            "designator": a.designator, "ident": _ident(a), "classes": ",".join(_label_classes(a)),
+            "classes_aip": ",".join(a.classes),
             "lower": _short(a.lower), "upper": _short(a.upper), "lower_ft": _ft(a.lower),
             "upper_ft": _ft(a.upper),
-            "upper_plus": a.upper is not None and a.upper.uom == "FL" and a.upper.value == 195,
+            "upper_plus": _upper_plus(a),
             "notam_only": lyr in (S.DANGER, S.RESTRICTED, S.PROHIBITED) and S.notam_only(a),
             "coast_fixed": any(c["status"] in ("coast", "override") for c in fx.report),
             "atz_hidden": False, "activities": "|".join(a.activities), "uuid": a.uuid,
@@ -299,7 +322,7 @@ def _markdown(r):
           "Invalid rings repaired (largest part kept): "
           + ("; ".join(f"{r['airspace']} ({r['parts_dropped']} parts, {r['km2_dropped']} km2)"
                        for r in a["repaired_polygons"]) or "none"), "",
-          "### More than one class (display rule to decide, PLAN 2.4)", ""]
+          "### More than one class (PLAN 7.4)", ""]
     L += [f"- {m}" for m in a["multi_class"]] or ["- none"]
     L += ["", "### ATZs hidden inside controlled airspace", ""]
     L += [f"- {m}" for m in a["atz_hidden"]] or ["- none"]
