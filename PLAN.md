@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); next: fresh-session review of the airspace code (11.2), then Phase 3. Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Next: Phase 3. Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -488,7 +488,7 @@ Spot checks against the chart squares:
 - **Bristol**: matches (CTR D SFC–FL105, CTA D 1500–FL105, VRPs). On the chart but in no source: CLUTTON HILL 600 (not in the aerosite CSV) and the Ashton Court BALLOONS mark (ENR 5.5 lists only Marsh Benham).
 - **Malvern**: matches (Croft Farm; Berrow is at the square edge). On the chart but in no source: STRENSHAM 82 heliport. We draw D218B Fairford (FL50–FL240, UAS) which the older scan lacks; base FL50 passes the 2.4 rule. Labels for P/R/D areas with a base above the surface (show "FL50–FL240"?) are a Phase 3 question.
 
-Exit test met: counts match (PLAN 8 table in the report), spot checks pass on all six squares, every trap in 5.6 has a test on a real feature (`tests/test_aixm.py`, `tests/test_coast.py`), and the OCNL, "See above" and coast-override rules are tested. 59 tests pass. Next: a fresh-session review of the airspace code (11.2), started by the organiser; then Phase 3.
+Exit test met: counts match (PLAN 8 table in the report), spot checks pass on all six squares, every trap in 5.6 has a test on a real feature (`tests/test_aixm.py`, `tests/test_coast.py`), and the OCNL, "See above" and coast-override rules are tested. 59 tests pass. The second review (7.4) followed; then Phase 3.
 
 **Organiser checks against a current CAA chart** (not blocking; record the outcome here):
 1. Raasay: hand trace up the east coasts of Raasay and Rona, crossing Caol Rona.
@@ -497,8 +497,39 @@ Exit test met: counts match (PLAN 8 table in the report), spot checks pass on al
 4. Burghfield 650 (501), shown on the 2023 chart in R104: is it still on a current chart? If so, report it to NATS (eTOD/ENR 5.4); we draw only what the dataset holds.
 5. Multi-class airspace shown as e.g. "A,C": confirm the chart convention.
 6. Clutton Hill 600, Ashton Court balloons, Strensham heliport: on the chart but in no source we use.
+7. FL245 controlled airspace with two classes (7.4, item 1): how the chart labels Manchester TMA 1 (A,C 3500–FL245) and Scottish TMA 1 and 5 (D,C 4500/3500–FL245).
+8. Bicester and Milfield (aerotow-only glider sites notifying 2000 ft AGL): confirm the chart shows no winch altitude (7.4).
 
 Zoomstack refresh done (2026-12-04): release 2026-12 is unpacked to `data/` (12,630,077,440 bytes) and recorded as current in the build report. The `one-off-data/` zip and GeoPackage (2026-04-21, about 17 GB together) are no longer used and can be deleted.
+
+### 7.4 Second review of the airspace code (2026-12-04)
+
+Fresh session (11.2). Read `aixm.py`, `select.py`, `coast.py`, `build.py`, `gb.py`, `enr22.py`, `enr55.py` and the overrides, then tested each assumption against the 2026-11-26 data (probe scripts, not kept). Fixes are in `ca2144d`, with tests (66 pass). The build counts (PLAN 8) still pass.
+
+**Fixed:**
+- **GB filter dropped airspace that reaches GB sheets.** An airspace was dropped when its representative point fell in an out-of-scope box. So the Isle of Man CTR (SFC–FL105, 40% outside the box), Channel Islands CTR South (SFC–FL80, up to 50.0°N, within reach of an A3 sheet south of Portland), Strangford CTA 2 and Belfast TMA 2 were dropped, while Strangford CTA 6 (51% inside a box) was kept. Now airspace is dropped only when wholly inside a box. The four are drawn and listed in the report as "reaching from outside GB"; CAS drawn goes from 204 to 208.
+- **Aerotow-only glider sites got a winch-cable label.** `winch_label` ignored the (W) mark: Bicester (AD) (T) and Milfield (T), which notify 2000 ft AGL, would print "G /n.n". The label is now given only for (W) sites and hang-glider sites (all treated as winch sites, 2.4). The build fails if such a site's upper limit is not FT AGL.
+- **Crash in the coast fixer** when no land lies near the vertices (formatting `None`). Fixed and tested.
+- **Other "then along the …" notes were silent.** Ballykinler (NI, not drawn) has "then along the river". Any "along the" note that is not a coast is now listed in the report, with the chord kept.
+- **Polygon repairs were silent.** When a ring is invalid, `make_valid` keeps the largest part; the area dropped is now reported (Shoeburyness: 2 slivers, 0.005 km²).
+- **MATZ remarks.** A "non-standard" remark on a zone without an override would have been drawn as standard without notice. It now fails the build. Middle Wallop ("Non-standard reference point aligned with common radar touchdown point") is recorded as reviewed: the table position is that point, so the shape is unchanged.
+- **Edges between segments** took the kind of the segment before (a 24 km Raasay chord would have been drawn as a straight lat/lon line had the override gone). They are now geodesics. Current output is unchanged: such edges have length only at the coast and river chords.
+- **Guards:** a `minimumLimit` not in FT fails; any drawn airspace other than hang-glider and parachute sites with a limit above ground level (e.g. Belfast TMA 1, base 700 ft AGL, NI) fails, because labels read limits as altitudes.
+
+**Checked, no change needed:**
+- Each Airspace has one BASELINE time slice, so reading the first is safe.
+- Every arc has published vertices on both sides and snaps within 300 m; no arc meets another arc or a circle. Every `LineStringSegment` keeps one latitude.
+- Coast walks: all six fixed boundaries were plotted on Zoomstack land and each follows the stated coast. Shoeburyness keeps Foulness Island inside, along its north coast; Portland, Lyme Bay North and Applecross are as described. The walk ignores the stated direction ("easterly", "north coast") and takes the shorter way. That is right for all six; a new case is caught by the length test and listed in the report.
+- NOTAM boundaries: all 15 activation wordings were classified by hand and agree. Otterburn D512A ("Not from … Activated by NOTAM") is broken. D512B (upper limit extension only) and Balmoral R704 (date periods) are solid. Of the 53 areas without an activation statement, the 7 that mention NOTAM in their remarks (Porton, Stanford, Longmoor, Fingringhoe, Sennybridge, Barry Buddon, Credenhill) use it only for an "OCNL notified" higher limit, so solid is right.
+- OCNL labels: no normal ceiling is at or above the maximum or at or below the base. Porton, Sennybridge, Imber and Larkhill have scheduled limits and print the maximum, as designed. All four "See above" areas have an H24 remark.
+- Hidden ATZs: ATZ tops are in ft MSL, the same basis as the CAS ceilings they are compared with; the list is unchanged. Derby ATZ's "except that part … East Midlands CTA, base 1500 FT" is a vertical exclusion, so the circle is drawn whole.
+- MATZ: Lakenheath's 056 stub starts at the surface, as published. The other remarks (Boscombe Down, Odiham, Ternhill, Topcliffe, Wittering, Lakenheath) are operational.
+
+**Open, for the organiser** (7.3 checks 7 and 8):
+1. **FL245 volumes with two classes.** Manchester TMA 1 (A,C), Scottish TMA 1 and 5 (D,C) run to FL245, and the second class is the class C of UK airspace above FL195. With the current rules (all classes; "+" only for an upper limit of exactly FL195) they print "A,C 3500-FL245". Recommendation: for CAS, print the class that applies below FL195, and "+" when the upper limit is FL195 or above ("A 3500+", "D 4500+"). Check against the chart before changing. The other multi-class cases are ATZs (Redhill, White Waltham: D,G where part of the ATZ is inside a CTR) and TMZs (Moray Firth E,G; Seagreen G,D). The CAS label rule in 2.4 does not cover them; settle in Phase 3.
+2. Bicester and Milfield: confirm that the chart shows no winch altitude.
+
+The review PDFs were not re-rendered: none of the changes touches the six squares, except that Bicester loses its label if it is on the Reading sheet.
 
 ## 8. Acceptance criteria (proposed)
 
@@ -530,7 +561,7 @@ Position: sheets are **issued free for temporary use, with no sales**. "Good eno
 | Item | Needed by | Default until answered |
 |---|---|---|
 | Wind-farm grouping and minor/major split | Phase 3 output review | Best-effort clustering (6.1) |
-| Display of airspace with more than one class (`D,C`, `A,C`) | Phase 2 build report review | Show both letters; cases listed for review |
+| Display of airspace with more than one class (`D,C`, `A,C`) | Organiser chart check (7.3 item 7, 7.4) | All classes in AIP order; recommended: class below FL195 and "+" for FL245 volumes |
 | Glider site primary/additional activity (legend a/b/c) | Phases 2–3 review of rendered sites | `(AD)` in the ENR 5.5 name = additional activity at an aerodrome |
 | Curated aerodrome list | Later | Aerosite database + AIP |
 | Sample competition task file | Task overlay | None needed for v1 |
@@ -550,7 +581,7 @@ Done 2026-12-03 ([PLAN_REVIEW.md](PLAN_REVIEW.md)); findings incorporated. Decis
 | Phase 0: QGIS and projection trial | Opus | The architecture depends on it |
 | Phase 1: download scripts and base-map comparison | Sonnet; Opus for the generalisation recipes if they stall | The organiser judges the result |
 | Phase 2: AIXM, ENR 2.2 and ENR 5.5 parsers, airspace rules | Opus | Errors can look plausible on a chart and mislead pilots |
-| Second review of airspace code after Phase 2 | Opus, fresh session | Safety-relevant |
+| Second review of airspace code after Phase 2 (done 2026-12-04, 7.4) | Opus, fresh session | Safety-relevant |
 | Phase 3: styling | Sonnet; Opus if label placement or generalisation stalls | Many small iterations |
 | Phase 4: marginalia, command line | Sonnet | Routine |
 
@@ -568,7 +599,7 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 ### 12.2 State of the repository (2026-12-04)
 
 - Files: `PLAN.md`, `PLAN_REVIEW.md`, `PROBLEM_DEFN.md` (original statement), `PROBLEM_DEFN.md.bak`, `.env`, `one-off-data/`, `.gitignore`, `docker/`, `fonts/`, `spike/phase0/`, `airmap/` (package), `bin/airmap`, `tests/`, `reference/squares.yaml`. Ignored: `.env`, `one-off-data/`, `data/` (download cache; holds Terrain 50 `data/cache/os/terr50_gagg_gb.zip`), `build/` (outputs), `*.bak`.
-- Phase 0 committed (`11a0447`); Phase 1 committed and closed (`fa8c883`); Phase 2 work committed step by step (`5f85bb3` to `2adc806`; 7.3). Outputs: `build/compare/` (base map), `build/aero/` (aero.gpkg, report, review PDFs).
+- Phase 0 committed (`11a0447`); Phase 1 committed and closed (`fa8c883`); Phase 2 work committed step by step (`5f85bb3` to `2adc806`; 7.3); second review fixes `ca2144d` (7.4). Outputs: `build/compare/` (base map), `build/aero/` (aero.gpkg, report, review PDFs).
 - `one-off-data/` holds the Zoomstack zip and GeoPackage, `52803.tif` and `CCF03122026.pdf`.
 - An earlier implementation is in `~/dev/airmap` (`HANDOVER_PROBLEM.md`, `HANDOVER_SOLUTION.md`). Its `data/raw/nats/` holds the 2026-11-26 AIXM, obstacle (2026-10-29), VRP and UAS files, usable as a cache.
 - Files downloaded while researching (legend, aerosite CSV, ENR HTML) were kept in temporary storage only; fetch them again.
@@ -590,6 +621,7 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 | "See above" activation (ENR 5.1) = H24 remark, solid (7.3) | |
 | OCNL normal ceilings in P/R/D remarks match chart labels (D014, D126, D128) | Inferred cable spans (7.3) |
 | Limerstone Down; Needles VRP; chart control-point fit residuals | |
+| Second airspace review (7.4): GB filter, all NOTAM wordings, OCNL limits, coast walks plotted, arcs, segment joins, MATZ remarks | FL245 two-class labels; Bicester/Milfield labels (7.3 items 7–8) |
 
 ### 12.4 Corrections already made (do not reintroduce)
 
