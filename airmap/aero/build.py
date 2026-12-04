@@ -7,6 +7,8 @@ Layers
   aerodrome    AIXM + aerosite CSV (6.4); runway lines in `runway`
   obstacle     NATS obstacles (cranes excluded); `wind_farm` areas; `cable` spans
   vrp          NATS VRPs
+  cas_band, cas_region, cas_label_line, cas_label_point, sfc_tint, prd_band,
+  matz_union   chart-ready airspace geometry (bands.py)
 
 The report checks counts against PLAN 8 and lists every case needing review:
 multi-class airspace, coast fixes, hidden ATZs, NOTAM classification, aerodrome
@@ -24,7 +26,7 @@ from shapely.geometry import Point
 from shapely.ops import transform, unary_union
 
 from airmap.aero import aerodromes as AD
-from airmap.aero import aixm, coast, enr22, enr55, gb, obstacle_groups
+from airmap.aero import aixm, bands, coast, enr22, enr55, gb, obstacle_groups
 from airmap.aero import select as S
 from airmap.build import obstacles
 from airmap.build.gio import write
@@ -236,6 +238,11 @@ def run(log=print):
           {"name": str, "part": str, "lower_ft": int, "upper_ft": int, "elevation_ft": int})
     report["matz"] = {"zones": len(zones), "overrides": [z.name for z in zones if z.override]}
 
+    layers, report["bands"] = bands.build(air, mrows)
+    for name, (kind, rows, schema) in layers.items():
+        write(gpkg, name, kind, 4326, rows, schema)
+    log(f"bands: {report['bands']['cas_regions']} CAS regions ({time.time() - t0:.0f} s)")
+
     sites = enr55.parse()
     keep = [s for s in sites if s.kind in ("glider", "microlight", "parachute", "hang_glider")
             or s.training or s.unusual]
@@ -255,6 +262,7 @@ def run(log=print):
 
     ads, adrep = AD.combine()
     ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]
+    adrep["osm_runways"] = AD.add_osm_runways(ads)
     write(gpkg, "aerodrome", "Point", 4326,
           [({"name": a.name, "category": a.category, "icao": a.icao,
              "elevation_ft": int(a.elevation_ft) if a.elevation_ft is not None else None,
@@ -263,7 +271,10 @@ def run(log=print):
           {"name": str, "category": str, "icao": str, "elevation_ft": int, "sources": str,
            "has_runways": bool})
     write(gpkg, "runway", "Line", 4326,
-          [({"aerodrome": a.name}, r) for a in ads for r in a.runways], {"aerodrome": str})
+          [({"aerodrome": a.name, "category": a.category,
+             "source": "osm" if "osm" in a.sources else "aixm"}, r)
+           for a in ads for r in a.runways],
+          {"aerodrome": str, "category": str, "source": str})
     report["aerodromes"] = {"by_category": dict(Counter(a.category for a in ads)), **adrep}
 
     obs = list(obstacles.parse())
@@ -358,6 +369,12 @@ def _markdown(r):
           "Activation 'See above.' (ENR 5.1: refers to the area's remarks; solid when "
           "they give an H24 limit): "
           + ", ".join(a["see_above"]), ""]
+    b = r["bands"]
+    L += ["### Tint banding (PLAN 2.4)", "",
+          f"{b['cas_regions']} CAS regions; level changes {b['level_change_km']} km; "
+          f"label lines {b['cas_label_lines']}, label points {b['cas_label_points']}.",
+          "Volumes that govern no region (wholly under a lower volume): "
+          + (", ".join(b["cas_without_region"]) or "none"), ""]
     L += ["## MATZ", "", f"{r['matz']['zones']} zones; reviewed overrides: "
           f"{', '.join(r['matz']['overrides'])}", ""]
     s = r["sites"]
@@ -369,7 +386,9 @@ def _markdown(r):
           f"- Not flagged, kept because military: {', '.join(ad.get('unflagged_kept', []))}",
           f"- Navaid rows merged: {len(ad['nav_merged'])}; unmatched: {', '.join(ad['nav_unmatched'])}",
           f"- AIXM = CSV: {', '.join(ad['aixm_matched'])}",
-          f"- Near but different (kept both): {'; '.join(ad['name_conflicts'])}", ""]
+          f"- Near but different (kept both): {'; '.join(ad['name_conflicts'])}",
+          f"- OSM runway patterns (hard surfaces, within {AD.OSM_RUNWAY_M:.0f} m): "
+          f"{ad['osm_runways']}", ""]
     o = r["obstacles"]
     L += ["## Obstacles", "", f"Points (GB, cranes excluded): {o['points']}",
           f"Wind farms: {o['wind_farms']} ({o['major_wind_farms']} with 10+ turbines)", "",

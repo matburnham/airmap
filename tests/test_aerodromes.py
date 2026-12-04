@@ -45,3 +45,23 @@ def test_nearby_strips_are_not_merged(merged):
 def test_categories(merged):
     c = Counter(a.category for a in merged[0])
     assert c["licensed"] >= 100 and c["military"] >= 40 and c["disused"] >= 150
+
+
+def test_osm_runways_hard_only_nearest_and_not_over_aixm():
+    from shapely.geometry import LineString
+    lic = AD.Aerodrome("LICENSED", -1.0, 51.0, "licensed",
+                       runways=[LineString([(-1.0, 51.0), (-1.0, 51.01)])])
+    mil = AD.Aerodrome("Mil", -1.2, 51.0, "military")
+    strip = AD.Aerodrome("Strip", -1.4, 51.0, "unlicensed")
+    rwy = lambda x: LineString([(x, 50.995), (x, 51.005)])   # about 1.1 km
+    lines = [({}, rwy(-1.0)),                          # beside AIXM runways: ignored
+             ({}, rwy(-1.2)),                          # military, no surface tag: hard
+             ({}, rwy(-1.4)),                          # unlicensed, no surface: not drawn
+             ({"surface": "grass"}, rwy(-1.201)),
+             ({"surface": "asphalt"}, rwy(-1.6))]      # 14 km from any aerodrome
+    rep = AD.add_osm_runways([lic, mil, strip], lines)
+    assert len(lic.runways) == 1
+    assert len(mil.runways) == 1 and "osm" in mil.sources
+    assert not strip.runways
+    assert rep["attached"] == {"military": 1}
+    assert rep["grass_or_unknown"] == 2 and rep["unmatched"] == 2  # incl. the AIXM one

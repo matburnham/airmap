@@ -13,6 +13,7 @@ unlicensed (CSV active AD), disused (CSV DISUSED). Conflicts are reported.
 """
 import csv
 import re
+from collections import Counter
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
@@ -38,9 +39,10 @@ class Aerodrome:
     icao: str = ""
     elevation_ft: float = None
     sources: list = field(default_factory=list)
-    runways: list = field(default_factory=list)   # LineStrings lon/lat (AIXM)
+    runways: list = field(default_factory=list)   # LineStrings lon/lat (AIXM, else OSM)
     sheets: list = field(default_factory=list)
     remarks: str = ""
+    osm_runways: list = field(default_factory=list)
 
 
 def _dist(a, b):
@@ -200,3 +202,83 @@ def _same_name(a, b):
     w = lambda s: set(re.findall(r"[a-z]{3,}", s.lower())) - {"airport", "aerodrome", "raf",
                                                                "heliport", "airfield"}
     return bool(w(a) & w(b))
+
+
+# OSM runway patterns (PLAN 6.4) for aerodromes without AIXM runways. The chart shows
+# hard runway patterns; a grass strip keeps the minor-aerodrome symbol. A runway with
+# no surface tag counts as hard at military, disused and licensed aerodromes (wartime
+# and military runways are paved), not at unlicensed strips.
+OSM_RUNWAY_M = 2000.0     # runway midpoint to aerodrome reference point
+OSM_RUNWAY_MIN_M = 300.0
+HARD = {"asphalt", "concrete", "paved", "concrete:plates", "concrete:lanes", "tarmac",
+        "bitumen", "chipseal", "metal", "paving_stones"}
+
+
+def osm_runway_lines():
+    """[(tags, LineString lon/lat)]: every aeroway=runway in the filtered OSM extract,
+    areas reduced to their long axis."""
+    import json
+    import subprocess
+    from shapely.geometry import shape
+    from airmap.paths import SRC
+    pbf = sorted((SRC / "osm").glob("landmarks-*.osm.pbf"))[-1]
+    res = subprocess.run(["osmium", "export", "-f", "geojsonseq", "-x",
+                          "print_record_separator=false", str(pbf)],
+                         check=True, capture_output=True, text=True)
+    out = []
+    for line in res.stdout.splitlines():
+        f = json.loads(line)
+        t = f["properties"]
+        if t.get("aeroway") != "runway":
+            continue
+        g = shape(f["geometry"])
+        if g.geom_type in ("Polygon", "MultiPolygon"):
+            g = _long_axis(list(g.minimum_rotated_rectangle.exterior.coords)[:4])
+        elif g.geom_type == "LineString":
+            g = LineString([g.coords[0], g.coords[-1]])
+        else:
+            continue
+        out.append((t, g))
+    return out
+
+
+def _long_axis(r):
+    """Long axis of a rectangle given as its four corners (lon/lat)."""
+    mid = lambda p, q: ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+    if _dist(r[0], r[1]) >= _dist(r[1], r[2]):
+        return LineString([mid(r[1], r[2]), mid(r[3], r[0])])
+    return LineString([mid(r[0], r[1]), mid(r[2], r[3])])
+
+
+def add_osm_runways(ads, lines=None):
+    """Attach hard OSM runways to the nearest aerodrome (not licensed with AIXM runways,
+    not a heliport) within OSM_RUNWAY_M. Returns a report."""
+    lines = osm_runway_lines() if lines is None else lines
+    cands = [a for a in ads if not a.runways and a.category != "heliport"]
+    rep = {"attached": Counter(), "grass_or_unknown": 0, "short": 0, "unmatched": 0}
+    for t, g in lines:
+        if GEOD.geometry_length(g) < OSM_RUNWAY_MIN_M:
+            rep["short"] += 1
+            continue
+        m = g.interpolate(0.5, normalized=True)
+        near = [(d, a) for a in cands
+                if abs(a.lat - m.y) < 0.03 and abs(a.lon - m.x) < 0.05
+                and (d := _dist((a.lon, a.lat), (m.x, m.y))) <= OSM_RUNWAY_M]
+        if not near:
+            rep["unmatched"] += 1
+            continue
+        a = min(near, key=lambda da: da[0])[1]
+        surface = t.get("surface", "")
+        hard = surface in HARD or (not surface and a.category in ("military", "disused",
+                                                                  "licensed"))
+        if not hard:
+            rep["grass_or_unknown"] += 1
+            continue
+        a.osm_runways.append(g)
+        rep["attached"][a.category] += 1
+    for a in cands:
+        if a.osm_runways:
+            a.runways = a.osm_runways
+            a.sources.append("osm")
+    rep["attached"] = dict(rep["attached"])
+    return rep

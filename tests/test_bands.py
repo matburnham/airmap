@@ -1,0 +1,83 @@
+"""CAS tint banding on the snapped union (PLAN 2.4)."""
+from itertools import combinations
+
+from shapely.geometry import box
+
+from airmap.aero import bands as B
+
+
+def vol(label, geom, lower="1500", lower_ft=1500, name="TEST CTA 1"):
+    cls = label.split(" ")[0]
+    return ({"label": label, "classes": cls, "lower": lower, "lower_ft": lower_ft,
+             "name": name}, geom)
+
+
+W = B.WIDE_MM * B.M_PER_MM
+
+
+def test_mismatched_shared_edge_is_not_a_level_change():
+    """Neighbours whose shared edge differs by 8 m (separate densification) and have
+    the same label: one region, no narrow band, no sliver."""
+    cas = [vol("D 1500'+", box(0, 0, 10000, 10000)),
+           vol("D 1500'+", box(10008, 0, 20000, 10000), name="TEST CTA 2")]
+    union, regions = B.cas_regions(cas)
+    assert len(B._polys(union)) == 1
+    assert len(regions) == 1
+    bands, level = B.cas_bands(union, regions)
+    assert level.is_empty
+    assert {a["kind"] for a, _ in bands} == {"wide"}
+
+
+def test_level_change_gets_a_centred_narrow_band_in_both_colours():
+    cas = [vol("D 1500'+", box(0, 0, 10000, 10000)),
+           vol("A 2500'+", box(9995, 0, 20000, 10000), lower="2500", lower_ft=2500)]
+    union, regions = B.cas_regions(cas)
+    assert len(regions) == 2
+    bands, level = B.cas_bands(union, regions)
+    # The level change is the shared edge, less where it meets the extremity.
+    assert abs(level.length - 10000) < 300
+    narrow = {a["cls"]: g for a, g in bands if a["kind"] == "narrow"}
+    assert set(narrow) == {"A", "D"}
+    half = B.NARROW_MM * B.M_PER_MM / 2
+    assert abs(narrow["D"].bounds[0] - (10000 - half)) < 30
+    assert abs(narrow["A"].bounds[2] - (10000 + half)) < 30
+
+
+def test_bands_are_disjoint_and_wide_band_follows_extremity():
+    cas = [vol("D SFC-2000'", box(0, 0, 10000, 10000), lower="SFC", lower_ft=0),
+           vol("D 2000'+", box(10000, 0, 20000, 10000), lower="2000", lower_ft=2000)]
+    union, regions = B.cas_regions(cas)
+    bands, _ = B.cas_bands(union, regions)
+    for (_, a), (_, b) in combinations(bands, 2):
+        assert a.intersection(b).area < 1.0
+    wide = [g for a, g in bands if a["kind"] == "wide"]
+    total = sum(g.area for g in wide)
+    expect = 20000 * 10000 - (20000 - 2 * W) * (10000 - 2 * W)
+    assert abs(total - expect) / expect < 0.01
+
+
+def test_overlap_is_governed_by_the_lowest_base():
+    """A CTA over part of a CTR: the CTR region keeps its whole footprint."""
+    ctr = box(0, 0, 10000, 10000)
+    cas = [vol("D 1500'+", box(5000, 0, 20000, 10000)),
+           vol("D SFC+", ctr, lower="SFC", lower_ft=0, name="TEST CTR")]
+    _, regions = B.cas_regions(cas)
+    by = {a["label"]: r for a, r in regions}
+    assert abs(by["D SFC+"].area - ctr.area) < 1e3
+    assert abs(by["D 1500'+"].area - 10000 * 10000) < 1e3
+
+
+def test_same_label_far_apart_keeps_each_name():
+    cas = [vol("D 1500'+", box(0, 0, 10000, 10000), name="ALPHA CTA 1"),
+           vol("D 1500'+", box(50000, 0, 60000, 10000), name="BRAVO CTA 2")]
+    _, regions = B.cas_regions(cas)
+    assert sorted(B.short_name(a["name"]) for a, _ in regions) == ["ALPHA CTA", "BRAVO CTA"]
+
+
+def test_label_line_runs_along_the_wide_band():
+    cas = [vol("D 1500'+", box(0, 0, 20000, 20000))]
+    union, regions = B.cas_regions(cas)
+    lines, points = B.cas_label_lines(union, regions)
+    assert len(lines) == 1 and not points
+    line = lines[0][1]
+    assert abs(union.exterior.distance(line.interpolate(0.3, normalized=True)) - W / 2) < 50
