@@ -25,3 +25,9 @@ Culdrose:
   remark_starts: "Culdrose Combined MATZ is formed with the Predannack MATZ"
   # Combined MATZ: the union of the two zones, which the chart outline gives anyway.
   combined_with: Predannack
+
+Middle Wallop:
+  remark_starts: "Non-standard reference point aligned with common radar touchdown point"
+  # Reviewed 2026-12-04: the table's position is that reference point, and the
+  # radius and the 256/3 NM stub are given in the table, so the shape is standard.
+  # No geometry change; listed so that a new "non-standard" remark fails the build.

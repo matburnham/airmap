@@ -22,3 +22,18 @@ def region(lon, lat):
 
 def in_gb(lon, lat):
     return region(lon, lat) is None
+
+
+def polygon_region(poly):
+    """Out-of-scope region holding the whole of a lon/lat polygon, or None. Airspace
+    that reaches outside the boxes is kept (e.g. the Isle of Man CTR and Channel Islands
+    CTR South over the sea within reach of GB sheets); the sheet frame clips it."""
+    x0, y0, x1, y1 = poly.bounds
+    for name, (bx0, by0, bx1, by1) in OUT_OF_SCOPE.items():
+        if bx0 <= x0 and x1 <= bx1 and by0 <= y0 and y1 <= by1:
+            return name.split(" (")[0]
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+    if poly.within(unary_union([box(*b) for b in OUT_OF_SCOPE.values()])):
+        return region(*poly.representative_point().coords[0]) or "out of scope"
+    return None

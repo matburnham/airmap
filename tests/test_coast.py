@@ -61,3 +61,35 @@ def test_without_override_the_chord_is_kept_and_reported(monkeypatch):
     fx = coast.CoastFixer(a.name)
     aixm.polygon(a, fx)
     assert fx.report[0]["status"].startswith("chord kept")
+
+
+def _coastal(a):
+    return any(coast.COAST_NOTE.search(v.note) for s in a.segments for v in s.vertices)
+
+
+def test_other_along_notes_are_reported():
+    """'then along the river' (Ballykinler, NI) is not walked, but it is listed."""
+    (a,) = [a for a in aixm.parse() if a.name.strip() == "BALLYKINLER"]
+    fx = coast.CoastFixer(a.name)
+    aixm.polygon(a, fx)
+    (case,) = fx.report
+    assert "river" in case["note"] and case["status"].startswith("chord kept")
+
+
+def test_no_land_near_the_vertices_is_reported(monkeypatch):
+    monkeypatch.setattr(coast, "OVERRIDES", {})
+    monkeypatch.setattr(coast, "read", lambda *a, **k: [])
+    (a,) = [a for a in aixm.parse() if a.name.strip() == "PORTLAND" and _coastal(a)]
+    fx = coast.CoastFixer(a.name)
+    aixm.polygon(a, fx)
+    assert fx.report[0]["status"] == "chord kept: no land near the vertices"
+
+
+def test_repaired_ring_is_reported():
+    """Shoeburyness: the coast walk leaves a sliver; the area dropped is reported."""
+    (a,) = [a for a in aixm.parse() if a.name.strip() == "SHOEBURYNESS" and _coastal(a)]
+    repairs = []
+    poly = aixm.polygon(a, coast.CoastFixer(a.name), repairs)
+    assert poly.is_valid
+    (r,) = repairs
+    assert r["airspace"] == "SHOEBURYNESS" and r["km2_dropped"] < 0.05

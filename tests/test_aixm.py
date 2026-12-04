@@ -103,3 +103,22 @@ def test_see_above_activation_resolves_to_h24():
            if a.designator in ("EGD123", "EGD125", "EGD126", "EGD128", "EGD124")}
     assert got["EGD124"] == (None, True)  # Lavington: activated by NOTAM
     assert all(got[d] == (True, False) for d in ("EGD123", "EGD125", "EGD126", "EGD128"))
+
+
+def test_gb_filter_keeps_airspace_reaching_gb_sheets(airspaces):
+    """Airspace is dropped only when wholly inside an out-of-scope box: the Isle of Man
+    CTR and Channel Islands CTR South reach over the sea towards GB sheets."""
+    from airmap.aero import gb
+    for name in ("ISLE OF MAN CTR", "CHANNEL ISLANDS CTR SOUTH", "STRANGFORD CTA 2"):
+        assert gb.polygon_region(aixm.polygon(by_name(airspaces, name))) is None, name
+    for name, where in (("BALLYKINLER", "Northern Ireland"), ("BELFAST TMA 1", "Northern Ireland"),
+                        ("GUERNSEY ATZ", "Channel Islands")):
+        assert gb.polygon_region(aixm.polygon(by_name(airspaces, name))) == where, name
+
+
+def test_minimum_limit_must_be_in_feet(airspaces):
+    a = by_name(airspaces, "STRANGFORD CTA 12")
+    assert S.within_chart_limit(a)  # FL55, minimum 5000 ft
+    bad = aixm.Airspace(**{**a.__dict__, "minimum": aixm.Limit(50, "FL", "STD")})
+    with pytest.raises(S.SelectionError):
+        S.within_chart_limit(bad)

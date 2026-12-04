@@ -92,6 +92,8 @@ def within_chart_limit(a):
     if lo.value < 55:
         return True
     if lo.value == 55:
+        if a.minimum is not None and a.minimum.uom != "FT":
+            raise SelectionError(f"{a.name}: minimum limit in {a.minimum.uom}, expected FT")
         return a.minimum is None or a.minimum.value <= CHART_TOP_FT
     return False
 

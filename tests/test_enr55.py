@@ -58,3 +58,10 @@ def test_gb_filter(sites):
                             (-5.43, 54.40, "Northern Ireland"),   # Ards peninsula
                             (-6.20, 55.29, "Northern Ireland")]:  # Rathlin Island
         assert gb.region(lon, lat) == where, (lon, lat)
+
+
+def test_aerotow_site_has_no_cable_label(sites):
+    """Bicester (T) notifies 2000 ft AGL but has no winch: no '/n.n' (PLAN 2.4)."""
+    s = find(sites, "BICESTER AERODROME GLIDER")
+    assert (s.winch, s.aerotow, s.upper) == (False, True, 2000)
+    assert s.winch_top_ft is None and s.winch_label is None

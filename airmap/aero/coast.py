@@ -25,6 +25,9 @@ from airmap.build.candidates import ZS
 from airmap.build.gio import read
 
 COAST_NOTE = re.compile(r"\b(coast|coastline)\b", re.I)
+# Any other "then along the <feature>" (e.g. "then along the river", Ballykinler, NI)
+# keeps the chord and is listed in the report: only coasts are walked.
+ALONG_NOTE = re.compile(r"\balong the\b(?!\s+line of latitude)", re.I)
 NEAR_M = 1000.0       # vertex to coast
 MAX_RATIO = 4.0       # coast path / chord
 MAX_EXTRA_M = 3000.0
@@ -125,6 +128,12 @@ class CoastFixer:
 
     def __call__(self, si, sj, v, qv):
         if not COAST_NOTE.search(v.note):
+            if ALONG_NOTE.search(v.note):
+                self.report.append({"airspace": self.name, "note": v.note,
+                                    "from": (v.lon, v.lat),
+                                    "to": (qv.lon, qv.lat) if qv else None,
+                                    "status": "chord kept: follows a feature other than "
+                                              "the coast"})
             return None
         case = {"airspace": self.name, "note": v.note, "from": (v.lon, v.lat),
                 "to": (qv.lon, qv.lat) if qv else None}
@@ -157,7 +166,8 @@ class CoastFixer:
                 if best is None or d < best[0]:
                     best = (d, r)
         if best is None or best[0] > NEAR_M:
-            case["status"] = f"chord kept: vertices not on one coast ({best and best[0]:.0f} m)"
+            case["status"] = ("chord kept: no land near the vertices" if best is None else
+                              f"chord kept: vertices not on one coast ({best[0]:.0f} m)")
             return None
         ring = best[1]
         f, bwd = _walk(ring, ring.project(p), ring.project(q))

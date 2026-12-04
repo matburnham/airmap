@@ -57,7 +57,11 @@ class Site:
     @property
     def winch_top_ft(self):
         """Maximum cable altitude AMSL (PLAN 2.4). Gliders: elevation + notified upper
-        limit AGL. Hang/para winch sites: elevation + max(2000 ft, upper limit AGL)."""
+        limit AGL. Hang/para winch sites: elevation + max(2000 ft, upper limit AGL).
+        None for a glider site without (W): an aerotow-only site has no cable, even
+        when it notifies an upper limit (Bicester, Milfield)."""
+        if not (self.winch or self.kind == "hang_glider"):
+            return None
         if self.elevation_ft is None or self.upper is None or self.upper_uom != "FT":
             return None
         agl = self.upper if self.upper_ref in ("AGL", "SFC") else None
@@ -146,4 +150,9 @@ def parse(path=None):
                and (s.elevation_ft is None or s.upper is None)]
     if missing:
         raise Enr55Error(f"winch sites without elevation or upper limit: {missing}")
+    # ... and the upper limit must be in feet above the site, or there is no label.
+    unlabelled = [s.name for s in out if (s.winch or s.kind == "hang_glider")
+                  and s.winch_top_ft is None]
+    if unlabelled:
+        raise Enr55Error(f"winch sites whose upper limit is not FT AGL: {unlabelled}")
     return out

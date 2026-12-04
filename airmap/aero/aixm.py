@@ -246,7 +246,11 @@ def ring(segments, chord=None):
                 arc[-1] = _snap(arc[-1], nxt)
             pts += [(p, "arcpt", None, si) for p in arc]
         else:
-            pts += [((v.lon, v.lat), s.kind, v, si) for v in s.vertices]
+            # The edge from a segment's last vertex to the next segment's first is not
+            # part of either segment: draw it as a geodesic. (In 2026-11-26 such edges
+            # have length only where a coast or river note makes them a chord.)
+            pts += [((v.lon, v.lat), s.kind if k < len(s.vertices) - 1 else "join", v, si)
+                    for k, v in enumerate(s.vertices)]
     out = []
     n = len(pts)
     for k in range(n):
@@ -262,9 +266,7 @@ def ring(segments, chord=None):
             # A vertex note "following the line of latitude" is honoured even inside a
             # GeodesicString (one case, Raasay, 2026-11-26).
             out += _parallel(p, q)
-        elif kind == "geodesic":
-            out += _geodesic(p, q)
-        else:  # arc point: arc already dense; joins to the next vertex geodesically
+        else:  # geodesic, segment join, or arc point (arc already dense)
             out += _geodesic(p, q)
     # Drop consecutive near-duplicates (segment joins repeat a vertex).
     clean = [out[0]]
@@ -276,13 +278,20 @@ def ring(segments, chord=None):
     return clean
 
 
-def polygon(a, chord=None):
+def polygon(a, chord=None, repairs=None):
+    """Shapely polygon for an Airspace. An invalid ring (e.g. a coast walk touching
+    the published boundary) is repaired by keeping its largest part; the area lost is
+    appended to `repairs` so the build report shows it."""
     poly = Polygon(ring(a.segments, chord))
     if not poly.is_valid:
         from shapely.validation import make_valid
         fixed = make_valid(poly)
         polys = [g for g in getattr(fixed, "geoms", [fixed]) if g.geom_type == "Polygon"]
         poly = max(polys, key=lambda g: g.area)
+        if repairs is not None:
+            lost = sum(geodesic_area_km2(g) for g in polys) - geodesic_area_km2(poly)
+            repairs.append({"airspace": a.name.strip(), "parts_dropped": len(polys) - 1,
+                            "km2_dropped": round(lost, 4)})
     return poly
 
 

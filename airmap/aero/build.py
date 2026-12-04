@@ -88,28 +88,39 @@ def _ident(a):
     return m.group(1) if m else a.designator
 
 
-def _in_gb(poly):
-    c = poly.representative_point()
-    return gb.in_gb(c.x, c.y)
+AGL_OK = {S.HANGGLIDING, S.PARACHUTE}  # labelled from ENR 5.5, not from these limits
+
+
+def _agl(a):
+    """True when a limit is a height above the surface (other than the surface)."""
+    return any(l is not None and l.ref == "SFC" and l.value != 0 for l in (a.lower, a.upper))
 
 
 def airspace_layer(report):
     rows, all_cas, atz = [], [], []
     multi, coast_cases, outside, above, see_above = [], [], Counter(), Counter(), set()
+    repairs, reaching = [], []
     for a in aixm.parse():
         lyr = S.layer(a)
         if lyr is None:
             continue
         fx = coast.CoastFixer(a.name)
-        poly = aixm.polygon(a, fx)
+        poly = aixm.polygon(a, fx, repairs)
         coast_cases += fx.report
-        if not _in_gb(poly):
-            outside[(lyr, gb.region(*poly.representative_point().coords[0]))] += 1
+        where = gb.polygon_region(poly)
+        if where:
+            outside[(lyr, where)] += 1
             continue
         shown = S.within_chart_limit(a)
         if not shown:
             above[lyr] += 1
             continue
+        if lyr not in AGL_OK and _agl(a):
+            # Labels read limits as altitudes (PLAN 2.4): an AGL limit would mislead.
+            raise S.SelectionError(f"{a.name}: limit above ground level "
+                                   f"({a.lower.text}-{a.upper.text}); decide the label")
+        if gb.region(*poly.representative_point().coords[0]):
+            reaching.append(f"{a.name.strip()} ({_short(a.lower)}-{_short(a.upper)})")
         h24 = S.see_above_h24(a)
         if h24 is not None:
             see_above.add(f"{a.name.strip()} ({'H24 limit in remarks' if h24 else 'UNRESOLVED'})")
@@ -146,6 +157,8 @@ def airspace_layer(report):
         "drawn_by_layer": dict(Counter(a["layer"] for a, _ in rows)),
         "above_chart_limit": dict(above),
         "outside_gb": {f"{k[0]} ({k[1]})": v for k, v in outside.items()},
+        "reaching_from_outside_gb": sorted(reaching),
+        "repaired_polygons": repairs,
         "multi_class": multi,
         "atz_hidden": sorted(hidden),
         "notam_only": sorted({a["name"] for a, _ in rows if a["notam_only"]}),
@@ -280,7 +293,12 @@ def _markdown(r):
     a = r["airspace"]
     L += ["", "## Airspace", "", f"Drawn by layer: {a['drawn_by_layer']}",
           f"Above the chart limit (not drawn): {a['above_chart_limit']}",
-          f"Outside GB (not drawn): {a['outside_gb']}", "",
+          f"Wholly outside GB (not drawn): {a['outside_gb']}",
+          "Centred outside GB but reaching beyond the out-of-scope boxes (drawn): "
+          + (", ".join(a["reaching_from_outside_gb"]) or "none"),
+          "Invalid rings repaired (largest part kept): "
+          + ("; ".join(f"{r['airspace']} ({r['parts_dropped']} parts, {r['km2_dropped']} km2)"
+                       for r in a["repaired_polygons"]) or "none"), "",
           "### More than one class (display rule to decide, PLAN 2.4)", ""]
     L += [f"- {m}" for m in a["multi_class"]] or ["- none"]
     L += ["", "### ATZs hidden inside controlled airspace", ""]

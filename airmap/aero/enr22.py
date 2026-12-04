@@ -111,6 +111,10 @@ def parse(path=None):
         ov = overrides.get(name)
         if ov is not None and not remark.startswith(ov["remark_starts"]):
             raise Enr22Error(f"{name}: remark changed; review reference/matz_overrides.yaml")
+        if ov is None and "non-standard" in remark.lower():
+            # A shape described only in the remark would otherwise be drawn standard.
+            raise Enr22Error(f"{name}: non-standard remark not reviewed; "
+                             "add it to reference/matz_overrides.yaml")
         if "rectangle" in (ov or {}):
             z = Matz(name, lat, lon, int(c[1]), ov["core_radius"], ov["limits"]["upper"],
                      ov["limits"]["core_lower"], [], remark, ov)

@@ -63,3 +63,15 @@ def test_changed_remark_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(enr22, "OVERRIDES", f)
     with pytest.raises(enr22.Enr22Error):
         enr22.parse()
+
+
+def test_unreviewed_non_standard_remark_fails(tmp_path, monkeypatch):
+    """Middle Wallop's 'Non-standard reference point' is reviewed; without its entry
+    the build fails rather than drawing a standard zone silently."""
+    ov = yaml.safe_load(enr22.OVERRIDES.read_text())
+    del ov["Middle Wallop"]
+    f = tmp_path / "ov.yaml"
+    f.write_text(yaml.safe_dump(ov))
+    monkeypatch.setattr(enr22, "OVERRIDES", f)
+    with pytest.raises(enr22.Enr22Error, match="Middle Wallop"):
+        enr22.parse()
