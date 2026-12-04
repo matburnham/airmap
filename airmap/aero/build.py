@@ -42,7 +42,25 @@ AIRSPACE_SCHEMA = {
     "ident": str, "classes": str, "lower": str, "upper": str, "lower_ft": int,
     "upper_ft": int, "upper_plus": bool, "notam_only": bool, "coast_fixed": bool,
     "atz_hidden": bool, "activities": str, "uuid": str,
+    "upper_normal": str, "ocnl": bool,
 }
+
+NORMAL_LIMIT = re.compile(r"Vertical Limit:?\s*([\d,]+)\s*FT ALT(?:\s+H24)?\s*(?:\.|\n|$)", re.I)
+SCHEDULED_LIMIT = re.compile(r"Vertical Limit:?\s*[\d,]+\s*FT ALT (?!H24)\w", re.I)
+OCNL = re.compile(r"OCNL notified", re.I)
+
+
+def vertical_notes(a):
+    """(normal upper text, occasional flag) from P/R/D remarks. The AIXM upper limit is
+    the occasional maximum; 'Vertical Limit 5000 FT ALT.' (or '... H24') gives the normal
+    ceiling, which the chart prints first: 'D014/5.0 OCNL/15.0'. Areas with a scheduled
+    intermediate limit (e.g. D125) keep the maximum alone (the chart's upward arrow
+    is deferred, 6.2)."""
+    text = " ".join(t for _, t in a.notes)
+    m = NORMAL_LIMIT.search(text)
+    if not m or not OCNL.search(text) or SCHEDULED_LIMIT.search(text):
+        return "", False
+    return m.group(1).replace(",", ""), True
 
 
 def _ft(limit):
@@ -52,9 +70,11 @@ def _ft(limit):
 
 
 def _short(limit):
-    """Chart label form: 'SFC', '1500', 'FL55'."""
+    """Chart label form: 'SFC', '1500', 'FL55', 'UNL' (FL999)."""
     if limit is None:
         return ""
+    if limit.uom == "FL" and limit.value >= 999:
+        return "UNL"
     if limit.uom == "FL":
         return f"FL{int(limit.value)}"
     if limit.value == 0:
@@ -104,6 +124,9 @@ def airspace_layer(report):
             "coast_fixed": any(c["status"] in ("coast", "override") for c in fx.report),
             "atz_hidden": False, "activities": "|".join(a.activities), "uuid": a.uuid,
         }
+        attrs["upper_normal"], attrs["ocnl"] = (vertical_notes(a) if lyr in
+                                                (S.DANGER, S.RESTRICTED, S.PROHIBITED)
+                                                else ("", False))
         rows.append([attrs, poly])
         if lyr == S.CAS:
             all_cas.append((attrs, poly))
@@ -125,6 +148,8 @@ def airspace_layer(report):
         "multi_class": multi,
         "atz_hidden": sorted(hidden),
         "notam_only": sorted({a["name"] for a, _ in rows if a["notam_only"]}),
+        "ocnl": sorted(f"{a['ident']}: {a['upper_normal']} ft, OCNL {a['upper']}"
+                       for a, _ in rows if a["ocnl"]),
         "see_above": sorted(see_above),
         "coast": [{k: v for k, v in c.items() if k in ("airspace", "note", "status",
                                                          "chord_m", "coast_m")}
@@ -266,6 +291,8 @@ def _markdown(r):
                  f"{c.get('chord_m', '')} | {c.get('coast_m', '')} |")
     L += ["", f"### NOTAM-only areas (broken boundary): {len(a['notam_only'])}", "",
           ", ".join(a["notam_only"]), "",
+          f"Normal ceiling with an occasional maximum (label 'ident/normal OCNL/max'): "
+          f"{len(a['ocnl'])}", "", "; ".join(a["ocnl"]), "",
           "Activation given only as 'See above.' (drawn solid; check ENR 5.1): "
           + ", ".join(a["see_above"]), ""]
     L += ["## MATZ", "", f"{r['matz']['zones']} zones; reviewed overrides: "
