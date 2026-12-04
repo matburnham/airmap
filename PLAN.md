@@ -45,7 +45,7 @@ Further output, also after v1: georeferenced GeoTIFF (a national image at 300 dp
 Rules below are checked against the legend text (3.1) and the 2026-11-26 data.
 
 - **Vertical limit** (legend, verbatim intent): the chart's limit is 5000 ft ALT. Airspace with a base of FL55 is also shown, **except where a minimum ALT above 5000 ft applies**. The minimum comes from AIXM `minimumLimit` (8 volumes carry it: e.g. Moray CTA 9, FL55 minimum 5200 ft, is **not** shown; Strangford CTA 12, FL55 minimum 5000 ft, **is** shown). A 5500 ft altitude base is excluded.
-- **Controlled airspace labels:** class letter; base and upper limit, or base followed by "+" when the upper limit is FL195 **or above** (organiser, 2026-12-04: airspace reaching above the chart's labelling top shows just "+", e.g. "D 4500+"). A volume above FL195 given as `A,C` or `D,C` is labelled with the class below FL195 (the C is UK upper airspace): Manchester TMA 1 "A 3500+", Scottish TMA 1 and 5 "D 4500+", "D 3500+". Other multi-class cases (ATZs and TMZs) show all classes in AIP order for now; whether ATZ and TMZ labels carry a class at all is a Phase 3 question.
+- **Controlled airspace labels** (organiser, 2026-12-04): class letter, base, and upper limit; where the upper limit is **above the chart limit** (above 5000 ft ALT, or above FL55 as its flight-level equivalent) the base is followed by "+" instead ("D 2000'+" for Solent CTA 2, "D SFC+" for Bristol CTR). An upper limit of 5000 ft or FL55, or below, is printed ("D SFC-2000'"). Limits in feet carry an apostrophe, as on the printed chart; SFC and flight levels do not. A volume above FL195 given as `A,C` or `D,C` is labelled with the class below FL195 (the C is UK upper airspace): Manchester TMA 1 "A 3500'+", Scottish TMA 1 and 5 "D 4500'+", "D 3500'+". **ATZs and TMZs carry no class letter.** The build writes the label as the `label` attribute of CAS rows (`cas_label` in `build.py`); the renderer prints it as is.
 - **Tint banding:** wide band on the inside of the extremity of the **union of displayed controlled airspace**; narrow band at level changes within it. Neighbouring sectors are densified separately and do not coincide exactly, so snap (e.g. 10 m) before the union to avoid slivers appearing as false level changes.
 - **ATZs** lying wholly within controlled airspace are not shown. Defined as: laterally inside the union of surface-based controlled airspace whose upper limit is at or above the ATZ top. An ATZ under a CTA with a raised base is shown.
 - **ATZ source:** AIP dataset (`type` `RAS`, `localType` `ATZ`), not the drone Flight Restriction Zones.
@@ -497,8 +497,8 @@ Exit test met: counts match (PLAN 8 table in the report), spot checks pass on al
 4. Burghfield 650 (501), shown on the 2023 chart in R104: is it still on a current chart? If so, report it to NATS (eTOD/ENR 5.4); we draw only what the dataset holds.
 5. Multi-class airspace shown as e.g. "A,C": confirm the chart convention.
 6. Clutton Hill 600, Ashton Court balloons, Strensham heliport: on the chart but in no source we use.
-7. ~~FL245 controlled airspace with two classes~~ **decided** (organiser, 2026-12-04): upper limit at or above FL195 shows "+", with the class below FL195 (2.4). Implemented. The organiser wrote the example as "4500'+": whether limits carry a feet mark (′) is a Phase 3 label-format check against the chart (Fira has no prime, 5.7).
-8. ~~Bicester and Milfield~~ **checked** (organiser, 2026-12-04): Milfield has no winch altitude on the chart. Bicester shows /3.3 on the 2003 chart, but ENR 5.5 (2026-11-26) lists it as aerotow only ((AD) (T)), so no label is drawn; we follow the current AIP.
+7. ~~FL245 controlled airspace with two classes~~ **decided** (organiser, 2026-12-04): "+" when the upper limit is above the chart limit (5000 ft / FL55), apostrophe for feet, class below FL195, no class letter on ATZs and TMZs (2.4). Implemented.
+8. ~~Bicester and Milfield~~ **checked** (organiser, 2026-12-04): neither shows a winch altitude on a current chart (Bicester is "G" alone on the 2024 chart; /3.3 on the 2003 chart). Matches the build.
 
 Zoomstack refresh done (2026-12-04): release 2026-12 is unpacked to `data/` (12,630,077,440 bytes) and recorded as current in the build report. The `one-off-data/` zip and GeoPackage (2026-04-21, about 17 GB together) are no longer used and can be deleted.
 
@@ -529,7 +529,7 @@ Fresh session (11.2). Read `aixm.py`, `select.py`, `coast.py`, `build.py`, `gb.p
 1. **FL245 volumes with two classes.** Manchester TMA 1 (A,C), Scottish TMA 1 and 5 (D,C) run to FL245, and the second class is the class C of UK airspace above FL195. With the current rules (all classes; "+" only for an upper limit of exactly FL195) they print "A,C 3500-FL245". Recommendation: for CAS, print the class that applies below FL195, and "+" when the upper limit is FL195 or above ("A 3500+", "D 4500+"). Check against the chart before changing. The other multi-class cases are ATZs (Redhill, White Waltham: D,G where part of the ATZ is inside a CTR) and TMZs (Moray Firth E,G; Seagreen G,D). The CAS label rule in 2.4 does not cover them; settle in Phase 3.
 2. Bicester and Milfield: confirm that the chart shows no winch altitude.
 
-The review PDFs were not re-rendered: none of the changes touches the six squares, except that Bicester loses its label if it is on the Reading sheet.
+Outcome (organiser, 2026-12-04): both items settled; the CAS label rule in 2.4 was rewritten ("+" above the chart limit, apostrophe for feet, no class on ATZ/TMZ), commit after `c117f12`. Review PDFs: only `review_iow_west.pdf` was re-rendered to check the new labels; re-render the others with the next Phase 3 round.
 
 ## 8. Acceptance criteria (proposed)
 
@@ -561,7 +561,6 @@ Position: sheets are **issued free for temporary use, with no sales**. "Good eno
 | Item | Needed by | Default until answered |
 |---|---|---|
 | Wind-farm grouping and minor/major split | Phase 3 output review | Best-effort clustering (6.1) |
-| Class letter on ATZ and TMZ labels (Redhill, White Waltham D,G; Moray Firth E,G; Seagreen G,D) | Phase 3 | All classes in AIP order. CAS multi-class settled (2.4) |
 | Glider site primary/additional activity (legend a/b/c) | Phases 2–3 review of rendered sites | `(AD)` in the ENR 5.5 name = additional activity at an aerodrome |
 | Curated aerodrome list | Later | Aerosite database + AIP |
 | Sample competition task file | Task overlay | None needed for v1 |
@@ -621,7 +620,7 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 | "See above" activation (ENR 5.1) = H24 remark, solid (7.3) | |
 | OCNL normal ceilings in P/R/D remarks match chart labels (D014, D126, D128) | Inferred cable spans (7.3) |
 | Limerstone Down; Needles VRP; chart control-point fit residuals | |
-| Second airspace review (7.4): GB filter, all NOTAM wordings, OCNL limits, coast walks plotted, arcs, segment joins, MATZ remarks | Feet mark in limit labels ("4500'+"?), Phase 3 |
+| Second airspace review (7.4): GB filter, all NOTAM wordings, OCNL limits, coast walks plotted, arcs, segment joins, MATZ remarks | |
 
 ### 12.4 Corrections already made (do not reintroduce)
 

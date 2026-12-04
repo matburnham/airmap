@@ -39,7 +39,7 @@ EXPECTED = {"MATZ": 27, "glider": 81, "microlight": 76, "parachute": 28,
 
 AIRSPACE_SCHEMA = {
     "layer": str, "type": str, "local_type": str, "name": str, "designator": str,
-    "ident": str, "classes": str, "classes_aip": str, "lower": str, "upper": str, "lower_ft": int,
+    "ident": str, "classes": str, "classes_aip": str, "label": str, "lower": str, "upper": str, "lower_ft": int,
     "upper_ft": int, "upper_plus": bool, "notam_only": bool, "coast_fixed": bool,
     "atz_hidden": bool, "activities": str, "uuid": str,
     "upper_normal": str, "ocnl": bool,
@@ -82,24 +82,44 @@ def _short(limit):
     return f"{int(limit.value)}"
 
 
-LABEL_TOP_FL = 195  # top of UK lower airspace; above it the chart label is just "+"
+UPPER_AIRSPACE_FL = 195  # UK airspace above FL195 is class C
 
 
 def _upper_plus(a):
-    """CAS upper limit at or above FL195 is shown as '+' ('D 4500+'; organiser,
-    2026-12-04). Covers the FL245 TMA volumes as well as FL195."""
-    return a.upper is not None and a.upper.uom == "FL" and a.upper.value >= LABEL_TOP_FL
+    """CAS whose upper limit is above the chart limit (5000 ft ALT, or FL55 as its
+    flight-level equivalent, PLAN 2.4) shows the base followed by '+' (organiser,
+    2026-12-04): Solent CTA 2000-5500 -> "D 2000'+". An upper of 5000 ft or FL55
+    is printed."""
+    u = a.upper
+    if u is None:
+        return False
+    return u.value > (S.CHART_TOP_FT if u.uom == "FT" else 55)
 
 
 def _label_classes(a):
     """Classes for the label. A volume reaching above FL195 with more than one class
     carries class C for the part above FL195 (UK upper airspace): label the class
     below ('A,C' -> 'A' for Manchester TMA 1; 'D,C' -> 'D' for Scottish TMA 1, 5)."""
-    if _upper_plus(a) and len(a.classes) > 1 and "C" in a.classes:
+    above = a.upper is not None and a.upper.uom == "FL" and a.upper.value > UPPER_AIRSPACE_FL
+    if above and len(a.classes) > 1 and "C" in a.classes:
         below = [c for c in a.classes if c != "C"]
         if below:
             return below
     return a.classes
+
+
+def _feet(text):
+    """Chart form of a limit in a CAS label: feet carry an apostrophe ("1500'");
+    SFC and flight levels do not."""
+    return text + "'" if text.isdigit() else text
+
+
+def cas_label(a):
+    """'D SFC-FL105', "D 1500'-FL105", "A 3500'+". Only CAS carries a class letter;
+    ATZ and TMZ labels do not (organiser, 2026-12-04)."""
+    lo = _feet(_short(a.lower))
+    tail = "+" if _upper_plus(a) else "-" + _feet(_short(a.upper))
+    return f"{','.join(_label_classes(a))} {lo}{tail}"
 
 
 def _ident(a):
@@ -146,15 +166,15 @@ def airspace_layer(report):
             see_above.add(f"{a.name.strip()} ({'H24 limit in remarks' if h24 else 'UNRESOLVED'})")
         if len(a.classes) > 1:
             multi.append(f"{a.name}: {','.join(a.classes)} ({_short(a.lower)}-{_short(a.upper)})"
-                         f" -> label {','.join(_label_classes(a))}"
-                         f" {_short(a.lower)}{'+' if _upper_plus(a) else '-' + _short(a.upper)}")
+                         + (f" -> label {cas_label(a)}" if lyr == S.CAS else " (no class shown)"))
         attrs = {
             "layer": lyr, "type": a.type, "local_type": a.local_type, "name": a.name.strip(),
             "designator": a.designator, "ident": _ident(a), "classes": ",".join(_label_classes(a)),
             "classes_aip": ",".join(a.classes),
             "lower": _short(a.lower), "upper": _short(a.upper), "lower_ft": _ft(a.lower),
             "upper_ft": _ft(a.upper),
-            "upper_plus": _upper_plus(a),
+            "upper_plus": lyr == S.CAS and _upper_plus(a),
+            "label": cas_label(a) if lyr == S.CAS else "",
             "notam_only": lyr in (S.DANGER, S.RESTRICTED, S.PROHIBITED) and S.notam_only(a),
             "coast_fixed": any(c["status"] in ("coast", "override") for c in fx.report),
             "atz_hidden": False, "activities": "|".join(a.activities), "uuid": a.uuid,

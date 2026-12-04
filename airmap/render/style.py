@@ -438,8 +438,7 @@ def aero_style(lyr, name, overlay=False):
         ]))
         if overlay:
             return
-        expr = ("CASE WHEN \"layer\" = 'cas' THEN \"classes\" || ' ' || \"lower\" || '-' || "
-                "CASE WHEN \"upper_plus\" THEN '+' ELSE \"upper\" END "
+        expr = ("CASE WHEN \"layer\" = 'cas' THEN \"label\" "
                 "WHEN \"layer\" IN ('danger','restricted','prohibited') THEN \"ident\" || '/' || "
                 "CASE WHEN \"ocnl\" THEN format_number(to_int(\"upper_normal\") / 1000.0, 1) "
                 "|| ' OCNL/' ELSE '' END || "

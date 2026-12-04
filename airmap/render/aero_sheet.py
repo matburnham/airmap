@@ -56,9 +56,9 @@ def square_listing(area):
             extra.append("coast fixed")
         if a["atz_hidden"]:
             extra.append("hidden in CAS")
-        up = "+" if a["upper_plus"] else a["upper"]
+        lim = a["label"] or f"{a['lower']}-{a['upper']}"
         lines.append(f"{a['layer']}: {a['name']} {a['ident'] if a['layer'] in ('danger', 'restricted', 'prohibited') else ''} "
-                     f"{a['classes']} {a['lower']}-{up}{' (' + ', '.join(extra) + ')' if extra else ''}")
+                     f"{lim}{' (' + ', '.join(extra) + ')' if extra else ''}")
     for a, g in read(AERO, "matz", b):
         if g.intersects(sq):
             lines.append(f"MATZ {a['name']} {a['part']}: {a['lower_ft'] or 'SFC'}-{a['upper_ft']} ft ALT")

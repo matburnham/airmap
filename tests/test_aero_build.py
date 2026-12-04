@@ -28,11 +28,22 @@ def test_unl_label(by_designator):
     assert B._short(by_designator["EGD124"].upper) == "UNL"
 
 
-def test_fl245_volumes_label_class_below_fl195_and_plus():
-    """Organiser, 2026-12-04: CAS reaching above the chart's labelling top shows '+',
-    and the class C above FL195 is not printed (Scottish TMA 1 'D 4500+')."""
-    tma = {a.name.strip(): a for a in aixm.parse() if a.type == "TMA"}
-    a = tma["SCOTTISH TMA 1"]
-    assert B._upper_plus(a) and B._label_classes(a) == ["D"]
-    assert B._label_classes(tma["MANCHESTER TMA 1"]) == ["A"]
-    assert B._label_classes(tma["SCOTTISH TMA 5"]) == ["D"]
+def test_cas_labels():
+    """Organiser, 2026-12-04: '+' when the upper limit is above the chart limit
+    (5000 ft or FL55); feet carry an apostrophe; the class C above FL195 is not
+    printed; ATZs and TMZs carry no class letter."""
+    named = {a.name.strip(): a for a in aixm.parse() if a.type in ("TMA", "CTA", "CTR")}
+    assert B.cas_label(named["SCOTTISH TMA 1"]) == "D 4500'+"
+    assert B.cas_label(named["MANCHESTER TMA 1"]) == "A 3500'+"
+    assert B.cas_label(named["SOLENT CTA 2"]) == "D 2000'+"
+    assert B.cas_label(named["BRISTOL CTR"]) == "D SFC+"
+    labels = {B.cas_label(a) for a in named.values()}
+    assert not any(l.endswith(("-5500'", "-FL105", "-FL195")) for l in labels)
+    low = [a for a in named.values() if a.upper.uom == "FT" and a.upper.value <= 5000]
+    assert low and all(B.cas_label(a).endswith("'") for a in low)
+
+
+def test_only_cas_has_a_label():
+    rows = {a["name"]: a for a, _ in B.airspace_layer({})}
+    assert rows["REDHILL ATZ"]["label"] == "" and rows["MORAY FIRTH TMZ"]["label"] == ""
+    assert rows["SOLENT CTA 2"]["label"] == "D 2000'+"
