@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) in progress (7.3). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); next: fresh-session review of the airspace code (11.2), then Phase 3. Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -455,20 +455,25 @@ These form **candidate D** (`candidate_d` in [airmap/build/candidates.py](airmap
 
 **Task overlay (future):** the competition task format is unknown. Likely approach: one internal GeoJSON form (ordered turnpoints with name, position, optional radius; track line) with adapters for CSV, GPX, KML and any real task format; orientation and centre chosen to fit the task. Labels and track styling must leave ground features along the track readable.
 
-### 7.3 Phase 2 progress (2026-12-04)
+### 7.3 Phase 2 results (2026-12-04)
 
 Build: `bin/airmap aero-build` writes `build/aero/aero.gpkg` (layers airspace, matz, site, aerodrome, runway, obstacle, wind_farm, cable, vrp) and `report.json`/`report.md`. Review sheets: `python3 -m airmap.render.aero_sheet [squares]` gives `build/aero/review_<square>.pdf` (chart | map D + aero data | chart + magenta overlay, with a listing). The styles are provisional; cartography is Phase 3. All PLAN 8 count checks pass on AIRAC 2026-11-26: MATZ 27, glider 81, microlight 76, parachute 28, hang-glider 12, D 219, R 47, P 2.
 
 Modules ([airmap/aero/](airmap/aero/)) and the decisions in them:
 - **Selection** (`select.py`): an explicit table maps every (type, localType, activity) in the file to a layer or to "not drawn" with a reason. A combination the table does not list fails the build. St Athan LFZ is drawn as CAS. Vertical rule: base ≤ 5000 ft ALT, or FL55 unless `minimumLimit` > 5000 ft. An ATZ is hidden when it lies inside surface-based CAS whose ceiling is at or above the ATZ top (24, e.g. Farnborough inside CTR 1).
 - **Geometry** (`aixm.py`): arc bearings are true and swept from start to end; arc ends snap to the neighbouring published vertex within 300 m (this removed 54 invalid polygons). `LineStringSegment` runs along a parallel. Densification: geodesic every 1 km, arcs every 2°.
-- **Coast boundaries** (`coast.py`, trap 2): chords are replaced by a walk along the dissolved Zoomstack `land`. The walk takes the shorter way and rejects paths that touch the search frame, are longer than 4× the chord, or add more than 3 km. Fixed: Portland, Shoeburyness, Lyme Bay North, Raasay (Applecross). Kept as chords: Raasay (east coast of Raasay/Rona, whose vertices are not on one coast) and Cape Wrath SE (coast path 97 km against a 17.6 km chord). Both need an override or acceptance (review item).
+- **Coast boundaries** (`coast.py`, trap 2): chords are replaced by a walk along the dissolved Zoomstack `land`. The walk takes the shorter way and rejects paths that touch the search frame, are longer than 4× the chord, or add more than 3 km. Fixed automatically: Portland, Shoeburyness, Lyme Bay North, Raasay (Applecross). Two cases fail the automatic walk and are **hand traced** (organiser decision, 2026-12-04: the CAA chart follows the coast) by `OVERRIDES` in `coast.py`. Each override is a list of legs: a walk along the drawn coast with the land on a stated side, or a straight hop.
+  - Raasay (east coast of Raasay and Rona; the vertices are on different islands): up Raasay's east coast, across Caol Rona at its narrowest (about 1.2 km), up Rona's east coast. 34.0 km against a 24.2 km chord.
+  - Cape Wrath SE: the literal coast west from near Whiten Head into the Kyle of Durness, round Loch Eriboll and Faraid Head. 94.3 km against a 17.6 km chord; Loch Eriboll is inside the area.
+  - Without an override, an unresolvable case keeps the chord and is reported (tested).
 - **NOTAM boundary**: broken only where activation says "activated/published by NOTAM" without published hours ("…; and as activated by NOTAM" is solid). There are 50 areas. Overrides by name are possible (none yet).
+- **"Hours: See above"** (ENR 5.1, D123 Imber, D125 Larkhill, D126 Bulford, D128 Everleigh): checked in the ENR 5.1 HTML. The phrase points back to the area's own remarks, which give an H24 normal limit (3000 or 1400 ft ALT H24), so the areas are always active and drawn solid, as on the chart. A "See above" area without an H24 remark is reported UNRESOLVED (none at 2026-11-26).
+- **More than one class** (7 cases, e.g. Manchester TMA 1 A,C; Redhill ATZ D,G; listed in the report): show all classes, in AIP order (organiser, 2026-12-04, until better known).
 - **OCNL labels**: where the remarks give one unscheduled normal limit and an "OCNL notified" maximum, the label prints `ident/normal OCNL/max` (D014/5.0 OCNL/15.0, D128/1.4 OCNL/50.0, as on the chart); this covers 40 areas. Areas with time-scheduled limits (D123, D125, D127, D203) print the maximum only. FL999 prints as UNL.
 - **MATZ** (`enr22.py`): from the ENR 2.2 para 2.4 table, 27 rows required. Stubs are built in a local azimuthal projection. Overrides with a remark check are in [reference/matz_overrides.yaml](reference/matz_overrides.yaml): the Warton rectangle, Mildenhall (south stub width and join with Lakenheath) and Culdrose with Predannack. If an overridden remark changes, the build fails.
 - **ENR 5.5 sites** (`enr55.py`): the kind comes from the name; T (aerotow) and W (winch) marks come from the name suffixes. The winch label "/n.n" is the upper limit rounded up; hang-glider sites use max(2000, upper). "Site elevation: SL" reads as 0.
 - **GB filter** (`gb.py`): boxes for Northern Ireland (two, so the Mull of Kintyre stays in), the Isle of Man and the Channel Islands. Everything drawn passes it.
-- **Obstacles** (`obstacle_groups.py`): wind farms are single-linkage groups at 1 km with at least 3 turbines (409 farms, 189 with 10 or more). Cables are inferred from TRANSMISSION_LINE points as minimum-spanning-tree spans of up to 2.5 km and marked as inferred (36 spans; review against the chart).
+- **Obstacles** (`obstacle_groups.py`): wind farms are single-linkage groups at 1 km with at least 3 turbines (409 farms, 189 with 10 or more). Cables are inferred from TRANSMISSION_LINE points as minimum-spanning-tree spans of up to 2.5 km, marked as inferred and drawn (organiser, 2026-12-04: the source does not say which points are joined; 36 spans listed in the report). Burghfield 650 (501) is not in the NATS dataset and is not drawn (organiser: what is not in the dataset cannot be drawn).
 - **Aerodromes** (`aerodromes.py`, 6.4): AIXM aerodromes with runways from centreline points, merged with the aerosite CSV. Categories:
   - NAV rows merge into the aerodrome within 2 km;
   - MILITARY anywhere in civil/military means military (Benson);
@@ -479,15 +484,19 @@ Spot checks against the chart squares:
 - **Salisbury Plain**: matches (D125/50.0, D120/2.5, D127/12.0, Upavon G/3.6, ATZ and MATZ outlines).
 - **IoW west**: matches (Solent CTA D 2000–5500, Limerstone 550 /2.6).
 - **Portland**: matches after the OCNL rule (D014/5.0 OCNL/15.0, D021, D026; the coast-fixed boundary follows the shore).
+- **Reading**: matches (LTMA A 3500+ and 2500+ boundaries, R104/2.4, R101, Benson MATZ, Blackbushe ATZ, Whittles and Harpsden sites).
+- **Bristol**: matches (CTR D SFC–FL105, CTA D 1500–FL105, VRPs). On the chart but in no source: CLUTTON HILL 600 (not in the aerosite CSV) and the Ashton Court BALLOONS mark (ENR 5.5 lists only Marsh Benham).
+- **Malvern**: matches (Croft Farm; Berrow is at the square edge). On the chart but in no source: STRENSHAM 82 heliport. We draw D218B Fairford (FL50–FL240, UAS) which the older scan lacks; base FL50 passes the 2.4 rule. Labels for P/R/D areas with a base above the surface (show "FL50–FL240"?) are a Phase 3 question.
 
-Review items for the organiser:
-- Display of airspace with more than one class (7 cases, e.g. Manchester TMA 1 A,C; Redhill ATZ D,G).
-- "See above" activation (Bulford, Everleigh, Imber, Larkhill), currently drawn solid. Check against ENR 5.1.
-- Coast overrides for Raasay (Raasay/Rona) and Cape Wrath SE.
-- The inferred cable spans.
-- Burghfield, which is missing from the NATS obstacles (7.2).
+Exit test met: counts match (PLAN 8 table in the report), spot checks pass on all six squares, every trap in 5.6 has a test on a real feature (`tests/test_aixm.py`, `tests/test_coast.py`), and the OCNL, "See above" and coast-override rules are tested. 59 tests pass. Next: a fresh-session review of the airspace code (11.2), started by the organiser; then Phase 3.
 
-Remaining for the exit test: spot checks on the other reference squares, and a test for every trap. After Phase 2, a fresh-session review of the airspace code (11.2).
+**Organiser checks against a current CAA chart** (not blocking; record the outcome here):
+1. Raasay: hand trace up the east coasts of Raasay and Rona, crossing Caol Rona.
+2. Cape Wrath SE: whether the chart includes Loch Eriboll (the literal coast does).
+3. Inferred cables: compare a few spans with the chart's cable symbols. Suggested: Thames crossing (KT03 Broadness / TVAA), Severn (Uskmouth cables), Humber (suspended cable Humber), Loch Long (SC11), Devon and Somerset S/CABLE.
+4. Burghfield 650 (501), shown on the 2023 chart in R104: is it still on a current chart? If so, report it to NATS (eTOD/ENR 5.4); we draw only what the dataset holds.
+5. Multi-class airspace shown as e.g. "A,C": confirm the chart convention.
+6. Clutton Hill 600, Ashton Court balloons, Strensham heliport: on the chart but in no source we use.
 
 Zoomstack refresh done (2026-12-04): release 2026-12 is unpacked to `data/` (12,630,077,440 bytes) and recorded as current in the build report. The `one-off-data/` zip and GeoPackage (2026-04-21, about 17 GB together) are no longer used and can be deleted.
 
@@ -577,7 +586,8 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 | Coast-following danger-area boundaries stored as chords; fixed for 4 of 6 (7.3) | Hang-glider sites all being winch sites (check against chart) |
 | Zoomstack layer list (`airports` points, `sites` Air Transport polygons) | Glider primary/additional activity rule |
 | Projection maths (convergence, scale error); OSTN15 impact | Mapwarper squares beyond the three listed |
-| T/U (aerotow/winch) from ENR 5.5 name suffixes; ENR 1.1 not needed for them (7.3) | "See above" activation for Bulford, Everleigh, Imber, Larkhill |
+| T/U (aerotow/winch) from ENR 5.5 name suffixes; ENR 1.1 not needed for them (7.3) | Organiser chart checks listed in 7.3 |
+| "See above" activation (ENR 5.1) = H24 remark, solid (7.3) | |
 | OCNL normal ceilings in P/R/D remarks match chart labels (D014, D126, D128) | Inferred cable spans (7.3) |
 | Limerstone Down; Needles VRP; chart control-point fit residuals | |
 
