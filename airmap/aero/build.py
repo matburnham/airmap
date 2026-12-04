@@ -1,0 +1,290 @@
+"""Phase 2 aeronautical build: build/aero/aero.gpkg (EPSG:4326) and report.md.
+
+Layers
+  airspace     drawn AIXM airspace within the chart limit (2.4), GB only
+  matz         ENR 2.2 MATZ parts (core, stub) with limits
+  site         ENR 5.5 glider, microlight, parachute, hang-glider sites; T/U marks
+  aerodrome    AIXM + aerosite CSV (6.4); runway lines in `runway`
+  obstacle     NATS obstacles (cranes excluded); `wind_farm` areas; `cable` spans
+  vrp          NATS VRPs
+
+The report checks counts against PLAN 8 and lists every case needing review:
+multi-class airspace, coast fixes, hidden ATZs, NOTAM classification, aerodrome
+merges and the areas filtered out as outside GB.
+"""
+import csv
+import json
+import re
+import time
+from collections import Counter
+from datetime import datetime, timezone
+
+from pyproj import Transformer
+from shapely.geometry import Point
+from shapely.ops import transform, unary_union
+
+from airmap.aero import aerodromes as AD
+from airmap.aero import aixm, coast, enr22, enr55, gb, obstacle_groups
+from airmap.aero import select as S
+from airmap.build import obstacles
+from airmap.build.gio import write
+from airmap.paths import BUILD, MANIFEST, SRC
+
+OUT = BUILD / "aero"
+TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+FT_PER_FL = 100  # standard atmosphere; used only to compare limits
+
+EXPECTED = {"MATZ": 27, "glider": 81, "microlight": 76, "parachute": 28,
+            "hang_glider": 12, "danger (D)": 219, "restricted (R)": 47, "prohibited (P)": 2}
+
+AIRSPACE_SCHEMA = {
+    "layer": str, "type": str, "local_type": str, "name": str, "designator": str,
+    "ident": str, "classes": str, "lower": str, "upper": str, "lower_ft": int,
+    "upper_ft": int, "upper_plus": bool, "notam_only": bool, "coast_fixed": bool,
+    "atz_hidden": bool, "activities": str, "uuid": str,
+}
+
+
+def _ft(limit):
+    if limit is None:
+        return None
+    return int(limit.value * FT_PER_FL if limit.uom == "FL" else limit.value)
+
+
+def _short(limit):
+    """Chart label form: 'SFC', '1500', 'FL55'."""
+    if limit is None:
+        return ""
+    if limit.uom == "FL":
+        return f"FL{int(limit.value)}"
+    if limit.value == 0:
+        return "SFC"
+    return f"{int(limit.value)}"
+
+
+def _ident(a):
+    """EGD026 -> D026, EGR104 -> R104, EGP611 -> P611."""
+    m = re.match(r"EG([PRD]\d+[A-Z]?)", a.designator)
+    return m.group(1) if m else a.designator
+
+
+def _in_gb(poly):
+    c = poly.representative_point()
+    return gb.in_gb(c.x, c.y)
+
+
+def airspace_layer(report):
+    rows, all_cas, atz = [], [], []
+    multi, coast_cases, outside, above, see_above = [], [], Counter(), Counter(), set()
+    for a in aixm.parse():
+        lyr = S.layer(a)
+        if lyr is None:
+            continue
+        fx = coast.CoastFixer(a.name)
+        poly = aixm.polygon(a, fx)
+        coast_cases += fx.report
+        if not _in_gb(poly):
+            outside[(lyr, gb.region(*poly.representative_point().coords[0]))] += 1
+            continue
+        shown = S.within_chart_limit(a)
+        if not shown:
+            above[lyr] += 1
+            continue
+        if any("see above" in t.lower() for t in a.activation):
+            see_above.add(a.name.strip())
+        if len(a.classes) > 1:
+            multi.append(f"{a.name}: {','.join(a.classes)} ({_short(a.lower)}-{_short(a.upper)})")
+        attrs = {
+            "layer": lyr, "type": a.type, "local_type": a.local_type, "name": a.name.strip(),
+            "designator": a.designator, "ident": _ident(a), "classes": ",".join(a.classes),
+            "lower": _short(a.lower), "upper": _short(a.upper), "lower_ft": _ft(a.lower),
+            "upper_ft": _ft(a.upper),
+            "upper_plus": a.upper is not None and a.upper.uom == "FL" and a.upper.value == 195,
+            "notam_only": lyr in (S.DANGER, S.RESTRICTED, S.PROHIBITED) and S.notam_only(a),
+            "coast_fixed": any(c["status"] in ("coast", "override") for c in fx.report),
+            "atz_hidden": False, "activities": "|".join(a.activities), "uuid": a.uuid,
+        }
+        rows.append([attrs, poly])
+        if lyr == S.CAS:
+            all_cas.append((attrs, poly))
+        if lyr == S.ATZ:
+            atz.append([attrs, poly])
+    # ATZs wholly within controlled airspace are not shown (2.4): laterally inside the
+    # union of surface-based CAS whose upper limit is at or above the ATZ top.
+    hidden = []
+    for attrs, poly in atz:
+        top = attrs["upper_ft"] or 0
+        cover = [p for a, p in all_cas if a["lower"] == "SFC" and (a["upper_ft"] or 0) >= top]
+        if cover and poly.buffer(-1e-5).within(unary_union(cover)):
+            attrs["atz_hidden"] = True
+            hidden.append(attrs["name"])
+    report["airspace"] = {
+        "drawn_by_layer": dict(Counter(a["layer"] for a, _ in rows)),
+        "above_chart_limit": dict(above),
+        "outside_gb": {f"{k[0]} ({k[1]})": v for k, v in outside.items()},
+        "multi_class": multi,
+        "atz_hidden": sorted(hidden),
+        "notam_only": sorted({a["name"] for a, _ in rows if a["notam_only"]}),
+        "see_above": sorted(see_above),
+        "coast": [{k: v for k, v in c.items() if k in ("airspace", "note", "status",
+                                                         "chord_m", "coast_m")}
+                  for c in coast_cases],
+    }
+    return [(a, p) for a, p in rows]
+
+
+def run(log=print):
+    t0 = time.time()
+    OUT.mkdir(parents=True, exist_ok=True)
+    gpkg = OUT / "aero.gpkg"
+    if gpkg.exists():
+        gpkg.unlink()
+    report = {"built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "sources": _sources()}
+
+    air = airspace_layer(report)
+    write(gpkg, "airspace", "Polygon", 4326, air, AIRSPACE_SCHEMA)
+    log(f"airspace: {len(air)} ({time.time() - t0:.0f} s)")
+
+    zones = enr22.parse()
+    mrows = [({"name": z.name, "part": k, "lower_ft": lo, "upper_ft": up,
+               "elevation_ft": z.elevation_ft}, p)
+             for z in zones for k, lo, up, p in enr22.parts(z, zones)]
+    write(gpkg, "matz", "Polygon", 4326, mrows,
+          {"name": str, "part": str, "lower_ft": int, "upper_ft": int, "elevation_ft": int})
+    report["matz"] = {"zones": len(zones), "overrides": [z.name for z in zones if z.override]}
+
+    sites = enr55.parse()
+    keep = [s for s in sites if s.kind in ("glider", "microlight", "parachute", "hang_glider")
+            or s.training or s.unusual]
+    srows = [({"kind": s.kind, "name": s.name, "elevation_ft": s.elevation_ft,
+               "winch": s.winch, "aerotow": s.aerotow, "at_aerodrome": s.at_aerodrome,
+               "training": s.training, "unusual": s.unusual,
+               "winch_top_ft": s.winch_top_ft, "winch_label": s.winch_label or ""},
+              Point(s.lon, s.lat)) for s in keep if gb.in_gb(s.lon, s.lat)]
+    write(gpkg, "site", "Point", 4326, srows,
+          {"kind": str, "name": str, "elevation_ft": int, "winch": bool, "aerotow": bool,
+           "at_aerodrome": bool, "training": bool, "unusual": bool, "winch_top_ft": int,
+           "winch_label": str})
+    report["sites"] = {"parsed": dict(Counter(s.kind for s in sites)),
+                       "drawn_in_gb": dict(Counter(r[0]["kind"] for r in srows)),
+                       "outside_gb": [f"{s.name} ({gb.region(s.lon, s.lat)})" for s in keep
+                                      if not gb.in_gb(s.lon, s.lat)]}
+
+    ads, adrep = AD.combine()
+    ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]
+    write(gpkg, "aerodrome", "Point", 4326,
+          [({"name": a.name, "category": a.category, "icao": a.icao,
+             "elevation_ft": int(a.elevation_ft) if a.elevation_ft is not None else None,
+             "sources": "+".join(a.sources), "has_runways": bool(a.runways)},
+            Point(a.lon, a.lat)) for a in ads],
+          {"name": str, "category": str, "icao": str, "elevation_ft": int, "sources": str,
+           "has_runways": bool})
+    write(gpkg, "runway", "Line", 4326,
+          [({"aerodrome": a.name}, r) for a in ads for r in a.runways], {"aerodrome": str})
+    report["aerodromes"] = {"by_category": dict(Counter(a.category for a in ads)), **adrep}
+
+    obs = list(obstacles.parse())
+    obs = [r for r in obs if gb.in_gb(r[1].x, r[1].y)]
+    write(gpkg, "obstacle", "Point", 4326, obs, obstacles.SCHEMA)
+    wf = obstacle_groups.wind_farms(obs)
+    write(gpkg, "wind_farm", "Polygon", 4326, wf,
+          {"n": int, "major": bool, "elev_ft": int, "agl_ft": int})
+    cb = obstacle_groups.cables(obs)
+    write(gpkg, "cable", "Line", 4326, cb,
+          {"span_m": int, "inferred": bool, "top_ft": int, "remark": str})
+    report["obstacles"] = {"points": dict(Counter(a["cls"] for a, _ in obs)),
+                           "wind_farms": len(wf), "major_wind_farms": sum(a["major"] for a, _ in wf),
+                           "cable_spans": [f"{a['remark']} ({a['span_m']} m)" for a, _ in cb]}
+
+    vrps = _vrps()
+    write(gpkg, "vrp", "Point", 4326, vrps, {"name": str, "aerodrome": str})
+    report["vrp"] = len(vrps)
+
+    report["checks"] = _checks(report)
+    (OUT / "report.json").write_text(json.dumps(report, indent=1, default=str))
+    (OUT / "report.md").write_text(_markdown(report))
+    log(f"aero build: {gpkg} ({time.time() - t0:.0f} s)")
+    return report
+
+
+def _vrps():
+    src = next((SRC / "nats").glob("EG_VRP_DS_*_CSV/*.csv"))
+    def dms(s):
+        m = re.match(r"(\d{2,3})(\d{2})(\d{2}(?:\.\d+)?)([NSEW])", s.strip())
+        d, mi, se, h = m.groups()
+        v = int(d) + int(mi) / 60 + float(se) / 3600
+        return -v if h in "SW" else v
+    out = []
+    with open(src, newline="", encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            lon, lat = dms(r["Longitude"]), dms(r["Latitude"])
+            if gb.in_gb(lon, lat):
+                out.append(({"name": r["VRP name"], "aerodrome": r.get("Aerodrome", "")},
+                            Point(lon, lat)))
+    return out
+
+
+def _sources():
+    try:
+        m = json.loads(MANIFEST.read_text())["sources"]
+    except (OSError, KeyError, ValueError):
+        return {}
+    return {k: {f: v.get(f) for f in ("file_name", "effective", "airac_folder", "md5",
+                                       "stale_cache") if v.get(f) is not None}
+            for k, v in m.items() if k.startswith(("nats", "os_OpenZoomstack"))}
+
+
+def _checks(r):
+    got = {"MATZ": r["matz"]["zones"]}
+    for k in ("glider", "microlight", "parachute", "hang_glider"):
+        got[k] = r["sites"]["parsed"].get(k, 0)
+    # D/R/P counts are of the AIXM selection before the chart limit and GB filter.
+    sel = Counter(S.layer(a) for a in aixm.parse())
+    got["danger (D)"], got["restricted (R)"], got["prohibited (P)"] = \
+        sel[S.DANGER], sel[S.RESTRICTED], sel[S.PROHIBITED]
+    return {k: {"expected": v, "got": got[k], "ok": got[k] == v} for k, v in EXPECTED.items()}
+
+
+def _markdown(r):
+    L = [f"# Aeronautical build report", "", f"Built {r['built']}.", ""]
+    L += ["## Count checks (PLAN 8)", "", "| Item | Expected | Got | |", "|---|---|---|---|"]
+    for k, c in r["checks"].items():
+        L.append(f"| {k} | {c['expected']} | {c['got']} | {'ok' if c['ok'] else '**FAIL**'} |")
+    a = r["airspace"]
+    L += ["", "## Airspace", "", f"Drawn by layer: {a['drawn_by_layer']}",
+          f"Above the chart limit (not drawn): {a['above_chart_limit']}",
+          f"Outside GB (not drawn): {a['outside_gb']}", "",
+          "### More than one class (display rule to decide, PLAN 2.4)", ""]
+    L += [f"- {m}" for m in a["multi_class"]] or ["- none"]
+    L += ["", "### ATZs hidden inside controlled airspace", ""]
+    L += [f"- {m}" for m in a["atz_hidden"]] or ["- none"]
+    L += ["", "### Coast-following boundaries (trap 2)", "",
+          "| Airspace | Note | Result | Chord m | Coast m |", "|---|---|---|---|---|"]
+    for c in a["coast"]:
+        L.append(f"| {c['airspace']} | {c['note'][:60]} | {c['status']} | "
+                 f"{c.get('chord_m', '')} | {c.get('coast_m', '')} |")
+    L += ["", f"### NOTAM-only areas (broken boundary): {len(a['notam_only'])}", "",
+          ", ".join(a["notam_only"]), "",
+          "Activation given only as 'See above.' (drawn solid; check ENR 5.1): "
+          + ", ".join(a["see_above"]), ""]
+    L += ["## MATZ", "", f"{r['matz']['zones']} zones; reviewed overrides: "
+          f"{', '.join(r['matz']['overrides'])}", ""]
+    s = r["sites"]
+    L += ["## ENR 5.5 sites", "", f"Parsed: {s['parsed']}", f"Drawn (GB): {s['drawn_in_gb']}",
+          f"Outside GB: {', '.join(s['outside_gb'])}", ""]
+    ad = r["aerodromes"]
+    L += ["## Aerodromes", "", f"By category (GB): {ad['by_category']}", "",
+          f"- Not flagged for any sheet (not drawn): {', '.join(ad['unflagged'])}",
+          f"- Not flagged, kept because military: {', '.join(ad.get('unflagged_kept', []))}",
+          f"- Navaid rows merged: {len(ad['nav_merged'])}; unmatched: {', '.join(ad['nav_unmatched'])}",
+          f"- AIXM = CSV: {', '.join(ad['aixm_matched'])}",
+          f"- Near but different (kept both): {'; '.join(ad['name_conflicts'])}", ""]
+    o = r["obstacles"]
+    L += ["## Obstacles", "", f"Points (GB, cranes excluded): {o['points']}",
+          f"Wind farms: {o['wind_farms']} ({o['major_wind_farms']} with 10+ turbines)", "",
+          "Inferred cable spans (review against the chart):", ""]
+    L += [f"- {c}" for c in o["cable_spans"]]
+    L += ["", f"## VRPs: {r['vrp']}", "", "## Sources", "", "```",
+          json.dumps(r["sources"], indent=1), "```", ""]
+    return "\n".join(L)

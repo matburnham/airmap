@@ -92,3 +92,18 @@ def within_chart_limit(a):
     if lo.value == 55:
         return a.minimum is None or a.minimum.value <= CHART_TOP_FT
     return False
+
+
+# Boundary style for P/R/D areas (PLAN 6.1): broken where the area is active only when
+# notified by NOTAM; solid where it has published hours ("...; and as activated by
+# NOTAM") or no activation statement (H24 or not stated). Reviewed exceptions by name.
+NOTAM_OVERRIDES = {}
+
+
+def notam_only(a):
+    if a.name in NOTAM_OVERRIDES:
+        return NOTAM_OVERRIDES[a.name]
+    text = " ".join(a.activation).lower()
+    if "and as activated by notam" in text:
+        return False
+    return "activated by notam" in text or "published by notam" in text

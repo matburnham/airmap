@@ -84,6 +84,7 @@ class Airspace:
     minimum: Limit = None
     notes: list = field(default_factory=list)
     segments: list = field(default_factory=list)
+    activation: list = field(default_factory=list)  # AirspaceActivation note texts
 
     @property
     def key(self):
@@ -173,7 +174,10 @@ def parse(path=None):
             activities=sorted({a.text for a in ts.iterfind(".//aixm:activity", NS) if a.text}),
             lower=_limit(vol, "lower"), upper=_limit(vol, "upper"),
             minimum=_limit(vol, "minimum"),
-            notes=notes, segments=segs)
+            notes=notes, segments=segs,
+            activation=[" ".join((t.text or "").strip() for t in n.iterfind(".//aixm:note", NS))
+                        for n in ts.findall("aixm:activation/aixm:AirspaceActivation/"
+                                            "aixm:annotation/aixm:Note", NS)])
         el.clear()
 
 

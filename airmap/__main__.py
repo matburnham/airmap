@@ -30,6 +30,11 @@ def cmd_compare_build(a):
     compare.build(a.squares, a.cand, a.skip_terrain)
 
 
+def cmd_aero_build(a):
+    from airmap.aero import build
+    build.run()
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="airmap")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -51,6 +56,8 @@ def main(argv=None):
     cb.add_argument("--cand", action="append", help="A, B or C (default all)")
     cb.add_argument("--skip-terrain", action="store_true")
     cb.set_defaults(func=cmd_compare_build)
+    ab = sub.add_parser("aero-build", help="Phase 2: build/aero/aero.gpkg and report.md")
+    ab.set_defaults(func=cmd_aero_build)
     a = p.parse_args(argv)
     try:
         a.func(a)

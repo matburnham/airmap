@@ -155,8 +155,13 @@ def combine(aixm_ads=None, csv_rows=None):
     sites = []
     for r, a in csv_rows:
         if not a.sheets:
-            report["unflagged"].append(f"{a.name} ({a.category})")
-            continue
+            # Active military aerodromes are kept even when unflagged (Waddington and
+            # Merryfield have MATZs); others follow the sheet flags (6.4).
+            if a.category == "military":
+                report.setdefault("unflagged_kept", []).append(a.name)
+            else:
+                report["unflagged"].append(f"{a.name} ({a.category})")
+                continue
         sites.append(a)
     navs = [a for a in sites if a.category == "nav"]
     sites = [a for a in sites if a.category != "nav"]
