@@ -44,8 +44,20 @@ def test_portland_follows_the_coast(coastal):
     assert poly.is_valid and chord.length > 0
 
 
-def test_unresolvable_cases_keep_the_chord_and_are_reported(coastal):
-    statuses = [c["status"] for _, _, r in coastal["RAASAY"] for c in r]
-    assert any(s.startswith("chord kept") for s in statuses)
-    (_, _, r), = coastal["CAPE WRATH (SOUTH EAST)"]
-    assert r[0]["status"].startswith("chord kept")
+def test_hand_traces_replace_unresolvable_chords(coastal):
+    """Raasay/Rona (two islands) and Cape Wrath SE (round Loch Eriboll) cannot be
+    walked automatically; their reviewed hand traces are used and give valid areas."""
+    raasay = [c for _, _, r in coastal["RAASAY"] for c in r if "Rona" in c["note"]]
+    assert raasay and all(c["status"] == "hand trace (override)" for c in raasay)
+    assert all(c["coast_m"] > c["chord_m"] for c in raasay)
+    (a, poly, r), = coastal["CAPE WRATH (SOUTH EAST)"]
+    assert r[0]["status"] == "hand trace (override)" and r[0]["coast_m"] > 50000
+    assert all(p.is_valid for _, p, _ in coastal["RAASAY"]) and poly.is_valid
+
+
+def test_without_override_the_chord_is_kept_and_reported(monkeypatch):
+    monkeypatch.setattr(coast, "OVERRIDES", {})
+    (a,) = [a for a in aixm.parse() if a.name == "CAPE WRATH (SOUTH EAST)"]
+    fx = coast.CoastFixer(a.name)
+    aixm.polygon(a, fx)
+    assert fx.report[0]["status"].startswith("chord kept")

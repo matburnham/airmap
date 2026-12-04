@@ -10,11 +10,15 @@ between their projections. If the vertices are not near one ring, or the path is
 implausibly long against the chord (an estuary or a different island), the chord is
 kept and the case is reported for a reviewed override (OVERRIDES, by airspace name
 and vertex).
+
+An override is a hand trace: a list of legs, each a walk along the drawn coast with
+the land on a stated side (no shortest-way guess), or a straight hop between islands.
 """
 import re
 
 from pyproj import Transformer
 from shapely.geometry import LineString, Point, box
+from shapely.geometry.polygon import orient
 from shapely.ops import substring, unary_union
 
 from airmap.build.candidates import ZS
@@ -29,8 +33,68 @@ SIMPLIFY_M = 10.0     # as the drawn land (airmap.build.candidates.zs_land)
 TO_BNG = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
 
-# Reviewed replacement paths (lon, lat), keyed by (airspace name, vertex note prefix).
-OVERRIDES = {}
+# Reviewed hand traces, keyed by (airspace name, start of the vertex note). Each leg is
+# (kind, to): kind "coast" walks the drawn coast with the land on the left (walking
+# from the vertex towards `to`), "coast_right" with the land on the right, "line" is a
+# straight hop; `to` is (lon, lat), or None for the next published vertex. Organiser
+# to check against the current CAA chart (PLAN 7.3).
+OVERRIDES = {
+    # The boundary runs north up the east coast of Raasay, crosses Caol Rona at its
+    # narrowest point, then up the east coast of Rona to the next vertex.
+    ("RAASAY", "then along the east coast of Raasay and Rona"): [
+        ("coast", (-5.99101, 57.50595)),
+        ("line", (-5.98045, 57.51492)),
+        ("coast", None),
+    ],
+    # The literal coast west from near Whiten Head into the Kyle of Durness: round
+    # Loch Eriboll and Faraid Head (about 97 km against a 17.6 km chord).
+    ("CAPE WRATH (SOUTH EAST)", "then along the coastline"): [
+        ("coast", None),
+    ],
+}
+LEG_PAD_M = 20000.0
+
+
+def _oriented_rings(geom):
+    """Rings with the land on the left when walked forwards."""
+    for poly in getattr(geom, "geoms", [geom]):
+        poly = orient(poly, 1.0)
+        yield poly.exterior
+        yield from poly.interiors
+
+
+def _leg(a, b, land_left):
+    """Coast path (BNG coords) from point a to point b with the land on one side."""
+    bb = (min(a.x, b.x) - LEG_PAD_M, min(a.y, b.y) - LEG_PAD_M,
+          max(a.x, b.x) + LEG_PAD_M, max(a.y, b.y) + LEG_PAD_M)
+    frame = box(*bb)
+    land = unary_union([g for _, g in read(ZS, "land", bb)]).intersection(frame)
+    d, ring = min(((max(r.distance(a), r.distance(b)), r) for r in _oriented_rings(land)),
+                  key=lambda t: t[0])
+    if d > NEAR_M:
+        raise ValueError(f"override leg ends are not on one coast ({d:.0f} m)")
+    f, bwd = _walk(ring, ring.project(a), ring.project(b))
+    path = LineString(f if land_left else bwd)
+    if path.distance(frame.exterior) <= 1.0:
+        raise ValueError("override leg runs off the search area")
+    return list(path.simplify(SIMPLIFY_M).coords)
+
+
+def _trace(legs, v, qv):
+    pos = Point(*TO_BNG.transform(v.lon, v.lat))
+    out = [(pos.x, pos.y)]
+    for kind, to in legs:
+        if to is None:
+            if qv is None:
+                raise ValueError("override ends at the next vertex, which is an arc")
+            to = (qv.lon, qv.lat)
+        nxt = Point(*TO_BNG.transform(*to))
+        if kind == "line":
+            out.append((nxt.x, nxt.y))
+        else:
+            out.extend(_leg(pos, nxt, kind == "coast")[1:])
+        pos = nxt
+    return out
 
 
 def _rings(geom):
@@ -65,10 +129,15 @@ class CoastFixer:
         case = {"airspace": self.name, "note": v.note, "from": (v.lon, v.lat),
                 "to": (qv.lon, qv.lat) if qv else None}
         self.report.append(case)
-        key = (self.name, v.note[:40])
-        if key in OVERRIDES:
-            case["status"] = "override"
-            return [(v.lon, v.lat), *OVERRIDES[key]]
+        legs = next((l for (n, note), l in OVERRIDES.items()
+                     if n == self.name and v.note.startswith(note)), None)
+        if legs is not None:
+            path = LineString(_trace(legs, v, qv))
+            q = qv and Point(*TO_BNG.transform(qv.lon, qv.lat))
+            case.update(status="hand trace (override)", coast_m=round(path.length),
+                        chord_m=round(Point(path.coords[0]).distance(q)) if q else None)
+            coords = [TO_LL.transform(x, y) for x, y in path.coords]
+            return [(v.lon, v.lat), *coords[1:-1]]
         if qv is None:
             case["status"] = "chord kept: next vertex is an arc"
             return None
