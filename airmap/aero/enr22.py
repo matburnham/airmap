@@ -1,0 +1,196 @@
+"""MATZ from AIP ENR 2.2 para 2.4 (PLAN 6.1; not in the AIXM).
+
+Each row gives the mid-point of the longest runway, the core radius and limits, and up
+to two stubs as "heading to AD / length / limits". A stub is 4 NM wide (2 NM either
+side of the centre-line), projected outward from the core along the reciprocal of the
+heading, from the core edge to core radius + length. Exceptions described only in the
+Remarks column are in reference/matz_overrides.yaml (reviewed).
+
+Output parts carry their own limits (core from the surface, stubs from 1000 ft AAL),
+so the chart can draw the outline of the union and the core/stub division.
+"""
+import html
+import math
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+from pyproj import Transformer
+from shapely.affinity import rotate, translate
+from shapely.geometry import Point, Polygon, box
+from shapely.ops import transform, unary_union
+
+from airmap.paths import CACHE, ROOT
+
+NM = 1852.0
+STUB_HALF_WIDTH_NM = 2.0
+OVERRIDES = ROOT / "reference" / "matz_overrides.yaml"
+EXPECTED_ROWS = 27
+
+
+class Enr22Error(ValueError):
+    pass
+
+
+@dataclass
+class Stub:
+    heading: float      # deg T, inbound to the aerodrome
+    length_nm: float
+    upper_ft: int
+    lower_ft: int       # 0 = surface
+
+
+@dataclass
+class Matz:
+    name: str
+    lat: float
+    lon: float
+    elevation_ft: int
+    radius_nm: float
+    upper_ft: int
+    lower_ft: int
+    stubs: list = field(default_factory=list)
+    remark: str = ""
+    override: dict = None
+
+
+def source():
+    pages = sorted((CACHE / "nats" / "aip_html").glob("*-AIRAC/EG-ENR-2.2-en-GB.html"))
+    if not pages:
+        raise Enr22Error("ENR 2.2 page not fetched (bin/airmap fetch --only nats)")
+    return pages[-1]
+
+
+def _cells(row):
+    out = []
+    for c in re.findall(r"<t[dh]\b.*?</t[dh]>", row, re.S):
+        t = re.sub(r"<br\s*/?>", " / ", c)
+        t = re.sub(r"<[^>]+>", "", t)
+        out.append(re.sub(r"\s+", " ", html.unescape(t)).strip())
+    return out
+
+
+def _dms(d, hemi, deg_digits):
+    deg = int(d[:deg_digits])
+    mi = int(d[deg_digits:deg_digits + 2])
+    se = float(d[deg_digits + 2:])
+    v = deg + mi / 60 + se / 3600
+    return -v if hemi in "SW" else v
+
+
+POS = re.compile(r"(\d{6}(?:\.\d+)?)([NS])\s*(\d{7}(?:\.\d+)?)([EW])")
+UPPER = re.compile(r"Upper Limit:\s*(\d+)\s*FT", re.I)
+LOWER = re.compile(r"Lower Limit:\s*(SFC|\d+)", re.I)
+STUB = re.compile(r"^(\d{3})\s*/?\s*(\d+(?:\.\d+)?)\s*NM")
+
+
+def _limits(text):
+    up, lo = UPPER.search(text), LOWER.search(text)
+    if not up or not lo:
+        raise Enr22Error(f"limits not found in {text!r}")
+    return int(up.group(1)), 0 if lo.group(1).upper() == "SFC" else int(lo.group(1))
+
+
+def parse(path=None):
+    s = Path(path or source()).read_text(encoding="utf-8")
+    k = s.find("MATZ Participating Aerodromes")
+    if k < 0:
+        raise Enr22Error("para 2.4 table not found")
+    rows = re.findall(r"<tr\b.*?</tr>", s[k:s.find("</table>", k)], re.S)
+    overrides = yaml.safe_load(OVERRIDES.read_text())
+    out = []
+    for r in rows:
+        c = _cells(r)
+        if len(c) < 8 or not POS.search(c[0]):
+            continue  # header and column-number rows
+        m = POS.search(c[0])
+        name = c[0][:m.start()].strip(" /")
+        lat, lon = _dms(m.group(1), m.group(2), 2), _dms(m.group(3), m.group(4), 3)
+        remark = c[7] if c[7] not in ("—", "-") else ""
+        ov = overrides.get(name)
+        if ov is not None and not remark.startswith(ov["remark_starts"]):
+            raise Enr22Error(f"{name}: remark changed; review reference/matz_overrides.yaml")
+        if "rectangle" in (ov or {}):
+            z = Matz(name, lat, lon, int(c[1]), ov["core_radius"], ov["limits"]["upper"],
+                     ov["limits"]["core_lower"], [], remark, ov)
+            out.append(z)
+            continue
+        rad = re.search(r"Radius:\s*(\d+(?:\.\d+)?)\s*NM", c[2])
+        if not rad:
+            raise Enr22Error(f"{name}: core radius not found in {c[2]!r}")
+        up, lo = _limits(c[2])
+        stubs = []
+        for cell in (c[3], c[4]):
+            if cell in ("—", "-", ""):
+                continue
+            sm = STUB.match(cell)
+            if not sm:
+                raise Enr22Error(f"{name}: stub not understood: {cell!r}")
+            su, sl = _limits(cell)
+            stubs.append(Stub(float(sm.group(1)), float(sm.group(2)), su, sl))
+        out.append(Matz(name, lat, lon, int(c[1]), float(rad.group(1)), up, lo, stubs,
+                        remark, ov))
+    if len(out) != EXPECTED_ROWS:
+        raise Enr22Error(f"{len(out)} MATZ rows, expected {EXPECTED_ROWS}: review the table")
+    missing = set(overrides) - {z.name for z in out}
+    if missing:
+        raise Enr22Error(f"overrides for unknown MATZ: {missing}")
+    return out
+
+
+# --- geometry -----------------------------------------------------------------
+
+def _local(z):
+    """Azimuthal equidistant projection centred on the aerodrome (metres)."""
+    proj = f"+proj=aeqd +lat_0={z.lat} +lon_0={z.lon} +ellps=WGS84 +units=m"
+    fwd = Transformer.from_crs("EPSG:4326", proj, always_xy=True)
+    inv = Transformer.from_crs(proj, "EPSG:4326", always_xy=True)
+    return fwd, inv
+
+
+def _bearing_rect(bearing, near, far, left, right):
+    """Rectangle along `bearing` (deg T) from `near` to `far` metres from the origin,
+    `left`/`right` metres either side (looking outward along the bearing)."""
+    r = box(near, -right, far, left)            # along +x, left is +y
+    return rotate(r, 90 - bearing, origin=(0, 0))  # x axis -> bearing
+
+
+def parts(z, all_matz=None):
+    """[(kind, lower_ft, upper_ft, Polygon lon/lat)] for one MATZ."""
+    fwd, inv = _local(z)
+    to_ll = lambda g: transform(inv.transform, g)
+    ov = z.override or {}
+    core = Point(0, 0).buffer(z.radius_nm * NM, 256)
+    if "rectangle" in ov:
+        rc = ov["rectangle"]
+        rect = _bearing_rect(rc["axis"], -rc["length"] / 2 * NM, rc["length"] / 2 * NM,
+                             rc["width"] / 2 * NM, rc["width"] / 2 * NM)
+        dx = rc["offset"] * NM * math.sin(math.radians(rc["offset_bearing"]))
+        dy = rc["offset"] * NM * math.cos(math.radians(rc["offset_bearing"]))
+        rect = translate(rect, dx, dy)
+        lim = ov["limits"]
+        return [("core", lim["core_lower"], lim["upper"], to_ll(rect.intersection(core))),
+                ("stub", lim["outer_lower"], lim["upper"], to_ll(rect.difference(core)))]
+    out = []
+    core_parts = [core]
+    if ov.get("join_east_with") and all_matz:
+        other = next(m for m in all_matz if m.name == ov["join_east_with"])
+        ox, oy = fwd.transform(other.lon, other.lat)
+        r1, r2 = z.radius_nm * NM, other.radius_nm * NM
+        core_parts.append(Polygon([(0, 0), (r1, 0), (ox + r2, oy), (ox, oy)]))
+    out.append(("core", z.lower_ft, z.upper_ft, to_ll(unary_union(core_parts))))
+    south = ov.get("stub_width_south")
+    for s in z.stubs:
+        out_bearing = (s.heading + 180) % 360
+        left = right = STUB_HALF_WIDTH_NM * NM
+        if south:
+            # The side of the centre-line facing south gets the extended width.
+            left_bearing = (out_bearing - 90) % 360
+            if 90 < left_bearing < 270:
+                left = south * NM
+            else:
+                right = south * NM
+        rect = _bearing_rect(out_bearing, 0, (z.radius_nm + s.length_nm) * NM, left, right)
+        out.append(("stub", s.lower_ft, s.upper_ft, to_ll(rect.difference(core))))
+    return out

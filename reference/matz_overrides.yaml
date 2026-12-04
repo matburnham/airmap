@@ -1,0 +1,27 @@
+# Reviewed MATZ exceptions (PLAN 6.1): shapes the ENR 2.2 para 2.4 table describes
+# only in its Remarks column. Keyed by the table's MATZ designation. Distances in NM,
+# bearings in degrees true. Checked against the 2026-11-26 remarks; a remark that
+# changes on a later cycle fails the build (remark_starts must still match).
+
+Warton:
+  remark_starts: "Non-standard MATZ with the following dimensions"
+  # "A rectangle of airspace, 20 NM x 6 NM. The major axis is centred on the ARP,
+  # aligned with the major runway headings 071/251 and off-set 1 NM to the south.
+  # The portion within the part circle radius 5 NM centred on the ARP extends from
+  # the surface to 3055 FT ALT. The remainder extends from 1055 FT ALT to 3055 FT ALT."
+  rectangle: {length: 20, width: 6, axis: 71, offset: 1, offset_bearing: 161}
+  core_radius: 5
+  limits: {upper: 3055, core_lower: 0, outer_lower: 1055}
+
+Mildenhall:
+  remark_starts: "Non-standard extension to both stubs"
+  # "Non-standard extension to both stubs - 5 NM south of extended centre-lines."
+  stub_width_south: 5
+  # "Non-standard demarcation of the 5 NM circles which are joined by a straight line
+  # at their most easterly points." (with Lakenheath)
+  join_east_with: Lakenheath
+
+Culdrose:
+  remark_starts: "Culdrose Combined MATZ is formed with the Predannack MATZ"
+  # Combined MATZ: the union of the two zones, which the chart outline gives anyway.
+  combined_with: Predannack

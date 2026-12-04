@@ -1,0 +1,65 @@
+"""MATZ from ENR 2.2 para 2.4 (2026-11-26 page)."""
+import pytest
+import yaml
+from shapely.ops import unary_union
+
+from airmap.aero import aixm, enr22
+
+NM2 = 1.852 ** 2
+
+
+@pytest.fixture(scope="module")
+def zones():
+    return {z.name: z for z in enr22.parse()}
+
+
+def area_nm2(z, zones):
+    return aixm.geodesic_area_km2(unary_union([p for *_, p in enr22.parts(z, list(zones.values()))])) / NM2
+
+
+def test_count_and_names(zones):
+    assert len(zones) == 27
+    assert {"Benson", "Boscombe Down", "Middle Wallop", "Yeovilton", "Warton"} <= set(zones)
+
+
+def test_standard_zone(zones):
+    z = zones["Benson"]
+    assert (z.radius_nm, z.upper_ft, z.lower_ft, z.elevation_ft) == (5, 3203, 0, 203)
+    assert [(s.heading, s.length_nm, s.lower_ft) for s in z.stubs] == [(8, 5, 1203), (188, 5, 1203)]
+    assert 118 < area_nm2(z, zones) < 122  # 5 NM circle + two 5 x 4 NM stubs
+
+
+def test_stub_points_away_from_inbound_heading(zones):
+    """Odiham's stub is 'heading 093 to AD': it lies west of the aerodrome."""
+    z = zones["Odiham"]
+    (_, _, _, stub), = [p for p in enr22.parts(z) if p[0] == "stub"]
+    assert stub.centroid.x < z.lon - 0.05
+
+
+def test_merged_cell_stub(zones):
+    """Wattisham's second stub cell reads '2285 NM' (separators missing)."""
+    assert [(s.heading, s.length_nm) for s in zones["Wattisham"].stubs] == [(48, 5), (228, 5)]
+
+
+def test_warton_rectangle(zones):
+    z = zones["Warton"]
+    ps = enr22.parts(z)
+    assert [(k, lo, up) for k, lo, up, _ in ps] == [("core", 0, 3055), ("stub", 1055, 3055)]
+    assert 119 < area_nm2(z, zones) < 121  # 20 x 6 NM
+    # Offset 1 NM south of the ARP.
+    assert unary_union([p for *_, p in ps]).centroid.y < z.lat - 0.01
+
+
+def test_lakenheath_mildenhall_joined(zones):
+    m = area_nm2(zones["Mildenhall"], zones)
+    assert m > 150  # widened stubs and the eastern join
+
+
+def test_changed_remark_fails(tmp_path, monkeypatch):
+    ov = yaml.safe_load(enr22.OVERRIDES.read_text())
+    ov["Warton"]["remark_starts"] = "Something else"
+    f = tmp_path / "ov.yaml"
+    f.write_text(yaml.safe_dump(ov))
+    monkeypatch.setattr(enr22, "OVERRIDES", f)
+    with pytest.raises(enr22.Enr22Error):
+        enr22.parse()
