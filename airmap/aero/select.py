@@ -1,0 +1,94 @@
+"""Which airspaces are drawn (PLAN 2.4, 5.6, 6.1, 6.2).
+
+SELECTION maps (type, localType, activity) to a chart layer, or to None (not drawn,
+with the reason). Any combination not listed fails the build, so a new kind of
+airspace in a later AIRAC cycle is looked at before it is drawn or dropped.
+Seeded from the 2026-11-26 file (every combination present is listed).
+"""
+
+CAS = "cas"            # controlled airspace: CTA, CTR, TMA (class letter, limits, banding)
+ATZ = "atz"
+TMZ = "tmz"
+RMZ = "rmz"
+PROHIBITED = "prohibited"
+RESTRICTED = "restricted"
+DANGER = "danger"
+PARACHUTE = "parachute"
+HANGGLIDING = "hang_glider"
+
+# (type, localType, activities joined by "|") -> (layer or None, reason)
+SELECTION = {
+    ("CTA", "", ""): (CAS, ""),
+    ("CTR", "", ""): (CAS, ""),
+    ("TMA", "", ""): (CAS, ""),
+    ("RAS", "LFZ", "AD_TFC"): (CAS, "St Athan Local Flying Zone: class D from the surface"),
+    ("RAS", "ATZ", "AD_TFC"): (ATZ, ""),
+    ("OTHER:TMZ", "TMZ", ""): (TMZ, ""),
+    ("RAS", "TMZ", ""): (TMZ, ""),
+    ("RAS", "RMZ", ""): (RMZ, ""),
+    ("P", "", ""): (PROHIBITED, ""),
+    ("R", "", ""): (RESTRICTED, ""),
+    ("D", "", ""): (DANGER, ""),
+    ("D", "", "EXERCISE"): (DANGER, "Aberporth, West Wales: danger areas carrying an activity"),
+    ("D_OTHER", "", "PARACHUTE"): (PARACHUTE, ""),
+    ("D_OTHER", "", "HANGGLIDING"): (HANGGLIDING, ""),
+    # Not drawn.
+    ("R", "RPZ", ""): (None, "drone runway protection zone (trap 1)"),
+    ("R", "FRZ", ""): (None, "drone flight restriction zone (trap 1)"),
+    ("RAS", "FBZ", ""): (None, "drone flight restriction zone; no limits (trap 4)"),
+    ("D_OTHER", "FBZ", "EXERCISE"): (None, "no limits (trap 4)"),
+    ("RAS", "NPZ", ""): (None, "above FL245"),
+    ("RAS", "FRA", ""): (None, "free route airspace, above FL195"),
+    ("FIR", "", ""): (None, "flight information region"),
+    ("UIR", "", ""): (None, "upper information region"),
+    ("D_OTHER", "", "OTHER:KITE"): (None, "6.2 future: kite sites"),
+    ("D_OTHER", "", "OTHER:ROCKET"): (None, "6.2 future: rocket sites"),
+    ("D_OTHER", "", "HI_RADIO"): (None, "6.2 future: HIRTA"),
+    ("D_OTHER", "", "GAS"): (None, "6.2 future: gas venting"),
+    ("D_OTHER", "", "LASER"): (None, "6.2 future: laser sites"),
+    ("D_OTHER", "", "SHOOTING"): (None, "6.2 future: small-arms ranges"),
+    ("D_OTHER", "", "EXERCISE"): (None, "6.2 future: exercise areas"),
+    ("D_OTHER", "", "MILOPS"): (None, "6.2 future: military operations areas"),
+    ("D_OTHER", "", "RADIOSONDE"): (None, "6.2 future: radiosonde sites"),
+    ("D_OTHER", "AIAA", "MILOPS"): (None, "6.2 future: AIAA"),
+    ("D_OTHER", "ADVISORY RADIO AREAS", "MILOPS"): (None, "advisory radio area, above 5000 ft"),
+    ("D_OTHER", "ATA", "MILOPS"): (None, "aerial tactics area, above 5000 ft"),
+    ("D_OTHER", "TRA", "MILOPS"): (None, "temporary reserved area, FL195+"),
+    ("D_OTHER", "TRAG", "MILOPS"): (None, "temporary reserved area (GAT)"),
+    ("D_OTHER", "REFUEL", "MILOPS"): (None, "air-to-air refuelling area"),
+    ("D_OTHER", "E3 ORBIT AREAS", "OTHER"): (None, "E3 orbit area (trap 4)"),
+    ("D_OTHER", "E3 ORBIT LOBE AREAS", "OTHER"): (None, "E3 orbit lobe; no limits (trap 4)"),
+    ("D_OTHER", "E7 OPERATING AREA", "OTHER"): (None, "E7 operating area"),
+    ("D_OTHER", "FLARES AND ILLUMINANTS", "OTHER"): (None, "6.2 future"),
+    ("D_OTHER", "MET RESEARCH AREA", "OTHER"): (None, "met research flights"),
+    ("D_OTHER", "OFF-SHORE SAFETY AREAS", "OTHER"): (None, "offshore safety area"),
+}
+
+CHART_TOP_FT = 5000
+
+
+class SelectionError(KeyError):
+    pass
+
+
+def layer(a):
+    """Chart layer for an Airspace, or None. Unknown combinations raise."""
+    try:
+        return SELECTION[a.key][0]
+    except KeyError:
+        raise SelectionError(f"unmapped airspace combination {a.key} ({a.name})") from None
+
+
+def within_chart_limit(a):
+    """Legend rule (PLAN 2.4): shown if the base is at or below 5000 ft ALT; a base of
+    FL55 is also shown unless a minimum altitude above 5000 ft applies."""
+    lo = a.lower
+    if lo is None:
+        raise SelectionError(f"{a.name}: drawn layer without limits")
+    if lo.uom == "FT":
+        return lo.value <= CHART_TOP_FT
+    if lo.value < 55:
+        return True
+    if lo.value == 55:
+        return a.minimum is None or a.minimum.value <= CHART_TOP_FT
+    return False
