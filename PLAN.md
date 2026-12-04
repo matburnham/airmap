@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Next: Phase 3. Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 1 review sheets ready for the organiser (7.5). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -531,6 +531,36 @@ Fresh session (11.2). Read `aixm.py`, `select.py`, `coast.py`, `build.py`, `gb.p
 
 Outcome (organiser, 2026-12-04): both items settled; the CAS label rule in 2.4 was rewritten ("+" above the chart limit, apostrophe for feet, no class on ATZ/TMZ), commit after `c117f12`. Review PDFs: only `review_iow_west.pdf` was re-rendered to check the new labels; re-render the others with the next Phase 3 round.
 
+### 7.5 Phase 3 progress (2026-12-04)
+
+**Round 1: aeronautical symbology** (commits `91492fe`, `71e37d5`). Review sheets: `build/chart/review_<square>.pdf` for all six squares (A3; CAA chart scan beside our chart at 1:250,000, notes and the round's questions on the right, the square's airspace listing below). Rebuild: `bin/airmap aero-build && bin/airmap --sh "python3 -m airmap.render.chart_sheet"` (aero build 17 s; six sheets 12 s). Each sheet holds one raster, the chart scan; our panel is vector and all fonts are embedded.
+
+Build ([airmap/aero/bands.py](airmap/aero/bands.py), run by `aero-build`, layers in `aero.gpkg`):
+- **Banding on the snapped union (2.4).** Displayed CAS is cut into disjoint regions; where volumes overlap the lowest base governs, then the stricter class. Regions with the same label are dissolved and split into connected parts, each named after the volume covering most of it. The union is closed by 20 m before banding, and gaps between regions go to the neighbour sharing most boundary, so separately densified shared edges do not show as level changes (tested: an 8 m mismatch gives one region and no narrow band). Wide band 2.5 mm (625 m) inside the union's extremity, coloured by the region it lies in; narrow band 1.0 mm centred on each level change, each half in its own side's colour; bands are disjoint, so translucent tints never double. GB: 188 regions. Volumes that govern no region (wholly under a lower volume, so unlabelled): Holyhead CTA 17, St Athan LFZ (listed in the report).
+- `sfc_tint`: one layer for surface-based CAS regions and visible ATZs (no double tint). `prd_band`: 2.5 mm inside band of each P/R/D area. `matz_union`: all MATZ parts dissolved, so amalgamated zones show one outline. `cas_label_line`: each region's boundary offset inwards by half the wide band (mid-band on the extremity, just inside the narrow band at a level change); `cas_label_point` for regions too small for a 6 km line.
+- **Runway patterns (6.4):** aerodromes without AIXM runways take OSM `aeroway=runway` within 2 km of the runway midpoint, if hard: surface asphalt, concrete etc., or untagged at military, disused and licensed fields (not at unlicensed strips). Grass strips keep the minor-aerodrome symbol, as the legend's "hard runway pattern" implies. Result: military 39 of 60, unlicensed 31 of 294, disused 36 of 175 have patterns.
+- Turbines carry `farm`, `farm_major`, `farm_top`: a major farm (10+) is drawn as one shaded area with only its highest turbine; in any farm only the highest turbine is labelled.
+
+Style ([airmap/render/aero_style.py](airmap/render/aero_style.py); the Phase 2 review styles in `style.py` stay for `aero_sheet`):
+- CAS: translucent bands, class A magenta, D blue-violet, E pale violet; C drawn as D (no legend entry). Label along the line: "SOLENT CTA [D] 2000'+" with the class letter reversed out of a filled box (QGIS HTML label, `background-color`; stays vector). Label name = AIXM name without the sector number.
+- ATZ magenta dots; MATZ dotted outline with faint fill and "MATZ" on the core; TMZ/RMZ scallops inside the boundary (`forceRHR`; checked); P/R/D crimson boundary, dashed when NOTAM-activated, hatched band, label as in 7.3.
+- Aerodromes: runway pattern 1.0 mm (civil blue-violet, government magenta, disused grey-violet); minor-aerodrome disc; heliport H circle; disused dashed circle; label NAME and elevation (aerosite county suffix dropped). Sites: G and M circles, winch label "/n.n"; "G/n.n" beside an aerodrome; parachute and hang-glider glyphs (original artwork); T/U marks.
+- Draw order: obstacles above VRP markers (a VRP's white disc hid the Clifton obstacle). Obstacle and site labels may overlap other text when there is no free position.
+- QGIS findings: a feature that matches no renderer rule is **not labelled** (aerodromes with runway patterns, "G/n.n" and T/U marks need an invisible symbol rule); a feature whose label text is NULL is **not a label obstacle** (labels covered the parachute glyph), so the site and aerodrome layers add a blocking rule (`drawLabels = False`).
+
+Spot checks against the chart squares (screen, round 1): Bristol CTR label inside the circle as on the chart, Bristol runway, CTA bands; Reading LTMA level changes as narrow bands with labels either side, R104/2.4 and R101/2.4 hatched, Blackbushe and White Waltham ATZ dots; Salisbury Plain D125/50.0, D128/1.4 OCNL/50.0, D126/1.4 OCNL/FL90, Upavon G/3.6, Netheravon parachute and ATZ, Boscombe Down military runway pattern and CMATZ; IoW Solent CTA band, Limerstone 550 /2.6; Portland coastal D areas; Malvern Croft Farm, D218B/FL240. Not yet exercised by any square: TMZ/RMZ, major wind farm, cable, microlight circle.
+
+**Questions for the organiser (round 1; also printed on the sheets):**
+1. Band widths (wide 2.5 mm, narrow 1.0 mm) and tint strength.
+2. Narrow band centred on the level change, half in each side's colour: acceptable?
+3. Class C has no legend entry: drawn like D.
+4. CAS label name: full AIXM name without sector number ("LONDON TMA"); the chart abbreviates ("LTMA").
+5. Aerodrome labels: name and elevation only (ICAO code and frequency are 6.2).
+6. Add review squares for features not yet seen: a TMZ, a major wind farm, a cable crossing (e.g. Severn), a microlight site. The chart scan (map 52803) reaches 52.7°N, which limits the choice.
+7. Style source (5.1): the style is in Python while it changes every round. Proposal: export per-layer QML files at the end of Phase 3 and make them the source then (or keep Python as the source and drop the QML aim).
+
+**6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
+
 ## 8. Acceptance criteria (proposed)
 
 | Area | Criterion |
@@ -598,7 +628,7 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 ### 12.2 State of the repository (2026-12-04)
 
 - Files: `PLAN.md`, `PLAN_REVIEW.md`, `PROBLEM_DEFN.md` (original statement), `PROBLEM_DEFN.md.bak`, `.env`, `one-off-data/`, `.gitignore`, `docker/`, `fonts/`, `spike/phase0/`, `airmap/` (package), `bin/airmap`, `tests/`, `reference/squares.yaml`. Ignored: `.env`, `one-off-data/`, `data/` (download cache; holds Terrain 50 `data/cache/os/terr50_gagg_gb.zip`), `build/` (outputs), `*.bak`.
-- Phase 0 committed (`11a0447`); Phase 1 committed and closed (`fa8c883`); Phase 2 work committed step by step (`5f85bb3` to `2adc806`; 7.3); second review fixes `ca2144d` (7.4). Outputs: `build/compare/` (base map), `build/aero/` (aero.gpkg, report, review PDFs).
+- Phase 0 committed (`11a0447`); Phase 1 committed and closed (`fa8c883`); Phase 2 work committed step by step (`5f85bb3` to `2adc806`; 7.3); second review fixes `ca2144d` (7.4); Phase 3 round 1 `91492fe`, `71e37d5` (7.5). Outputs: `build/compare/` (base map), `build/aero/` (aero.gpkg, report, Phase 2 review PDFs), `build/chart/` (Phase 3 review PDFs).
 - `one-off-data/` holds the Zoomstack zip and GeoPackage, `52803.tif` and `CCF03122026.pdf`.
 - An earlier implementation is in `~/dev/airmap` (`HANDOVER_PROBLEM.md`, `HANDOVER_SOLUTION.md`). Its `data/raw/nats/` holds the 2026-11-26 AIXM, obstacle (2026-10-29), VRP and UAS files, usable as a cache.
 - Files downloaded while researching (legend, aerosite CSV, ENR HTML) were kept in temporary storage only; fetch them again.
