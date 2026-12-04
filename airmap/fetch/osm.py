@@ -22,6 +22,7 @@ FILTERS = [
     "nwr/power=plant",
     "nwr/aeroway=runway,aerodrome,airstrip",
     "nwr/natural=cliff",
+    "nwr/highway=services",  # motorway service areas
 ]
 
 

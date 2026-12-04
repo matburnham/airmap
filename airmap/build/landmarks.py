@@ -14,7 +14,7 @@ from airmap.paths import SRC
 
 # Classes drawn in v1 (Phase 1 decision, 2026-12-04; PLAN 6.1). The rest are still
 # classified so their counts stay visible, but are not drawn (PLAN 6.2).
-V1 = {"lighthouse", "windmill", "hill_figure", "power_station", "runway"}
+V1 = {"lighthouse", "windmill", "hill_figure", "power_station", "runway", "services"}
 
 
 def classify(t):
@@ -39,6 +39,8 @@ def classify(t):
     if mm == "mineshaft":
         return "mineshaft"
     # historic=monument (memorials, obelisks) is not classified: no selection rule yet.
+    if t.get("highway") == "services":
+        return "services"
     if t.get("aeroway") == "runway":
         return "runway"
     if t.get("aeroway") in ("aerodrome", "airstrip"):

@@ -200,6 +200,29 @@ def inside_band(p, mm=PRD_MM):
     return _clean(p.difference(p.buffer(-mm * M_PER_MM, join_style="mitre")))
 
 
+NESTED_RATIO = 0.98   # smaller than this fraction of a containing area: nested
+
+
+def prd_bands(areas):
+    """Hatched inside bands of P/R/D areas (EPSG:27700), without the doubled hatching
+    where areas meet (organiser, Phase 3 round 1): adjoining and overlapping areas
+    share one band along the outside of their union. An area wholly inside a larger
+    one keeps its own band, so that it still reads as an area. Every area keeps its
+    own boundary line (airspace layer). Returns [(attrs, Polygon)]."""
+    near = [p.buffer(SNAP_M) for p in areas]
+    nested = [i for i, p in enumerate(areas)
+              if any(i != j and p.area < NESTED_RATIO * q.area and p.within(near[j])
+                     for j, q in enumerate(areas))]
+    outer = [near[i] for i in range(len(areas)) if i not in nested]
+    parts = []
+    if outer:
+        parts.append(inside_band(unary_union(outer).buffer(-SNAP_M, join_style="mitre")))
+    parts += [inside_band(areas[i]) for i in nested]
+    if not parts:
+        return []
+    return [({"nested": len(nested)}, g) for g in _polys(_clean(unary_union(parts)))]
+
+
 def build(airspace_rows, matz_rows):
     """airspace_rows, matz_rows: [(attrs, geometry EPSG:4326)] from the aero build.
     Returns {layer: (kind, rows in EPSG:4326, schema)} and a report dict."""
@@ -209,9 +232,8 @@ def build(airspace_rows, matz_rows):
     bands, level = cas_bands(union, regions)
     lines, points = cas_label_lines(union, regions)
     tint = sfc_tint(regions, atz)
-    prd = [({"ident": a["ident"], "layer": a["layer"], "notam_only": a["notam_only"]},
-            inside_band(to_m(p)))
-           for a, p in airspace_rows if a["layer"] in ("danger", "restricted", "prohibited")]
+    prd = prd_bands([to_m(p) for a, p in airspace_rows
+                     if a["layer"] in ("danger", "restricted", "prohibited")])
     matz = unary_union([to_m(p).buffer(1.0) for _, p in matz_rows]).buffer(-1.0)
     governed = {a["label"] for a, _ in regions}
     no_region = sorted({a["name"] for a, _ in cas if a["label"] not in governed})
@@ -227,8 +249,7 @@ def build(airspace_rows, matz_rows):
         "cas_label_line": ("Line", [(a, to_ll(l)) for a, l in lines], label_schema),
         "cas_label_point": ("Point", [(a, to_ll(p)) for a, p in points], label_schema),
         "sfc_tint": ("Polygon", [({}, to_ll(tint))], {}),
-        "prd_band": ("Polygon", [(a, to_ll(g)) for a, g in prd if not g.is_empty],
-                     {"ident": str, "layer": str, "notam_only": bool}),
+        "prd_band": ("Polygon", [(a, to_ll(g)) for a, g in prd], {"nested": int}),
         "matz_union": ("Polygon", [({"n": len(_polys(matz))}, to_ll(p)) for p in _polys(matz)],
                        {"n": int}),
     }

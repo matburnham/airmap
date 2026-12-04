@@ -10,7 +10,7 @@ import sys
 
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem,
                        QgsLayoutExporter, QgsLayoutSize, QgsPrintLayout, QgsProject,
-                       QgsUnitTypes)
+                       QgsRectangle, QgsReferencedRectangle, QgsUnitTypes)
 
 from airmap.build.area import SCALE, Area
 from airmap.paths import BUILD
@@ -37,10 +37,13 @@ Changed since round 1
 - Hang-glider sites: 10.5 mm site symbol, not the 2 NM area.
 - Road numbers in the road colour, fewer of them.
 - Power lines over roads and railways.
+- Hatching of adjoining danger areas merged (no doubled hatching).
+- Roundabouts on motorway, A and B roads (white ring). Motorway services: S diamond.
 
 Questions
 1. Holyhead CTA 2, 6, 7, 12, 17, 19 are class C (FL35-FL195) in the AIXM: drawn like D.
 2. Parachute drop zones: we draw the AIXM 1.5/2 NM circle. Should it be a fixed symbol, like the hang-glider sites?
+3. Roundabouts: right roads and size? Too many in towns?
 """
 
 
@@ -86,7 +89,8 @@ def page(sq):
     xs = [CS.M + i * (size + CS.GAP) for i in range(2)]
     CS.add_map(layout, crs, area, [chart] if chart else [], xs[0], y1, size,
                "CAA 1:250k chart (© CAA, reference only)")
-    CS.add_map(layout, crs, area, chart_layers(P), xs[1], y1, size, "Ours")
+    ours = chart_layers(P)
+    CS.add_map(layout, crs, area, ours, xs[1], y1, size, "Ours")
     nx = xs[1] + size + CS.GAP
     CS.add_label(layout, NOTES, nx, y1, PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M,
                  S.text_format(6))
@@ -97,7 +101,29 @@ def page(sq):
     for i, chunk in enumerate((listing[:half], listing[half:])):
         CS.add_label(layout, "\n".join(chunk), CS.M + i * (w + CS.GAP), y2, w,
                      PAGE_H - y2 - CS.M, S.text_format(5.5, family=S.FONT_C))
+    fill_layer_tree(project, area, ours, chart)
     return layout
+
+
+def fill_layer_tree(project, area, ours, chart):
+    """Show our layers (in draw order) and the chart scan (switched off) in the layer
+    panel of the saved project, opening on the square in the sheet's projection."""
+    root = project.layerTreeRoot()
+    root.clear()
+    for lyr in ours:
+        root.addLayer(lyr)
+    if chart:
+        root.addLayer(chart).setItemVisibilityChecked(False)
+    project.viewSettings().setDefaultViewExtent(QgsReferencedRectangle(
+        QgsRectangle(-area.half_w, -area.half_h, area.half_w, area.half_h), project.crs()))
+    project.setBackgroundColor(S.C["sea"])
+
+
+def save_project(path):
+    project = QgsProject.instance()
+    project.setFilePathStorage(Qgis.FilePathType.Relative)
+    if not project.write(str(path)):
+        raise RuntimeError(f"cannot write {path}")
 
 
 def export(layout, pdf):
@@ -117,6 +143,7 @@ def main(ids):
     for sq in load_squares(ids or None):
         pdf = OUT / f"review_{sq['id']}.pdf"
         export(page(sq), pdf)
+        save_project(OUT / f"{sq['id']}.qgs")
         print(pdf, flush=True)
     app.exitQgis()
 

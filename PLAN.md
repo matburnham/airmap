@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 1 reviewed by the organiser; round 2 changes listed in 7.5 and [HANDOVER.md](HANDOVER.md). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 2 sheets (A4) ready for the organiser (7.5); next steps in [HANDOVER.md](HANDOVER.md). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -300,7 +300,8 @@ Drawn from the legend and reference squares. Keep it as a file in the repository
 | Training and unusual-activity aerodrome marks | **ENR 5.5** ("Training Aerodrome" remarks); ENR 1.1 if needed | `T`, `U` symbols; source confirmed in Phase 2 |
 | Hang/para winch launch sites | AIXM (`activity` `HANGGLIDING`) | 2.4 formula |
 | Parachute drop zones | AIXM (`activity` `PARACHUTE`) | Circle from the AIXM geometry (1.5 or 2 NM) |
-| Landmarks: lighthouses, windmills, hill figures, power stations (annotated landmark), runway patterns | **OpenStreetMap** (4.3) | As shown on the 1:250k chart. Classes settled in Phase 1 (2026-12-04); the others are in 6.2 |
+| Roundabouts | OS Open Roads (`form_of_way`) | Motorway, A and B roads (added 2026-12-04) |
+| Landmarks: lighthouses, windmills, hill figures, power stations (annotated landmark), motorway services, runway patterns | **OpenStreetMap** (4.3) | As shown on the 1:250k chart. Classes settled in Phase 1 (2026-12-04); the others are in 6.2 |
 | VRPs | VRP dataset | Circle-cross and boxed name |
 
 ### 6.2 Out of v1
@@ -322,7 +323,6 @@ These are limitations of the v1 chart. "Future" items are wanted later; "Omitted
 | Racecourses, hill forts, mineshafts, other annotated landmarks | Future (Phase 1 decision, 2026-12-04) | Racecourses and hill forts are hard to see from the air at chart scale and add clutter; mineshafts are mostly capped and invisible; monuments have no selection rule |
 | Radio/TV masts below 328 ft from OSM | Omitted (Phase 1 decision, 2026-12-04) | The NATS obstacle file is the only obstacle source; OSM masts added clutter not on the chart and mixed authorities |
 | Marsh, sand, canals as distinct symbols; dismantled railways | Future (**to be decided**) | Sources unchecked (OS and OSM both candidates) |
-| Motorway service areas | Future | Not requested |
 | Power line "200+" marking | Future | No confirmed height source |
 | Obstacles below 328 ft AGL shown as landmarks | Omitted | Not in the obstacle dataset; OSM masts not used (see above) |
 | Permanent offshore obstacles below 328 ft | Future | Not in the obstacle dataset; no source checked |
@@ -559,7 +559,7 @@ Spot checks against the chart squares (screen, round 1): Bristol CTR label insid
 6. Add review squares for features not yet seen: a TMZ, a major wind farm, a cable crossing (e.g. Severn), a microlight site. The chart scan (map 52803) reaches 52.7°N, which limits the choice.
 7. Style source (5.1): the style is in Python while it changes every round. Proposal: export per-layer QML files at the end of Phase 3 and make them the source then (or keep Python as the source and drop the QML aim).
 
-**Round 1 review (organiser, 2026-12-04)**, to do in round 2 (not yet started; see [HANDOVER.md](HANDOVER.md)):
+**Round 1 review (organiser, 2026-12-04)**; progress in round 2 below:
 - **Review sheets on A4** (most use is A4; the test printer is loaded with A4).
 - **CAS labels: revert to the legend's "+" rule.** Bristol is "SFC-FL105", "1500'-FL105" on the chart, while the LTMA is "2500'+": "+" only when the upper limit is FL195 or above (as in `c117f12`), not "above the chart limit" (`a11ebf9`). Correct 2.4 and `_upper_plus` in `build.py`, and their tests.
 - Bands half as wide again: wide 3.75 mm, narrow 1.5 mm.
@@ -575,6 +575,10 @@ Spot checks against the chart squares (screen, round 1): Bristol CTR label insid
 - Portland Heliport ATZ: correct (current charts have it; the 2023 scan does not).
 - New review squares for TMZ, major wind farm, cable and microlight site, using the northern sheets: Mapwarper maps 52827 and 52830 (fetch their control points; `reference/squares.yaml` takes a `map` id per square).
 - Style source (question 7), **decided (organiser, 2026-12-04):** keep the Python style and a QGIS project in sync. The build writes a `.qgz` the organiser can open and adjust in QGIS Desktop; the changes are read back into the Python style. The aim is to show style changes rather than describe them in words (ATZ dots do not bunch; the question was about a better way to give feedback). See HANDOVER.md.
+
+**Round 2 (2026-12-04, commits `24ad79d` onwards): A4 review sheets in `build/chart/`.**
+Done: A4 landscape sheets; "+" only from FL195 (2.4); bands 3.75 mm and 1.5 mm with a darker boundary line; level-change band wholly on the lower-base side (split where bases are equal); "LTMA"; ATZ dots 0.9 mm every 2.0 mm, MATZ 0.8 every 2.2; ATZ and P/R/D boundaries #912958; NOTAM dashes 0.5 mm, 3.0/1.5; road numbers in road colour, 90 mm repeat, lowest priority, none on roads under 25 mm; power lines above roads and railways; hang-glider sites as a 10.5 mm site symbol (the AIXM 2 NM circle is no longer drawn); P/R/D hatching merged where areas adjoin or overlap (an area wholly inside a larger one keeps its own); roundabouts from Open Roads (motorway, A and B only; 25 m or more; closer than 350 m, the largest is kept); motorway services from OSM `highway=services` as a blue "S" diamond (pairs within 700 m merged; added to the OSM filter, existing extract re-filtered); each sheet also saves `build/chart/<square>.qgs` with our layers and relative paths, for editing in QGIS Desktop.
+Open: railway/road order (investigate); new review squares on maps 52827 and 52830; reading changes back from an edited QGIS project; class C (Holyhead CTA 2, 6, 7, 12, 17, 19 are class C, FL35 to FL195, in the AIXM; drawn like D, organiser to confirm); parachute zones as fixed symbols?; roundabout selection and size; ICAO codes and frequencies (later).
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 

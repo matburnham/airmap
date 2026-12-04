@@ -9,6 +9,7 @@ from pathlib import Path
 from qgis.core import (Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSymbol,
                        QgsMarkerLineSymbolLayer, QgsMarkerSymbol, QgsRuleBasedLabeling,
                        QgsEllipseSymbolLayer, QgsSimpleMarkerSymbolLayer, QgsSvgMarkerSymbolLayer,
+                       QgsFontMarkerSymbolLayer,
                        QgsSymbolLayer,
                        QgsTextBackgroundSettings,
                        QgsPalLayerSettings, QgsProperty, QgsRuleBasedRenderer,
@@ -289,6 +290,13 @@ def style(lyr, name):
                 "CASE " + " ".join(f"WHEN \"cls\" = '{k}' THEN color_rgb({c.red()},{c.green()},{c.blue()})"
                                    for k, c in cols.items()) + " ELSE color_rgb(0,0,0) END"))
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(ps))
+    elif name == "roundabout":
+        # A ring at the roundabout, larger than life so it reads from the air chart.
+        ring = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 1.4)
+        ring.setColor(QColor(255, 255, 255))
+        ring.setStrokeColor(C["casing"])
+        ring.setStrokeWidth(0.35)
+        lyr.setRenderer(single(QgsMarkerSymbol([ring])))
     elif name == "place":
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
         labels(lyr, '"name"', text_format(6, bold=True, halo=0.4),
@@ -314,7 +322,15 @@ def style(lyr, name):
         dia = QgsMarkerSymbol.createSimple(
             {"name": "diamond", "size": "1.4", "color": "120,40,160",
              "outline_color": "255,255,255", "outline_width": "0.15"})
-        lyr.setRenderer(single(dia))
+        # Motorway services: blue diamond with a white S (organiser, round 1).
+        sd = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Diamond, 3.6)
+        sd.setColor(C["motorway"].darker(130))
+        sd.setStrokeColor(QColor(255, 255, 255))
+        sd.setStrokeWidth(0.15)
+        letter = QgsFontMarkerSymbolLayer(FONT_C, "S", 2.2, QColor(255, 255, 255))
+        letter.setFontStyle("Bold")
+        lyr.setRenderer(rules([("services", "\"cls\" = 'services'", QgsMarkerSymbol([sd, letter])),
+                               ("other", "\"cls\" <> 'services'", dia)]))
         abbrev = ("map_get(map('lighthouse','Lt Ho','windmill','Windmill','racecourse',"
                   "'Racecourse','hill_figure','Hill fig','hill_fort','Fort',"
                   "'power_station','Power Sta','mineshaft','Mine','aerodrome','AD'), \"cls\")")

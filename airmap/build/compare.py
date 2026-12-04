@@ -68,6 +68,10 @@ def build_landmarks(area, d):
     log(f"{area.id} landmarks: {dict(sorted(counts.items()))}")
 
 
+# Services have a building on each side of the road: one symbol for the pair.
+DEDUPE_M = {"services": 700}
+
+
 def dedupe(rows, area, metres=300):
     """Drop a point if one of the same class lies within `metres` (node + area duplicates)."""
     from pyproj import Transformer
@@ -76,7 +80,8 @@ def dedupe(rows, area, metres=300):
     for a, g in sorted(rows, key=lambda r: -len(r[0]["name"] or "")):  # prefer named
         x, y = t.transform(g.x, g.y)
         near = seen.setdefault(a["cls"], [])
-        if any((x - qx) ** 2 + (y - qy) ** 2 < metres ** 2 for qx, qy in near):
+        d = DEDUPE_M.get(a["cls"], metres)
+        if any((x - qx) ** 2 + (y - qy) ** 2 < d ** 2 for qx, qy in near):
             continue
         near.append((x, y))
         kept.append((a, g))

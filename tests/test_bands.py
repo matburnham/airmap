@@ -96,3 +96,20 @@ def test_short_names():
     assert B.short_name("SOLENT CTA 2") == "SOLENT CTA"
     assert B.short_name("LONDON TMA 14") == "LTMA"
     assert B.short_name("BRISTOL CTR") == "BRISTOL CTR"
+
+
+def test_prd_hatching_not_doubled_where_areas_meet():
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    a, b = box(0, 0, 10000, 10000), box(10000, 0, 20000, 10000)
+    band = unary_union([g for _, g in B.prd_bands([a, b])])
+    assert not band.intersects(Point(10000, 5000).buffer(100))   # shared edge: none
+    assert band.intersects(Point(100, 5000))                     # outer edge kept
+
+
+def test_prd_nested_area_keeps_its_band():
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    big, small = box(0, 0, 20000, 20000), box(5000, 5000, 9000, 9000)
+    band = unary_union([g for _, g in B.prd_bands([big, small])])
+    assert band.intersects(Point(5100, 7000))

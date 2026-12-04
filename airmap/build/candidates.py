@@ -11,7 +11,7 @@ Common layers (EPSG:27700):
 Recipes are in generalise.py; the numbers here are the Phase 1 starting values.
 """
 from shapely import unary_union
-from shapely.geometry import box
+from shapely.geometry import Point, box
 
 from airmap.paths import SRC
 from airmap.build import generalise as G
@@ -36,6 +36,7 @@ SCHEMA = {
     "etl": ("Line", {}),
     "place": ("Point", {"name": str, "rank": int}),     # rank 1-3 places, 5 water names
     "junction": ("Point", {"name": str, "rank": int}),  # motorway junction numbers
+    "roundabout": ("Point", {"diameter_m": int}),
 }
 
 # Recipes (metres). Shared where sources are comparable, so differences show the source.
@@ -320,12 +321,50 @@ def motorway_junctions(b):
     return out
 
 
+# Roundabouts (organiser, Phase 3 round 1: telling a junction from a roundabout matters
+# in competition flying). Open Roads marks the links; Zoomstack, our road source, does
+# not. Only roundabouts on a motorway, A or B road, and not mini ones.
+ROUNDABOUT_CLASSES = {"Motorway", "A Road", "B Road"}
+ROUNDABOUT_MIN_M = 25.0
+ROUNDABOUT_SPACING_M = 350.0   # the symbol's size on the ground: closer ones overlap
+
+
+def roundabout_points(rows):
+    """[(attrs, Point)] from (attrs, LineString) roundabout links in EPSG:27700: touching
+    links form one roundabout, placed at the centre of its bounding box."""
+    from shapely.ops import unary_union
+    if not rows:
+        return []
+    blobs = unary_union([g.buffer(2.0) for _, g in rows])
+    out = []
+    for blob in getattr(blobs, "geoms", [blobs]):
+        mine = [(a, g) for a, g in rows if g.intersects(blob)]
+        if not any(a["road_classification"] in ROUNDABOUT_CLASSES for a, _ in mine):
+            continue
+        x0, y0, x1, y1 = unary_union([g for _, g in mine]).bounds
+        size = max(x1 - x0, y1 - y0)
+        if size >= ROUNDABOUT_MIN_M:
+            out.append(({"diameter_m": int(round(size))}, Point((x0 + x1) / 2, (y0 + y1) / 2)))
+    kept = []
+    for a, p in sorted(out, key=lambda r: -r[0]["diameter_m"]):  # largest first
+        if all(p.distance(q) >= ROUNDABOUT_SPACING_M for _, q in kept):
+            kept.append((a, p))
+    return kept
+
+
+def roundabouts(b):
+    path = next(ROADS_DIR.rglob("*.gpkg"))
+    return roundabout_points(list(read(path, "road_link", b, "form_of_way = 'Roundabout'",
+                                       fields=["road_classification"])))
+
+
 def candidate_d(b, clip):
     out = candidate_a(b, clip)
     out["urban"] = vmd_urban(b, clip)
     sizes = [(g.centroid.x, g.centroid.y) for _, g in read(vmd_path(), "building", b)]
     out["place"] = gazetteer_places(b, sizes) + water_names(b)
     out["junction"] = motorway_junctions(b)
+    out["roundabout"] = roundabouts(b)
     out["etl"] = [(at, g) for at, geom in out["etl"] for g in eastward_runs(geom)]
     return out
 
