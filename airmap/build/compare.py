@@ -57,11 +57,13 @@ def build_landmarks(area, d):
     write(d / "landmarks.gpkg", "obstacle", "Point", 4326, obs, obstacles.SCHEMA)
     pts = dedupe([r for r in rows if r[1].geom_type == "Point"], area)
     lns = [r for r in rows if r[1].geom_type != "Point"]
+    counts = Counter(a["cls"] for a, _ in pts + lns)
+    pts = [r for r in pts if r[0]["cls"] in landmarks.V1]
+    lns = [r for r in lns if r[0]["cls"] in landmarks.V1]
     schema = {"cls": str, "name": str, "ref": str, "surface": str}
     write(d / "landmarks.gpkg", "point", "Point", 4326, pts, schema)
     write(d / "landmarks.gpkg", "line", "Line", 4326,
           [(a, g.boundary if g.geom_type.endswith("Polygon") else g) for a, g in lns], schema)
-    counts = Counter(a["cls"] for a, _ in pts + lns)
     (d / "landmarks.json").write_text(__import__("json").dumps(dict(sorted(counts.items()))))
     log(f"{area.id} landmarks: {dict(sorted(counts.items()))}")
 

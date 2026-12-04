@@ -234,8 +234,9 @@ def page(sq, notes=""):
               "VRPs on our panels are drawn CAA-style from the NATS VRP dataset. Magenta "
               "crosses on the chart and OS panels are the same true positions, showing "
               "the scan's georeferencing error (fit RMS about 75 m = 0.3 mm).\n\n"
-              "Purple: OpenStreetMap landmark candidates (labelled diamonds), runways as "
-              "lines; brown lines: OSM cliffs. Black glyphs: NATS obstacles, italic "
+              "Purple: OpenStreetMap landmarks kept for v1 (lighthouses, windmills, hill "
+              "figures, power stations; labelled diamonds), runways as "
+              "lines. Black glyphs: NATS obstacles, italic "
               "AMSL over (AGL).\n\n"
               f"OSM objects in square: {landmark_counts(area)}\n\n"
               f"Looks at: {sq.get('looks_at', '')}\n\n{notes}",

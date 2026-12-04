@@ -12,6 +12,11 @@ from shapely.geometry import shape
 from airmap.paths import SRC
 
 
+# Classes drawn in v1 (Phase 1 decision, 2026-12-04; PLAN 6.1). The rest are still
+# classified so their counts stay visible, but are not drawn (PLAN 6.2).
+V1 = {"lighthouse", "windmill", "hill_figure", "power_station", "runway"}
+
+
 def classify(t):
     mm, hist, arch = t.get("man_made"), t.get("historic"), t.get("archaeological_site")
     if mm == "lighthouse":

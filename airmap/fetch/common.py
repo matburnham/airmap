@@ -1,6 +1,7 @@
 """Download helpers: resumable download, checksums, disk-space guard, manifest."""
 import hashlib
 import json
+import os
 import shutil
 import sys
 import time
@@ -118,7 +119,13 @@ def unzip(zpath, outdir, members=None):
             target = (outdir / i.filename).resolve()
             if not str(target).startswith(str(outdir.resolve())):
                 raise FetchError(f"unsafe path in zip: {i.filename}")
-            z.extract(i, outdir)
+            # Write beside the target and rename: never truncate an existing file in
+            # place, which would also rewrite any hard-linked cache copy of it.
+            target.parent.mkdir(parents=True, exist_ok=True)
+            part = target.with_name(target.name + ".part")
+            with z.open(i) as src, open(part, "wb") as dst:
+                shutil.copyfileobj(src, dst, 1 << 24)
+            os.replace(part, target)
             out.append(target)
     return out
 

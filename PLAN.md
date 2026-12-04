@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-03 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 in progress (7.2). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below. **Next step:** organiser prints and measures the spike sheet (7.1), then Phase 1
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) in progress (7.3). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -300,7 +300,7 @@ Drawn from the legend and reference squares. Keep it as a file in the repository
 | Training and unusual-activity aerodrome marks | **ENR 5.5** ("Training Aerodrome" remarks); ENR 1.1 if needed | `T`, `U` symbols; source confirmed in Phase 2 |
 | Hang/para winch launch sites | AIXM (`activity` `HANGGLIDING`) | 2.4 formula |
 | Parachute drop zones | AIXM (`activity` `PARACHUTE`) | Circle from the AIXM geometry (1.5 or 2 NM) |
-| Landmarks: windmills, lighthouses, racecourses, radio/TV masts below 328 ft, hill figures, hill forts, annotated landmarks | **OpenStreetMap** (4.3) | As shown on the 1:250k chart. A class with unreliable data moves to 6.2 with the reason |
+| Landmarks: lighthouses, windmills, hill figures, power stations (annotated landmark), runway patterns | **OpenStreetMap** (4.3) | As shown on the 1:250k chart. Classes settled in Phase 1 (2026-12-04); the others are in 6.2 |
 | VRPs | VRP dataset | Circle-cross and boxed name |
 
 ### 6.2 Out of v1
@@ -318,11 +318,13 @@ These are limitations of the v1 chart. "Future" items are wanted later; "Omitted
 | Navaids, VOR compass rose, instrument approach feathers | Future | Secondary to visual navigation |
 | LARS and MATZ frequencies, customs aerodromes, light beacons, low-level corridors, reporting points | Future | Secondary to visual navigation |
 | Lighthouse light characters; marine lights | Future | OSM `seamark:light:*` tags may serve later |
-| Cliffs, coastal slopes, flat rock | Future | No source confirmed (OSM `natural=cliff` is a candidate) |
+| Cliffs, coastal slopes, flat rock | Future | OSM `natural=cliff` works on coasts but is plentiful and patchy inland; needs a selection rule |
+| Racecourses, hill forts, mineshafts, other annotated landmarks | Future (Phase 1 decision, 2026-12-04) | Racecourses and hill forts are hard to see from the air at chart scale and add clutter; mineshafts are mostly capped and invisible; monuments have no selection rule |
+| Radio/TV masts below 328 ft from OSM | Omitted (Phase 1 decision, 2026-12-04) | The NATS obstacle file is the only obstacle source; OSM masts added clutter not on the chart and mixed authorities |
 | Marsh, sand, canals as distinct symbols; dismantled railways | Future (**to be decided**) | Sources unchecked (OS and OSM both candidates) |
 | Motorway service areas | Future | Not requested |
 | Power line "200+" marking | Future | No confirmed height source |
-| Obstacles below 328 ft AGL shown as landmarks | Omitted | Not in the obstacle dataset (masts partly covered by OSM landmarks) |
+| Obstacles below 328 ft AGL shown as landmarks | Omitted | Not in the obstacle dataset; OSM masts not used (see above) |
 | Permanent offshore obstacles below 328 ft | Future | Not in the obstacle dataset; no source checked |
 | Maximum Elevation Figures | Omitted | Safety-related; full calculation rule not in the legend |
 | Altimeter setting region boundaries | Omitted | Not useful at competition heights |
@@ -445,7 +447,9 @@ These form **candidate D** (`candidate_d` in [airmap/build/candidates.py](airmap
 - Place names quieter: city 7.5 pt, town 6.5 pt bold black; village 5 pt regular dark grey; water 5 pt blue italic; halo 0.4 mm.
 - Known: BRISTOL loses its label where the CLIFTON SUSPENSION BRIDGE box covers the city centre; town labels need more candidate positions (Phase 3 labelling).
 
-**Still to do in Phase 1:** act on the review (chosen source, recipe tuning, landmark classes kept or moved to 6.2 with reasons); clip the UK OSM extract to GB; decide whether to keep the full 2.3 GB OSM file (`--drop-osm-full`); refresh the stale Zoomstack if A is chosen.
+**Phase 1 closed (organiser, 2026-12-04).** Base map: candidate D. Landmark classes: lighthouses, windmills, hill figures, power stations and runway patterns kept (`landmarks.V1`); racecourses, hill forts, mineshafts and cliffs moved to 6.2; OSM masts omitted; OSM `aerodrome` points not drawn (aerodromes come from 6.4). Further style corrections are Phase 3, judged with airspace on top.
+- The full UK OSM extract is kept (disk is sufficient). It is not clipped to GB: every build extracts by sheet bounds, so Northern Ireland never reaches a sheet.
+- Zoomstack: the cached zip (`one-off-data/`, downloaded 2026-11-23, 4,301,453,983 bytes, md5 `19c18967…`) holds the 2026-04-21 GeoPackage; OS now lists release 2026-12 (4,317,333,511 bytes, md5 `85728f7a…`). The fetcher now downloads the current release when a cached copy differs (falling back to the stale copy only if the download fails), and `unzip` writes to a `.part` file and renames, so it never rewrites a hard-linked cache copy in place. Refresh started 2026-12-04; rebuild D afterwards.
 
 **Disk (2026-12-03, after Phase 1 downloads):** 35 GB free. Largest items: VMD 7.9 GB, Zoomstack 12.6 GB (+4.3 GB zip in `one-off-data/`), OSM UK 2.3 GB, Open Names 2.2 GB, Open Roads about 2 GB, toolchain image 3.3 GB (`:0` removed).
 

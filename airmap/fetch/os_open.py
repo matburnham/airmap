@@ -59,13 +59,21 @@ def fetch_product(product, cache_dirs, s):
     cached = find_in_cache(cache_dirs, name)
     if cached and not (zpath.exists() and zpath.stat().st_size == size):
         log(f"  checking cached {cached}")
-        used_md5 = file_hash(cached, "md5")
-        stale = used_md5 != md5
-        if stale:
-            log(f"  cached copy differs from the current release: using it, marked stale")
-        link_or_copy(cached, zpath)
-    if not stale:
-        download(url, zpath, size=size, md5=md5, s=s)
+        if cached.stat().st_size == size and file_hash(cached, "md5") == md5:
+            link_or_copy(cached, zpath)
+        else:
+            log("  cached copy is a different release: downloading the current one")
+            cached = None
+    if not (zpath.exists() and zpath.stat().st_size == size):
+        try:
+            download(url, zpath, size=size, md5=md5, s=s)
+        except Exception as e:
+            fallback = find_in_cache(cache_dirs, name)
+            if not fallback:
+                raise
+            log(f"  download failed ({e}): using older cached {fallback}, marked stale")
+            used_md5, stale, cached = file_hash(fallback, "md5"), True, fallback
+            link_or_copy(fallback, zpath)
 
     unpacked = []
     if not keep_zip:
