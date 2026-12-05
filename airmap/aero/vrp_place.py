@@ -74,10 +74,11 @@ class _Index:
         return unary_union(hits).area if hits else 0.0
 
 
-def place(vrps, obstructions, land_near=None):
+def place(vrps, obstructions, land_near=None, within=None):
     """vrps: [(attrs with 'name', Point EPSG:27700)]. obstructions: {kind: [polygons]} for
     the kinds 'airspace', 'label_strip', 'symbol'. land_near(bounds) -> land geometry or
-    None. Returns [attrs + label, dx, top, w, h] in the same order."""
+    None. within: a polygon the boxes must stay inside, where any position can. Returns
+    [attrs + label, dx, top, w, h] in the same order."""
     fixed = {k: _Index(v) for k, v in obstructions.items()}
     markers = [p.buffer(MARKER_MM / 2 * M_PER_MM, quad_segs=2) for _, p in vrps]
     marker_index = _Index(markers)
@@ -92,7 +93,11 @@ def place(vrps, obstructions, land_near=None):
         land = land_near(box(p.x - reach, p.y - reach, p.x + reach, p.y + reach).bounds) \
             if land_near else None
         best = None
-        for n, (dx, top, extra) in enumerate(candidates(w, h)):
+        choices = candidates(w, h)
+        if within is not None:
+            choices = [c for c in choices
+                       if within.contains(footprint(p, c[0], c[1], w, h))] or choices
+        for n, (dx, top, extra) in enumerate(choices):
             f = footprint(p, dx, top, w, h)
             cost = DISTANCE_COST * extra + ORDER_COST * n
             cost += sum(WEIGHT[k] * ix.area(f) / unit for k, ix in fixed.items())

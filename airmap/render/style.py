@@ -6,7 +6,7 @@ modes or effects; road casings via symbol levels; no provider subset strings.
 """
 from pathlib import Path
 
-from qgis.core import (Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSymbol,
+from qgis.core import (QgsLabelObstacleSettings, Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSymbol,
                        QgsMarkerLineSymbolLayer, QgsMarkerSymbol, QgsRuleBasedLabeling,
                        QgsEllipseSymbolLayer, QgsSimpleMarkerSymbolLayer, QgsSvgMarkerSymbolLayer,
                        QgsFontMarkerSymbolLayer,
@@ -450,6 +450,18 @@ def style(lyr, name):
         lyr.setRenderer(rules([
             ("runway", "\"cls\" = 'runway'",
              QgsLineSymbol([line(C["landmark"], get("ground.landmark.runway_mm"))]))]))
+    elif name == "keep_clear":
+        # Not drawn: ground that names must not go under (a sheet's check line).
+        lyr.setRenderer(single(fill(QColor(0, 0, 0, 0))))
+        s = pal("''", text_format(5, QColor(0, 0, 0, 0)), Qgis.LabelPlacement.OverPoint)
+        s.drawLabels = False
+        ob = s.obstacleSettings()
+        ob.setIsObstacle(True)
+        ob.setFactor(2.0)
+        ob.setType(QgsLabelObstacleSettings.ObstacleType.PolygonWhole)
+        s.setObstacleSettings(ob)
+        lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
+        lyr.setLabelsEnabled(True)
     elif name == "vrp_leader":
         lyr.setRenderer(single(QgsLineSymbol(
             [line(C["aero"], get("air.vrp.leader_mm"), cap=Qt.PenCapStyle.FlatCap)])))

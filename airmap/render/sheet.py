@@ -11,6 +11,7 @@ import textwrap
 from datetime import date
 
 from pyproj import Proj
+from shapely.geometry import box
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem,
                        QgsLayoutItemLabel, QgsLayoutItemMap, QgsLayoutItemMapGrid,
                        QgsLayoutItemPolyline, QgsLayoutMeasurement,
@@ -22,8 +23,10 @@ from qgis.PyQt.QtGui import QColor, QPolygonF
 from airmap import airac
 from airmap.build.area import MARGIN_MM, SCALE, map_mm, page_mm
 from airmap.paths import BUILD, MANIFEST, SRC
+from airmap.render import aero_style as A
 from airmap.render import chart_sheet as CH
 from airmap.render import compare_sheet as CS
+from airmap.render import sheet_edges
 from airmap.render import style as S
 from airmap.settings import get
 
@@ -179,15 +182,31 @@ def graticule(mp):
     mp.grids().addGrid(g)
 
 
+def map_room(paper, portrait):
+    """(warning lines, the height they take, map width, map height), mm. The warnings
+    take their room from the map, never from its scale."""
+    pw, _ = page_mm(paper, portrait)
+    mw, mh = map_mm(paper, portrait)
+    aip, _ = data_dates()
+    warned = warning_lines(aip, date.today(), CH.warnings_found(),
+                           int((pw - 2 * MARGIN_MM) / (WARNING_PT * MM_PER_PT * CHAR_EM)))
+    warned_mm = len(warned) * WARNING_PT * MM_PER_PT * LINE_EM + (1.0 if warned else 0.0)
+    return warned, warned_mm, mw, mh - warned_mm
+
+
+def under_check_line(area, mh):
+    """The ground under the upright check line and its caption, in sheet metres."""
+    per_mm = SCALE / 1000
+    return box(area.half_w - (CHECK_INSET_MM + 5.0) * per_mm,
+               -min(CHECK_MM + 3, mh) / 2 * per_mm,
+               area.half_w, min(CHECK_MM + 3, mh) / 2 * per_mm)
+
+
 def layout_page(project, crs, area, layers, paper, portrait):
     pw, ph = page_mm(paper, portrait)
-    mw, mh = map_mm(paper, portrait)
     full = pw - 2 * MARGIN_MM
     aip, dates = data_dates()
-    warned = warning_lines(aip, date.today(), CH.warnings_found(),
-                           int(full / (WARNING_PT * MM_PER_PT * CHAR_EM)))
-    warned_mm = len(warned) * WARNING_PT * MM_PER_PT * LINE_EM + (1.0 if warned else 0.0)
-    mh -= warned_mm       # the warnings take their room from the map, never its scale
+    warned, warned_mm, mw, mh = map_room(paper, portrait)
     half_h = mh * SCALE / 2000
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
@@ -251,7 +270,18 @@ def render(area, paper="a4", portrait=False):
     project = QgsProject.instance()
     crs = QgsCoordinateReferenceSystem.fromProj(area.proj)
     project.setCrs(crs)
-    layers = CH.chart_layers(CS.Panels(project, area))
+    P = CS.Panels(project, area)
+    _, _, _, mh = map_room(paper, portrait)
+    edges = OUT / f"{area.id}_edges.gpkg"
+    edges.unlink(missing_ok=True)
+    sheet_edges.build(area, mh * SCALE / 2000, [under_check_line(area, mh)], CH.AERO,
+                      P.d / "D.gpkg", edges)
+    layers = CH.chart_layers(P, vrp_source=edges)
+    clear = P.vec(edges, "keep_clear", "under the check line")
+    S.style(clear, "keep_clear")
+    inner = P.vec(edges, "cas_label_inner", "airspace names inside")
+    A.style(inner, "cas_label_inner")
+    layers = [clear, inner] + layers
     layout = layout_page(project, crs, area, layers, paper, portrait)
     pdf = OUT / f"{area.id}.pdf"
     CH.export(layout, pdf)

@@ -64,8 +64,9 @@ def warning_text():
     return "\n".join(out) + "\n\n"
 
 
-def chart_layers(P, names=True):
-    """Our chart, top first (map item order)."""
+def chart_layers(P, names=True, vrp_source=AERO):
+    """Our chart, top first (map item order). vrp_source: where the VRP layers come
+    from (a sheet fits its own to its edges)."""
     aero = []
     for name in A.ORDER:
         lyr = P.vec(AERO, "site" if name == "site_ring" else name, f"aero {name}")
@@ -77,9 +78,9 @@ def chart_layers(P, names=True):
         pts = P.vec(lm, "point", "landmarks")
         S.style(pts, "landmark")
         marks.append(pts)
-    vrp = P.vec(AERO, "vrp", "VRP")
+    vrp = P.vec(vrp_source, "vrp", "VRP")
     S.style(vrp, "vrp")
-    leader = P.vec(AERO, "vrp_leader", "VRP leader")
+    leader = P.vec(vrp_source, "vrp_leader", "VRP leader")
     S.style(leader, "vrp_leader")
     base = P.candidate("D", names=names) or []
     top = list(reversed(aero))

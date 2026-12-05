@@ -238,10 +238,22 @@ def style(lyr, name):
         s.upsidedownLabels = Qgis.UpsideDownLabelHandling.AlwaysAllowUpsideDown
         _color_by(s, text_color_expr(TEXT))
         _labels(lyr, s)
-    elif name == "cas_label_point":
+    elif name in ("cas_label_point", "cas_label_inner"):
         lyr.setRenderer(S.single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        s = S.pal(cas_label_expr(), _tf(LABEL_PT["cas"], TEXT["D"], html=True),
-                  Qgis.LabelPlacement.OverPoint, priority="10")
+        expr = cas_label_expr()
+        if name == "cas_label_inner":      # on two lines where the sheet says so
+            expr = f"CASE WHEN \"stacked\" THEN replace({expr}, ' <span', '<br><span') " \
+                   f"ELSE {expr} END"
+        s = S.pal(expr, _tf(LABEL_PT["cas"], TEXT["D"], html=True),
+                  Qgis.LabelPlacement.OverPoint,
+                  priority="10")
+        if name == "cas_label_inner":
+            # One place only, chosen by the sheet clear of symbols and VRP boxes:
+            # other names give way where they can, but airspace must not go unnamed.
+            s.placementSettings().setOverlapHandling(
+                Qgis.LabelOverlapHandling.AllowOverlapIfRequired)
+            s.zIndex = 1
+            s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         _color_by(s, text_color_expr(TEXT))
         _labels(lyr, s)
     elif name == "prd_band":

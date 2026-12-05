@@ -187,6 +187,7 @@ About 6,400 lines of Python and 1,300 of tests.
 | `airac.py` | AIRAC cycle dates |
 | `settings.py` | Loads and checks `settings.yaml`; the declared list of settings |
 | `dimensions.py` | Paper sizes shared by the build and the drawing |
+| `render/sheet_edges.py` | Puts right what a sheet's edges cut: names airspace inside where no edge on the sheet carries its name; moves VRP boxes inside the frame |
 | `issues.py` | Collects the warnings about unfamiliar source data |
 | `aero/aixm.py`, `select.py`, `coast.py` | Read airspace, choose what is drawn, fix coast boundaries |
 | `aero/enr22.py`, `enr55.py` | Read MATZs and sporting sites from the AIP pages |
