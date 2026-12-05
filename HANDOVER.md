@@ -1,21 +1,31 @@
 # Handover: where to pick up
 
-Written 2026-12-05, after round 8. [PLAN.md](PLAN.md) is the full record (7.5); this file is the plan for the next session. Earlier handovers are in git (`git log -p HANDOVER.md`).
+Written 2026-12-05, after round 8. [PLAN.md](PLAN.md) is the full record (7.5); this file is the plan for the next session. To start one: "Continue with HANDOVER.md", plus any review notes. Earlier handovers are in git (`git log -p HANDOVER.md`).
 
 ## Where we are
 
 - Phases 0–2 done (Phase 0's printed measurement is not recorded). Phase 3 round 7 reviewed; round 8 built, **not yet reviewed**. Phase 4 started: `airmap sheet`.
 - Round 8: ATZ lines between adjoining zones restored with dots that do not overlap; warnings in red at the foot of the sheet; airspace named inside where a sheet shows no named edge; VRP boxes kept on the map.
 - 157 tests pass. QGIS 4.4.0 (`airmap-toolchain:2`). GPL-3.0-or-later.
-- `origin/main` is at `0f194f5`; later commits are not pushed.
+- `origin/main` held everything up to `ecf6a08` (round 8) when this was written.
+- The built outputs are current with the code: `build/sheet/solent.pdf` and the review squares in `build/chart/`.
 
-## For the organiser
+## For the organiser (nothing below is answered yet)
 
 1. Look at `build/sheet/solent.pdf` (ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside).
 2. Print a full sheet and measure both check lines.
 3. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
 
+## Asked and answered in the last session
+
+The organiser asked what became of the hand-made tweaks meant to be generic, where the original plan stands, and whether deployment or sharing is planned. In short:
+
+- Coast hand traces and the hand-drawn Solent lettering are now general rules. Still special: "LTMA" (confirmed) and [reference/matz_overrides.yaml](reference/matz_overrides.yaml) (AIP free text). Also hand-set: the boxes excluding Northern Ireland, the Isle of Man and the Channel Islands (`airmap/aero/gb.py`); an empty NOTAM override list.
+- No deployment plan exists. Three steps were proposed in [docs/DECISIONS.md](docs/DECISIONS.md) (share PDFs, then others run it, then a web service), recommended in that order. Not decided. Whether the GitHub repository is public has not been checked.
+
 ## Next work
+
+Start with any review of round 8. Otherwise, in the order below unless the organiser says differently.
 
 - Phase 4 exit (PLAN 7, 8): check positions on a sheet from `airmap sheet`; rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
 - Label placement design: [docs/OPUS_TASK.md](docs/OPUS_TASK.md) task A (task B, the safety review, sooner if sheets are to be shared). Not run.
@@ -40,6 +50,12 @@ Ad-hoc scripts go in `build/scratch/` and run with `PYTHONPATH=/work:$PYTHONPATH
 To prove a change alters nothing: `build/scratch/full.sh <dir>` rebuilds everything and records data digests and sheet rasters; `build/scratch/diff.py <dir1> <dir2>` compares them. Builds repeat exactly.
 
 ## Things to know
+
+- **Sheet edges.** `airmap/render/sheet_edges.py` writes `build/sheet/<name>_edges.gpkg` at each render. Its text sizes are estimates (character widths), so check a render after changing label sizes. Inside names are allowed to overlap other text.
+- **ATZ dots** are placed by the aero build: after changing `air.atz.dots_mm`, run `aero-build`.
+- **Quick re-render.** `build/scratch/resheet.py solent` (or `farn`) redraws a sheet whose ground map is already built, in well under the full time. `warnsheet.py` renders the Solent sheet with made-up warnings. A dense test sheet near Farnborough (centre 51.33,-0.75) was moved to `build/scratch/farnborough_test/`; rebuild it with `airmap sheet --name scratch_farnborough` before using `resheet.py farn`.
+- **Coordinates.** Aero layers are EPSG:4326; ground-map layers (`build/compare/<name>/D.gpkg`) are EPSG:27700. Reading one with the other's bounds returns nothing, silently.
+- **`note-for-whatsapp.txt`** in the root is the organiser's, untracked: leave it out of commits.
 
 - **Settings.** A new look or clutter value goes in `settings.yaml` and is declared in `airmap/settings.py`; read it with a literal name (`get("…")`, `group("…")`), or the every-setting-is-read test fails.
 - **QGIS labels.** A feature that matches no renderer rule is not labelled. A feature whose label text is NULL is not a label obstacle. Both are handled with an invisible symbol rule and a blocking label rule (PLAN 7.5). `FromSymbolBounds` placement ignores a marker's bottom anchor (see the obstacle label distance in `style.py`; checked in 3.44).
