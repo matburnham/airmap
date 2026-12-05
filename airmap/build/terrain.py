@@ -1,8 +1,9 @@
 """Relief from OS Terrain 50 in feet: polygonised tint bands, 200 ft contours, spot heights.
 
 Read in place from the nested Terrain 50 grid zip. Bands per PLAN 3.4.
-Spot heights: Terrain 50 vector product if it has them (to be checked); until then
-summits detected on the 50 m grid, which read low (cell averages) - noted on output.
+Spot heights: surveyed VectorMap District points on summits that stand out (prominence
+measured on the Terrain 50 grid). Without VectorMap District, grid summits are used,
+which read low (cell averages).
 """
 import re
 import subprocess
@@ -77,26 +78,106 @@ def relief(b27700):
                     for ft, ls in sorted(by_ft.items())
                     for l in G.line_recipe(ls, simplify=20, smooth=2, min_length=500,
                                            drop_closed_below=2500)]
-        spots = vmd_spots(b27700) or grid_summits(vrt)
+        spots = select_spots(spot_candidates(b27700)) or grid_summits(vrt)
     return bands, contours, spots
 
 
-def vmd_spots(b27700, radius_m=5000):
-    """Surveyed spot heights from VectorMap District (metres), thinned: keep a point
-    only if it is the highest within radius_m."""
+# Spot heights (organiser, 2026-12-05: trial the prominence rule). A summit is worth
+# a height when it stands out: its prominence is the drop from it to the saddle that
+# leads to higher ground.
+PROMINENCE_PAD_M = 10000.0    # ground searched beyond the area for higher ground
+SUMMIT_REACH_M = 250.0        # a surveyed point belongs to a grid summit this close
+SUMMIT_MATCH_FT = 60.0        # ... and this close in height (grid cells read low)
+MIN_PROMINENCE_FT = 150       # trial values; scored against 45 chart heights (PLAN 7.5)
+SPOT_SPACING_M = 2000.0
+
+
+def prominence(a):
+    """Prominence of every local summit of a height grid: {flat index: prominence}.
+    Cells are added from the highest down, joining 8-connected neighbours; where two
+    hills meet, the lower one's summit has found its saddle."""
+    H, W = a.shape
+    flat = a.ravel()
+    order = np.argsort(-flat, kind="stable")
+    heights = flat.tolist()
+    parent = [-1] * flat.size
+    peak, out = {}, {}
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in order.tolist():
+        parent[i] = i
+        peak[i] = i
+        y, x = divmod(i, W)
+        for yy in range(max(0, y - 1), min(H, y + 2)):
+            for xx in range(max(0, x - 1), min(W, x + 2)):
+                j = yy * W + xx
+                if j == i or parent[j] < 0:
+                    continue
+                r, s = find(j), find(i)
+                if r == s:
+                    continue
+                hi, lo = (r, s) if heights[peak[r]] >= heights[peak[s]] else (s, r)
+                if peak[lo] != i:
+                    out[peak[lo]] = heights[peak[lo]] - heights[i]
+                parent[lo] = hi
+    top = peak[find(int(order[0]))]
+    out[top] = heights[top] - float(flat.min())
+    return out
+
+
+def point_prominence(a, gt, x, y, ft, summits):
+    """Prominence of the grid summit that a surveyed height at (x, y) stands on, or 0."""
+    col, row = int((x - gt[0]) / gt[1]), int((y - gt[3]) / gt[5])
+    n = int(SUMMIT_REACH_M / abs(gt[1]))
+    H, W = a.shape
+    return max((summits.get(r * W + c, 0.0)
+                for r in range(max(0, row - n), min(H, row + n + 1))
+                for c in range(max(0, col - n), min(W, col + n + 1))
+                if abs(a[r, c] - ft) < SUMMIT_MATCH_FT), default=0.0)
+
+
+def vmd_points(b27700):
+    """Surveyed spot heights from VectorMap District (metres) as [(ft, Point)]."""
     from airmap.paths import SRC
     try:
         f = next((SRC / "os" / "VectorMapDistrict").rglob("*.gpkg"))
     except StopIteration:
         return []
-    pts = sorted(((a["height"], g) for a, g in read(f, "spotheight", b27700)),
-                 key=lambda t: -t[0])
+    return [(a["height"] / FT, g.geoms[0] if hasattr(g, "geoms") else g)
+            for a, g in read(f, "spotheight", b27700)]
+
+
+def spot_candidates(b27700):
+    """[(ft, prominence ft, Point)] for the surveyed heights in the bounds."""
+    pts = vmd_points(b27700)
+    if not pts:
+        return []
+    p = PROMINENCE_PAD_M
+    wide = (b27700[0] - p, b27700[1] - p, b27700[2] + p, b27700[3] + p)
+    with tempfile.TemporaryDirectory() as tmp:
+        ds = gdal.Open(grid_vrt(wide, tmp))
+        a, gt = ds.ReadAsArray().astype("float32"), ds.GetGeoTransform()
+        ds = None
+    summits = prominence(a)
+    return [(round(ft), round(float(point_prominence(a, gt, g.x, g.y, ft, summits))), g)
+            for ft, g in pts]
+
+
+def select_spots(candidates, min_prom=MIN_PROMINENCE_FT, spacing_m=SPOT_SPACING_M):
+    """From [(ft, prominence, Point)]: the heights of summits that stand out, highest
+    first, no two closer than spacing_m."""
     out, taken = [], []
-    for h, g in pts:
-        if any(g.distance(q) < radius_m for q in taken):
+    for ft, prom, g in sorted(candidates, key=lambda c: -c[0]):
+        if prom < min_prom or any(g.distance(q) < spacing_m for q in taken):
             continue
         taken.append(g)
-        out.append(({"ft": int(round(h / FT)), "source": "VMD spot height"}, g))
+        out.append(({"ft": int(ft), "prominence_ft": int(prom),
+                     "source": "VMD spot height"}, g))
     return out
 
 

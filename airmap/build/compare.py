@@ -31,7 +31,7 @@ def build(ids=None, cands=None, skip_terrain=False):
             bands, contours, spots = terrain.relief(b)
             write(d / "terrain.gpkg", "relief", "Polygon", 27700, bands, {"lo_ft": int})
             write(d / "terrain.gpkg", "contour", "Line", 27700, contours, {"ft": int, "index": int})
-            write(d / "terrain.gpkg", "spot", "Point", 27700, spots, {"ft": int, "source": str})
+            write(d / "terrain.gpkg", "spot", "Point", 27700, spots, {"ft": int, "prominence_ft": int, "source": str})
             log(f"{area.id} terrain: {len(bands)} band parts, {len(contours)} contours, "
                 f"{len(spots)} spots ({time.time() - t0:.0f} s)")
         if not cands or "L" in cands:
