@@ -343,9 +343,14 @@ def style(lyr, name):
         tf = text_format(9, C["water_name"], italic=False, halo=0.3)
         f = tf.font()
         f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, SEA_SPACING_PT)
-        f.setWordSpacing(SEA_SPACING_PT * 2)
         tf.setFont(f)
         s = pal('upper("name")', tf, Qgis.LabelPlacement.Curved, priority="8")
+        # The build chooses the spacing from the length of water available.
+        dd = s.dataDefinedProperties()
+        dd.setProperty(QgsPalLayerSettings.Property.FontLetterSpacing,
+                       QgsProperty.fromExpression('"spacing"'))
+        dd.setProperty(QgsPalLayerSettings.Property.FontWordSpacing,
+                       QgsProperty.fromExpression('"spacing" * 2'))
         ls = s.lineSettings()
         ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
         s.setLineSettings(ls)

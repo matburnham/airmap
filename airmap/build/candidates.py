@@ -13,8 +13,9 @@ Recipes are in generalise.py; the numbers here are the Phase 1 starting values.
 from shapely import unary_union
 from shapely.geometry import Point, box
 
-from airmap.paths import ROOT, SRC
+from airmap.paths import SRC
 from airmap.build import generalise as G
+from airmap.build import waters
 from airmap.build.gio import read
 
 ZS = SRC / "os" / "OpenZoomstack" / "OS_Open_Zoomstack.gpkg"
@@ -40,7 +41,7 @@ SCHEMA = {
     "roundabout": ("Point", {"diameter_m": int, "cls": str}),
     "water_name": ("Point", {"name": str}),
     "river_name": ("Line", {"name": str}),
-    "sea_name": ("Line", {"name": str}),
+    "sea_name": ("Line", {"name": str, "spacing": float}),
 }
 
 # Recipes (metres). Shared where sources are comparable, so differences show the source.
@@ -322,18 +323,18 @@ def gazetteer_places(b, size_pts, match_m=2000, spacing_m=2500, size_radius=500,
 
 
 def water_names(b, spacing_m=500):
-    """Bays, estuaries, channels and seas from Open Names (rank 5 = water label).
+    """Bays, estuaries and seas from Open Names (rank 5 = water label). Large waters are
+    lettered along the water instead (airmap.build.waters).
 
     The 1:250k gazetteer has few water names (43 bays in GB), so Open Names is used,
     thinned so no two water names are closer than spacing_m.
     """
     types = ",".join(f"'{t}'" for t in WATER_TYPES)
     kept = []
-    for a, g in read(NAMES, "named_place", b, f"local_type IN ({types})",
-                     fields=["name1", "local_type"]):
-        if any(g.distance(q) < spacing_m for _, q in kept):
+    for a, g in read(NAMES, "named_place", b, f"local_type IN ({types})"):
+        if waters.extent_m(a) >= waters.LARGE_M or any(g.distance(q) < spacing_m for _, q in kept):
             continue
-        kept.append(({"name": a["name1"], "rank": 5}, g))
+        kept.append(({"name": waters.english(a), "rank": 5}, g))
     return kept
 
 
@@ -530,6 +531,26 @@ def obstacle_boxes():
     return out
 
 
+# Half the side of the ground a landmark symbol covers (LANDMARK_MM in the style).
+LANDMARK_HALF_M = 1.6 * 250
+
+
+def landmark_boxes(path):
+    """Ground covered by the landmark symbols of an area (its landmarks.gpkg), in
+    EPSG:27700; bay names keep off them or the renderer drops the name."""
+    from pyproj import Transformer
+    if not path or not path.exists():
+        return []
+    t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+    out = []
+    for _, g in read(path, "point"):
+        p = g.geoms[0] if hasattr(g, "geoms") else g
+        x, y = t.transform(p.x, p.y)
+        out.append(box(x - LANDMARK_HALF_M, y - LANDMARK_HALF_M,
+                       x + LANDMARK_HALF_M, y + LANDMARK_HALF_M))
+    return out
+
+
 def vrp_boxes():
     """Ground covered by each VRP's marker and name box, in EPSG:27700, from the
     aeronautical build."""
@@ -628,21 +649,17 @@ def disused_rail(b, clip):
             G.line_recipe(long_runs(found), simplify=15, clip=clip)]
 
 
-# Large waters named along a line (organiser, round 3: THE SOLENT, spread out).
-WATERS = ROOT / "reference" / "waters.yaml"
+# A large water's extent can reach far into the sheet from a name point outside it.
+LARGE_WATER_REACH_M = 60000.0
 
 
-def sea_names(b):
-    import yaml
-    from pyproj import Transformer
-    from shapely.geometry import LineString
-    t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
-    out = []
-    for w in yaml.safe_load(WATERS.read_text())["waters"]:
-        line = LineString([t.transform(lon, lat) for lat, lon in w["line"]])
-        if line.intersects(box(*b)):
-            out.append(({"name": w["name"]}, line))
-    return out
+def sea_names(b, land, clip):
+    """Large waters (round 3: THE SOLENT, spread out), from Open Names extents."""
+    wide = (b[0] - LARGE_WATER_REACH_M, b[1] - LARGE_WATER_REACH_M,
+            b[2] + LARGE_WATER_REACH_M, b[3] + LARGE_WATER_REACH_M)
+    types = ",".join(f"'{t}'" for t in waters.TYPES)
+    rows = list(read(NAMES, "named_place", wide, f"local_type IN ({types})"))
+    return waters.large(rows, clip.difference(land), clip)
 
 
 # Half the width of the strip in which airspace labels run (a 9.33 pt label, about
@@ -663,20 +680,22 @@ def cas_label_strips(b):
                  (min(xs), min(ys), max(xs), max(ys)))]
 
 
-def candidate_d(b, clip):
+def candidate_d(b, clip, landmarks=None):
     out = candidate_a(b, clip)
     out["urban"] = vmd_urban(b, clip, villages=True)
     towns = [g for _, g in out["urban"] if g.area >= TOWN_M2]   # village roads stay
     out["road"] += named_roads(b, clip, towns)
     out["rail"] += disused_rail(b, clip)
-    out["sea_name"] = sea_names(b)
     sizes = [(g.centroid.x, g.centroid.y) for _, g in read(vmd_path(), "building", b)]
     out["place"] = gazetteer_places(b, sizes)
     from shapely.ops import unary_union
     land = unary_union([g for _, g in out["land"]])
-    bays = [({"name": a["name"]}, g.centroid) for a, g in water_names(b)]
+    out["sea_name"], long_names = sea_names(b, land, clip)
+    bays = [({"name": a["name"]}, g.centroid) for a, g in water_names(b)] + long_names
     seas = [g.buffer(NAME_LINE_M) for _, g in out["sea_name"]]
-    out["water_name"] = (place_over_water(bays, land, vrp_boxes() + obstacle_boxes() + seas,
+    out["water_name"] = (place_over_water(bays, land,
+                                          vrp_boxes() + obstacle_boxes() + seas
+                                          + landmark_boxes(landmarks),
                                           cas_label_strips(b))
                          + lake_names(b, out["water"]))
     out["river_name"] = river_names(b, clip)
