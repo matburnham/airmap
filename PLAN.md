@@ -637,6 +637,8 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - **First full sheet:** `bin/airmap sheet --centre LAT,LON --paper a4|a3 [--portrait]` builds the ground map for the sheet and renders it with graticule, marginalia (2.1), both 100 mm check lines, out-of-date and source warnings (`render/sheet.py`). A4 Solent example built (about 3.5 minutes); vector, fonts embedded. Not yet reviewed or printed.
 - Open: rock ledges seaward of the foreshore; general label movement (docs/OPUS_TASK.md).
 
+**Full sheet review (organiser, 2026-12-05):** the Solent sheet looks good. Wanted: no ATZ marking at airfields such as Southampton and Bournemouth inside controlled airspace (the 2.4 rule misses ATZs covered by a CTR with a CTA stacked above); one merged outline where ATZs overlap (Lee-on-Solent, Fleetlands); more map on the page, with scale and wording compressed. **Single settings file: go ahead**, limiting the losses as set out in docs/DECISIONS.md; the split of rules (appearance in the file, hazard rules in code) is as proposed, not separately confirmed. Plan in HANDOVER.md.
+
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
 ## 8. Acceptance criteria (proposed)

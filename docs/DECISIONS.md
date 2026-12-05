@@ -5,7 +5,7 @@
 | Subject | Decision (organiser, 2026-12-05) |
 |---|---|
 | Code licence | GPL, version 3 or later ([COPYING](../COPYING)) |
-| Where style lives | One editable settings file makes sense; see below before it is built |
+| Where style lives | One editable settings file: go ahead, limiting the losses below (plan in [HANDOVER.md](../HANDOVER.md)) |
 | Abbreviations | Only the London TMA, to LTMA |
 
 ## The settings file: what we lose compared with now
@@ -28,7 +28,8 @@ geometry such as airspace bands.
 
 ## Still open
 
-**Do you want to change our own rules yourself?** Rules such as "spot heights need 150 ft of
+**Which of our own rules go in the settings file?** Going ahead with the split below unless you
+say otherwise. Rules such as "spot heights need 150 ft of
 prominence" or "masts within 1.5 km merge into the tallest" ([HOW_IT_WORKS.md](HOW_IT_WORKS.md)
 section 6) could go in the same file, so you edit, rebuild and look instead of asking.
 
