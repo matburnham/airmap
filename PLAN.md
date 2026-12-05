@@ -243,7 +243,7 @@ Traps that would draw wrongly **without** failing a naive parser; each has a uni
 4. **No limits:** 282 airspaces (FBZ, E3 orbit areas) have no limits; they are excluded by type before limit parsing.
 5. **`D_OTHER` with empty `localType` (274)** mixes parachute, hang-gliding, kite, HIRTA, gas venting, laser and shooting areas; they are told apart only by `activity`.
 
-Selection is an explicit table mapping (`type`, `localType`, `activity`) to a feature-inventory row or to "not drawn". Any combination not in the table, any unrecognised geometry or unit fails the build. The 2026-11-26 combinations are listed in [PLAN_REVIEW.md](PLAN_REVIEW.md) evidence and should seed the table.
+Selection is an explicit table mapping (`type`, `localType`, `activity`) to a feature-inventory row or to "not drawn". A combination not in the table, or an unrecognised geometry or unit, is warned about and handled cautiously; it no longer fails the build (organiser, round 6; 7.5). The 2026-11-26 combinations are listed in [PLAN_REVIEW.md](PLAN_REVIEW.md) evidence and should seed the table.
 
 ### 5.7 Vector PDF rules
 
@@ -320,7 +320,7 @@ These are limitations of the v1 chart. "Future" items are wanted later; "Omitted
 | Navaids, VOR compass rose, instrument approach feathers | Future | Secondary to visual navigation |
 | LARS and MATZ frequencies, customs aerodromes, light beacons, low-level corridors, reporting points | Future | Secondary to visual navigation |
 | Lighthouse light characters; marine lights | Future | OSM `seamark:light:*` tags may serve later |
-| Cliffs, coastal slopes, flat rock | Future | OSM `natural=cliff` works on coasts but is plentiful and patchy inland; needs a selection rule |
+| Inland cliffs, coastal slopes, flat rock | Future | Coastal cliffs are drawn from round 6 (7.5). OSM `natural=cliff` is patchy inland |
 | Racecourses, hill forts, mineshafts, other annotated landmarks | Future (Phase 1 decision, 2026-12-04) | Racecourses and hill forts are hard to see from the air at chart scale and add clutter; mineshafts are mostly capped and invisible; monuments have no selection rule |
 | Radio/TV masts below 328 ft from OSM | Omitted (Phase 1 decision, 2026-12-04) | The NATS obstacle file is the only obstacle source; OSM masts added clutter not on the chart and mixed authorities |
 | Marsh, sand, canals as distinct symbols | Future (**to be decided**) | Sources unchecked (OS and OSM both candidates) |
@@ -461,17 +461,14 @@ These form **candidate D** (`candidate_d` in [airmap/build/candidates.py](airmap
 Build: `bin/airmap aero-build` writes `build/aero/aero.gpkg` (layers airspace, matz, site, aerodrome, runway, obstacle, wind_farm, cable, vrp) and `report.json`/`report.md`. Review sheets: `python3 -m airmap.render.aero_sheet [squares]` gives `build/aero/review_<square>.pdf` (chart | map D + aero data | chart + magenta overlay, with a listing). The styles are provisional; cartography is Phase 3. All PLAN 8 count checks pass on AIRAC 2026-11-26: MATZ 27, glider 81, microlight 76, parachute 28, hang-glider 12, D 219, R 47, P 2.
 
 Modules ([airmap/aero/](airmap/aero/)) and the decisions in them:
-- **Selection** (`select.py`): an explicit table maps every (type, localType, activity) in the file to a layer or to "not drawn" with a reason. A combination the table does not list fails the build. St Athan LFZ is drawn as CAS. Vertical rule: base ≤ 5000 ft ALT, or FL55 unless `minimumLimit` > 5000 ft. An ATZ is hidden when it lies inside surface-based CAS whose ceiling is at or above the ATZ top (24, e.g. Farnborough inside CTR 1).
+- **Selection** (`select.py`): an explicit table maps every (type, localType, activity) in the file to a layer or to "not drawn" with a reason. A combination the table does not list is drawn as unclassified, with a warning (round 6). St Athan LFZ is drawn as CAS. Vertical rule: base ≤ 5000 ft ALT, or FL55 unless `minimumLimit` > 5000 ft. An ATZ is hidden when it lies inside surface-based CAS whose ceiling is at or above the ATZ top (24, e.g. Farnborough inside CTR 1).
 - **Geometry** (`aixm.py`): arc bearings are true and swept from start to end; arc ends snap to the neighbouring published vertex within 300 m (this removed 54 invalid polygons). `LineStringSegment` runs along a parallel. Densification: geodesic every 1 km, arcs every 2°.
-- **Coast boundaries** (`coast.py`, trap 2): chords are replaced by a walk along the dissolved Zoomstack `land`. The walk takes the shorter way and rejects paths that touch the search frame, are longer than 4× the chord, or add more than 3 km. Fixed automatically: Portland, Shoeburyness, Lyme Bay North, Raasay (Applecross). Two cases fail the automatic walk and are **hand traced** (organiser decision, 2026-12-04: the CAA chart follows the coast) by `OVERRIDES` in `coast.py`. Each override is a list of legs: a walk along the drawn coast with the land on a stated side, or a straight hop.
-  - Raasay (east coast of Raasay and Rona; the vertices are on different islands): up Raasay's east coast, across Caol Rona at its narrowest (about 1.2 km), up Rona's east coast. 34.0 km against a 24.2 km chord.
-  - Cape Wrath SE: the literal coast west from near Whiten Head into the Kyle of Durness, round Loch Eriboll and Faraid Head. 94.3 km against a 17.6 km chord; Loch Eriboll is inside the area.
-  - Without an override, an unresolvable case keeps the chord and is reported (tested).
+- **Coast boundaries** (`coast.py`, trap 2; rewritten in round 6): chords are replaced by a walk along the dissolved Zoomstack `land`, by one general method with no per-area traces. It follows the side the AIXM note names ("east coast") when both ways round are possible, otherwise the shorter; where the two vertices are on different land masses it walks each and crosses at the nearest points (up to 5 km). A result more than 4× the chord (+3 km) is flagged to check; over 20× is rejected. A case that cannot be walked keeps the chord, with a warning. Compared with the earlier hand traces (organiser, 2026-12-04), Raasay is within 10 m and Cape Wrath SE identical.
 - **NOTAM boundary**: broken only where activation says "activated/published by NOTAM" without published hours ("…; and as activated by NOTAM" is solid). There are 50 areas. Overrides by name are possible (none yet).
 - **"Hours: See above"** (ENR 5.1, D123 Imber, D125 Larkhill, D126 Bulford, D128 Everleigh): checked in the ENR 5.1 HTML. The phrase points back to the area's own remarks, which give an H24 normal limit (3000 or 1400 ft ALT H24), so the areas are always active and drawn solid, as on the chart. A "See above" area without an H24 remark is reported UNRESOLVED (none at 2026-11-26).
 - **More than one class** (7 cases, e.g. Manchester TMA 1 A,C; Redhill ATZ D,G; listed in the report): show all classes, in AIP order (organiser, 2026-12-04, until better known).
 - **OCNL labels**: where the remarks give one unscheduled normal limit and an "OCNL notified" maximum, the label prints `ident/normal OCNL/max` (D014/5.0 OCNL/15.0, D128/1.4 OCNL/50.0, as on the chart); this covers 40 areas. Areas with time-scheduled limits (D123, D125, D127, D203) print the maximum only. FL999 prints as UNL.
-- **MATZ** (`enr22.py`): from the ENR 2.2 para 2.4 table, 27 rows required. Stubs are built in a local azimuthal projection. Overrides with a remark check are in [reference/matz_overrides.yaml](reference/matz_overrides.yaml): the Warton rectangle, Mildenhall (south stub width and join with Lakenheath) and Culdrose with Predannack. If an overridden remark changes, the build fails.
+- **MATZ** (`enr22.py`): from the ENR 2.2 para 2.4 table, 27 rows required. Stubs are built in a local azimuthal projection. Overrides with a remark check are in [reference/matz_overrides.yaml](reference/matz_overrides.yaml): the Warton rectangle, Mildenhall (south stub width and join with Lakenheath) and Culdrose with Predannack. If an overridden remark changes, the old override is applied with a warning (round 6).
 - **ENR 5.5 sites** (`enr55.py`): the kind comes from the name; T (aerotow) and W (winch) marks come from the name suffixes. The winch label "/n.n" is the upper limit rounded up; hang-glider sites use max(2000, upper). "Site elevation: SL" reads as 0.
 - **GB filter** (`gb.py`): boxes for Northern Ireland (two, so the Mull of Kintyre stays in), the Isle of Man and the Channel Islands. Everything drawn passes it.
 - **Obstacles** (`obstacle_groups.py`): wind farms are single-linkage groups at 1 km with at least 3 turbines (409 farms, 189 with 10 or more). Cables are inferred from TRANSMISSION_LINE points as minimum-spanning-tree spans of up to 2.5 km, marked as inferred and drawn (organiser, 2026-12-04: the source does not say which points are joined; 36 spans listed in the report). Burghfield 650 (501) is not in the NATS dataset and is not drawn (organiser: what is not in the dataset cannot be drawn).
@@ -492,10 +489,10 @@ Spot checks against the chart squares:
 Exit test met: counts match (PLAN 8 table in the report), spot checks pass on all six squares, every trap in 5.6 has a test on a real feature (`tests/test_aixm.py`, `tests/test_coast.py`), and the OCNL, "See above" and coast-override rules are tested. 59 tests pass. The second review (7.4) followed; then Phase 3.
 
 **Organiser checks against a current CAA chart** (not blocking; record the outcome here):
-1. Raasay: hand trace up the east coasts of Raasay and Rona, crossing Caol Rona.
+1. Raasay: the traced route up the east coasts of Raasay and Rona, crossing Caol Rona.
 2. Cape Wrath SE: whether the chart includes Loch Eriboll (the literal coast does).
 3. Inferred cables: compare a few spans with the chart's cable symbols. Suggested: Thames crossing (KT03 Broadness / TVAA), Severn (Uskmouth cables), Humber (suspended cable Humber), Loch Long (SC11), Devon and Somerset S/CABLE.
-4. Burghfield 650 (501), shown on the 2023 chart in R104: is it still on a current chart? If so, report it to NATS (eTOD/ENR 5.4); we draw only what the dataset holds.
+4. ~~Burghfield 650 (501)~~ **checked** (organiser, 2026-12-05): on the 2023 chart, not on a current one. The NATS dataset is right to omit it.
 5. Multi-class airspace shown as e.g. "A,C": confirm the chart convention.
 6. Clutton Hill 600, Ashton Court balloons, Strensham heliport: on the chart but in no source we use.
 7. ~~FL245 controlled airspace with two classes~~ **decided** (organiser, 2026-12-04): "+" when the upper limit is above the chart limit (5000 ft / FL55), apostrophe for feet, class below FL195, no class letter on ATZs and TMZs (2.4). Implemented.
@@ -622,6 +619,19 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 
 **Documentation (2026-12-05):** [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) written for the organiser; awaiting review. Spot heights: the organiser suggested lower heights should count for less (similar to the chart is enough); a prominence-based rule is proposed in HANDOVER item 11, not yet agreed or implemented.
 
+**Round 6 (2026-12-05):**
+- **Warn, do not stop** (organiser): unfamiliar source data in a new cycle is warned about and handled cautiously (`issues.py`; table in docs/HOW_IT_WORKS.md section 4). Warnings print in red on the sheet and head the report. Whole-source failures still stop. Consequence: a sheet can be produced with an item missing or the wrong shape.
+- **General rules, not instances** (organiser): hand-made content that came from review comments is now derived. Coast hand traces gone (7.3). `reference/waters.yaml` gone: waters 8 km or more across are lettered along their OS Open Names extent. TMA names abbreviate by rule (London TMA to LTMA, likewise MTMA, STMA; this replaces the round 1 choice of "LTMA only, others unchanged"). MATZ overrides stay: they transcribe AIP free-text remarks.
+- **Act more like a cartographer** (organiser): standing aim. Select by what a pilot can pick out and what fits at 1:250,000, state it as a general rule, and judge it on all squares.
+- Obstacles: grouped from the tallest within 1.5 km. P/R areas of 50 km² or less hatched all over (R101, R104). Smaller VRP crosshairs, lighthouse and windmill symbols; runways white with a thin civil or military edge. Relief tints measured from the chart scans (consistent over five squares; the scans are not colour-calibrated).
+- Spot heights (trial; organiser: "I like the height prominence approach. We should trial it further"): VectorMap points on summits of 150 ft prominence or more (Terrain 50), at least 2 km apart. Scored on 39 heights read from the six chart squares: VectorMap holds 23 within 7 ft and 800 m; the old "highest within 5 km" rule showed 15 of them among 69 heights, the new rule 18 among 32; 100 ft gave 18 among 43. Heights missing from VectorMap would need Terrain 50 summits (Malvern 804 is exactly that).
+- Cliffs: OSM `natural=cliff` within 150 m of the coast, 500 m or more in total, as teeth (moves coastal cliffs from 6.2 into v1).
+- Power stations: 100 MW or more, or a site of 0.1 km² where OSM gives no output; black square and "Power Station". The one the chart shows at Portishead has been demolished and is not in OSM as a station.
+- Roads: private ("Restricted Local Access") named roads of 900 m or more count inside built-up areas too.
+- Burghfield 650 is no longer on a current chart (7.3 check 4 closed).
+- **Next milestone after round 6** (organiser): a command that makes a sheet for any point in GB (Phase 4).
+- Open: style and rule location, and code licence (docs/DECISIONS.md); QGIS 4.4; rock ledges seaward of the foreshore; general label movement (docs/OPUS_TASK.md).
+
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
 ## 8. Acceptance criteria (proposed)
@@ -686,6 +696,7 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 - Agree the plan before starting development.
 - Download source data as necessary, provided there is disk space (check free space first; ask if a download would leave the disk short). Use a cached copy where one exists.
 - Scripts fetch from the original source. `one-off-data/` is optional expediency.
+- Act like a cartographer, and fix review points as general rules, not single instances (organiser, 2026-12-05).
 - Commit as work progresses (organiser, 2026-12-04): commit each coherent step without waiting to be asked; never stage `.env`, `one-off-data/` or data files.
 
 ### 12.2 State of the repository (2026-12-04)

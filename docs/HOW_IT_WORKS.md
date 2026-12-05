@@ -1,6 +1,6 @@
 # What airmap does and how it works
 
-Describes the code as it stands on 2026-12-05 (Phase 3, round 5). [PLAN.md](../PLAN.md) is the
+Describes the code as it stands on 2026-12-05 (Phase 3, round 6). [PLAN.md](../PLAN.md) is the
 record of requirements and decisions; this page is the overview.
 
 ## 1. Where it stands
@@ -74,15 +74,31 @@ Downloads are checked against published checksums where there are any, and recor
 
 ## 4. The aeronautical build
 
-This is the safety-relevant part. Its guiding rule is to **stop rather than guess**: a kind of
-airspace it has not seen before, an unknown unit or geometry, a changed "non-standard" MATZ
-remark, or a height-above-ground limit that would print as an altitude all fail the build.
+This is the safety-relevant part. Its guiding rule is to **warn rather than stop** (your
+decision, round 6): when a new cycle holds something the code has not seen before, the build
+carries on, does the most cautious thing it can, and says so. Warnings are printed in red on the
+review sheet, listed first in `build/aero/report.md` and shown on the screen. **Read them before
+printing: a sheet can now be made with an item missing or the wrong shape.**
+
+| Unfamiliar thing | What happens |
+|---|---|
+| A new kind of airspace | Drawn, dashed, with a "?" before its name |
+| An unknown height unit | Drawn, with "?" for that height |
+| Geometry that cannot be read | That item is **not drawn** |
+| An arc that does not join up | Drawn as published; "shape may be wrong" |
+| A changed non-standard MATZ remark | The old exception is applied; check it |
+| A new non-standard MATZ | Drawn with the standard shape |
+| An unknown sporting site type, or a bad obstacle record | **Not drawn** |
+| A "follow the coast" boundary that cannot be traced | Straight line kept |
+| A height above ground | Printed as "700' AGL" |
+
+It still stops when a whole source is unusable (a missing file, a failed download check).
 
 | Item | What the code does |
 |---|---|
 | Airspace choice | A fixed table says, for each kind in the data, drawn or not drawn and why. Drawn if the base is 5000 ft or below, or FL55 unless a higher minimum altitude applies. Drone zones are never drawn |
 | Shapes | Arcs, circles and lines of latitude are computed from the AIXM |
-| Coast boundaries | Where the data has a straight line but means "along the coast", the OS coastline replaces it. Two (Raasay, Cape Wrath) are routes set by hand in `coast.py` |
+| Coast boundaries | Where the data has a straight line but means "along the coast", the OS coastline replaces it. One general method, which follows the side the data names ("along the east coast") and crosses between islands at the narrowest point. Unusually long results are listed to check |
 | ATZs | Hidden when wholly inside controlled airspace that reaches the ground |
 | Labels | "D SFC-FL105"; "+" instead of the upper limit from FL195; danger areas by identifier and upper limit, with OCNL form; broken boundary if active only by NOTAM |
 | MATZ | Built from the ENR 2.2 table; exceptions in `reference/matz_overrides.yaml` |
@@ -91,7 +107,7 @@ remark, or a height-above-ground limit that would print as an altitude all fail 
 | Obstacles | Cranes left out. Neighbouring masts merged into one symbol at the highest. Wind farms formed from turbines close together. Cable spans **inferred** from points, because the data does not say which join |
 | Great Britain only | Northern Ireland, Isle of Man and Channel Islands removed, but not airspace that reaches onto a GB sheet |
 
-Every run writes `build/aero/report.md`: counts checked against the sources, and lists of every
+Every run writes `build/aero/report.md`: warnings, counts checked against the sources, and lists of every
 judgement call (multi-class airspace, coast fixes, hidden ATZs, merged obstacles and aerodromes,
 inferred cables). It is the thing to skim after a new AIRAC cycle.
 
@@ -102,7 +118,8 @@ on danger areas, where airspace names run, and where each VRP name box goes.
 
 OS data is too detailed or too raw for 1:250,000, so each layer is generalised: nearby buildings
 merged into built-up areas, small woods and lakes dropped, lines simplified and smoothed. Names
-are thinned, bay names moved onto water, and river and large-water names added.
+are thinned, bay names moved onto water, river names added, and large waters (The Solent, Lyme
+Bay) lettered along their length.
 
 ## 6. Which choices are ours
 
@@ -111,27 +128,34 @@ a difference from the CAA chart, and all can be changed.
 
 | Subject | Our rule now | Where |
 |---|---|---|
-| Spot heights | Surveyed OS points; only the highest within 5 km | `build/terrain.py` |
-| Relief | Contours every 200 ft; tint boundaries from the 1:250k key; colours chosen by eye | `build/terrain.py`, `render/style.py` |
+| Spot heights (trial) | Surveyed OS points on summits standing 150 ft or more above the saddle to higher ground; 2 km apart | `build/terrain.py` |
+| Relief | Contours every 200 ft; tint boundaries from the 1:250k key; colours measured from the chart scan | `build/terrain.py`, `render/style.py` |
 | Town and village names | Those on the OS 1:250k map. All towns; a village needs 25 buildings within 500 m and 2.5 km clearance | `build/candidates.py` |
 | Built-up areas | Gaps to 160 m closed; down to 0.025 km² with 12 buildings; small ones widened | `build/candidates.py` |
 | Woods and lakes | Dropped below 0.08 km² and 0.04 km² | `build/candidates.py` |
-| Roads | Zoomstack classes, plus named local roads of 900 m or more outside towns | `build/candidates.py` |
+| Roads | Zoomstack classes, plus named local roads of 900 m or more outside towns, and private roads of that length anywhere (docks, works) | `build/candidates.py` |
 | Roundabouts | Motorway, A and B roads; closer than 350 m, only the largest | `build/candidates.py` |
 | Disused railways | Groups under 2 km dropped | `build/candidates.py` |
+| Coastal cliffs | OpenStreetMap cliffs within 150 m of the coast, 500 m or more in total | `build/candidates.py` |
 | Bay names | Nearest clear water within 2.5 km, otherwise dropped | `build/candidates.py` |
-| Obstacle merging | Masts within 500 m (turbines and cables excluded) | `aero/obstacle_groups.py` |
+| Large water names | Waters 8 km or more across, spread along their length | `build/waters.py` |
+| Power stations | 100 MW or more, or a 0.1 km² site if no figure; no solar, wind, hydro or biogas | `build/landmarks.py` |
+| Obstacle merging | Masts within 1.5 km of the tallest (turbines and cables excluded) | `aero/obstacle_groups.py` |
 | Wind farms | 3 or more turbines within 1 km of each other; major from 10 | `aero/obstacle_groups.py` |
 | Cables | Pylon points up to 2.5 km apart are joined | `aero/obstacle_groups.py` |
 | Aerodrome merging | Same site if within 500 m and sharing a name word | `aero/aerodromes.py` |
 | Untagged runways | Assumed hard if 1000 m or more at military, disused or licensed fields | `aero/aerodromes.py` |
 | Airspace bands | 3.0 mm wide, 1.2 mm at level changes, on the side with the lower base | `aero/bands.py` |
+| Hatching | Prohibited and restricted areas of 50 km² or less hatched all over; otherwise a band | `aero/bands.py` |
+| Terminal area names | "London TMA" prints as LTMA, and likewise for any other TMA | `aero/bands.py` |
 | Site circles | 1 NM radius (measured from the chart) | `render/aero_style.py` |
-| Symbols, colours, type sizes | Our own drawings, adjusted over your five reviews | `render/` |
+| Symbols, colours, type sizes | Our own drawings, adjusted over your reviews. Sizes the build and the drawing must agree on are in one file | `dimensions.py`, `render/` |
 
-**Hand-made content** (small, and the only places where something is typed in rather than derived):
-the MATZ exceptions, the line along which "THE SOLENT" is written, the two coast routes, and one
-chart abbreviation (LTMA).
+**Hand-made content.** The one place left where something about a particular feature is typed in
+is `reference/matz_overrides.yaml`. These do not come from your review comments: the AIP
+describes a few MATZs only in free-text remarks (Warton's rectangle, Mildenhall's wider stub),
+which have to be read by a person. If a remark changes, the build warns. What came from your
+comments is now a general rule: coast boundaries, large water names, TMA abbreviations.
 
 ## 7. Drawing the chart
 
@@ -150,18 +174,20 @@ Two things matter when judging or changing the look:
 
 ## 8. The code
 
-About 6,100 lines of Python and 1,000 of tests.
+About 6,400 lines of Python and 1,300 of tests.
 
 | Folder or file in `airmap/` | Role |
 |---|---|
 | `fetch/` | Downloads: `nats.py`, `os_open.py`, `osm.py`; checksums and disk-space guard in `common.py` |
 | `airac.py` | AIRAC cycle dates |
+| `dimensions.py` | Paper sizes shared by the build and the drawing |
+| `issues.py` | Collects the warnings about unfamiliar source data |
 | `aero/aixm.py`, `select.py`, `coast.py` | Read airspace, choose what is drawn, fix coast boundaries |
 | `aero/enr22.py`, `enr55.py` | Read MATZs and sporting sites from the AIP pages |
 | `aero/aerodromes.py`, `obstacle_groups.py`, `gb.py` | Aerodrome merging; obstacle grouping, wind farms, cables; GB filter |
 | `aero/bands.py`, `vrp_place.py` | Airspace bands and label lines; VRP box placement |
 | `aero/build.py` | Runs the above and writes the report |
-| `build/candidates.py`, `generalise.py` | Ground map recipes, names |
+| `build/candidates.py`, `generalise.py`, `waters.py` | Ground map recipes, names |
 | `build/terrain.py`, `landmarks.py`, `obstacles.py` | Relief and spot heights; OpenStreetMap features; obstacle reader |
 | `build/compare.py`, `area.py`, `gio.py` | Per-square build; sheet projection; file reading and writing |
 | `render/chart_sheet.py` | Current review sheet and QGIS project |
@@ -174,13 +200,13 @@ kept for reference).
 
 ## 9. What is tested
 
-101 automated tests, all passing.
+127 automated tests, all passing.
 
 | Well covered | Thin or not covered |
 |---|---|
 | Reading airspace, including the five ways the data can mislead | The appearance of anything: judged only by your reviews |
-| MATZ shapes and exceptions; ENR 5.5 sites and winch altitudes | Relief tints, contours and spot heights: no tests |
-| Coast boundary fixes; vertical limits and labels | The full builds from download to PDF: run by hand |
+| MATZ shapes and exceptions; ENR 5.5 sites and winch altitudes | Relief tints and contours: no tests (spot height selection has some) |
+| Coast boundary walking; vertical limits and labels; warnings on bad data | The full builds from download to PDF: run by hand |
 | Airspace banding and label lines | Positions on the printed page (checked once, in the first trial) |
 | Aerodrome merging, obstacle grouping, wind farms, cables | Printing at true size on your printer (still to be measured) |
 | Choosing the right AIRAC download | Rebuilding on a new AIRAC cycle (not yet tried) |
@@ -190,28 +216,28 @@ updating when the cycle changes.
 
 ## 10. Weaknesses and debts
 
-- **Only the six review squares have a ground map.** Phase 4 must build it for any sheet.
-- **Style values are scattered** through the Python, some in the build and some in the drawing,
-  so a change of symbol size can need two files to agree (VRP and obstacle sizes do).
+- **Only the six review squares have a ground map.** A sheet for any point in GB is the next
+  milestone after round 6.
+- **Style values are still partly scattered:** shared sizes are in `dimensions.py`, but colours
+  and line widths are in the two style modules. Options in [DECISIONS.md](DECISIONS.md).
 - **Label placement is split** (section 7), so clutter is hard to fix generally. A label the
-  build knows nothing about can land on one it placed.
+  build knows nothing about can land on one it placed, and one of them is dropped.
 - **Review history shows in the code:** unused candidates A to C, two older sheet programs, file
   names that describe phases rather than purpose. Worth tidying before Phase 4.
 - **Generalisation is simple.** No displacement of roads from railways or coast, as a
   cartographer would do.
-- **OpenStreetMap is uneven**, so landmarks, runways, airfield outlines and disused railways may
-  be missing or odd in places.
+- **OpenStreetMap is uneven**, so landmarks, cliffs, runways, airfield outlines and disused
+  railways may be missing or odd in places.
 - **Known data gaps:** obstacles below 328 ft AGL; things on the CAA chart that are in none of
-  our sources (Burghfield mast, Clutton Hill, Strensham heliport); unlit Rowridge masts as the
-  data has them.
+  our sources (Clutton Hill, Strensham heliport, the demolished Portishead power station);
+  unlit Rowridge masts as the data has them.
 - **Not shown at all:** magnetic variation, danger area prefixes and frequencies, kite, HIRTA,
-  gas and laser sites, navaids, cliffs, marsh and sand. Full list in [PLAN.md](../PLAN.md) 6.2.
-- **No README or licence file.** Attributions must be on a sheet before one is given to anyone.
+  gas and laser sites, navaids, rock ledges, inland cliffs, marsh and sand. Full list in
+  [PLAN.md](../PLAN.md) 6.2.
+- **No code licence chosen** ([LICENSE.md](../LICENSE.md)). Attributions must be on a sheet
+  before one is given to anyone.
 
-## 11. Questions to judge it by
+## 11. Open questions
 
-1. Is a command that makes a sheet for any point in GB the right next milestone after round 6?
-2. Should style move into a single file you can edit, or into QGIS style files, or stay as it is?
-3. Is it right that the build stops on anything unfamiliar in a new AIRAC cycle, needing a code
-   change before you can print?
-4. Are the rules in section 6 ones you want to be able to change yourself?
+[DECISIONS.md](DECISIONS.md) holds the ones waiting for you: where style and rules should live,
+and the code licence.
