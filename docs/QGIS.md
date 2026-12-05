@@ -1,7 +1,9 @@
 # Adjusting the chart style in QGIS Desktop
 
 Each run of the review sheets also writes a QGIS project per square,
-`build/chart/<square>.qgs`, holding our layers as styled.
+`build/chart/<square>.qgs`, holding our layers as styled. If you copy a project to another computer,
+take its `<square>_attachments.zip` (written by QGIS) with it, along with the rest of
+the repository folder.
 
 ## Install (once)
 
