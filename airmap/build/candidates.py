@@ -71,10 +71,28 @@ def roads_from(rows, clip):
 
 # ---------------------------------------------------------------- A: Zoomstack
 
+# The high-water line follows every saltmarsh creek; drawn 0.12 mm (30 m) wide those
+# merge into black blobs (organiser, after the first full sheet: Beaulieu River and
+# Newtown). Creeks narrower than two COAST "close" are filled, the line simplified and
+# its corners rounded, and water holes too small to read dropped. Islands and rocks all
+# stay (the Needles).
+COAST = dict(close=30, min_hole=0.02e6, simplify=25, smooth=1)
+
+
+def coast_land(geoms, clip):
+    """Land with its coastline generalised for 1:250,000."""
+    return G.area_recipe(geoms, clip=clip, **COAST)
+
+
 def zs_land(b, clip):
+    land = coast_land([g for _, g in read(ZS, "land", b)], clip)
+    drawn = unary_union(land)
+    # Foreshore is drawn over the land, so keep it out of the filled creeks.
+    shore = G.area_recipe([g for _, g in read(ZS, "foreshore", b)], min_area=0.02e6,
+                          simplify=15, clip=clip)
     return {
-        "land": polys(read(ZS, "land", b), simplify=20, clip=clip),
-        "foreshore": polys(read(ZS, "foreshore", b), min_area=0.02e6, simplify=15, clip=clip),
+        "land": [({}, p) for p in land],
+        "foreshore": [({}, q) for p in shore for q in G.polygons(p.difference(drawn))],
     }
 
 

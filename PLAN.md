@@ -262,7 +262,7 @@ The first attempt failed on this (jagged geometry, fragmented urban areas). Each
 |---|---|
 | Urban areas | Buffer, dissolve and close (buffer out then in, e.g. 100–200 m), drop small areas, simplify |
 | Woodland | Area threshold, dissolve, simplify |
-| Water | Lakes by area threshold; rivers by rank/name from Open Rivers; coast from OS high-water line |
+| Water | Lakes by area threshold; rivers by rank/name from Open Rivers; coast from OS high-water line, with creeks under 60 m wide filled, 25 m simplification and rounded corners (`COAST` in `candidates.py`; islands and rocks all kept) |
 | Roads | Select classes per 3.4; merge dual carriageways (shared casing drawn as one road, or a centreline from the paired links); simplify |
 | Contours | From Terrain 50 in feet at 200 ft; smooth; drop short closed loops |
 | Relief tints | Polygonised bands at 200/400/600/800/1000/1400 ft; smooth; drop small islands |
