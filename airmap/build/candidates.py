@@ -43,6 +43,7 @@ SCHEMA = {
     "water_name": ("Point", {"name": str}),
     "river_name": ("Line", {"name": str}),
     "sea_name": ("Line", {"name": str, "spacing": float}),
+    "cliff": ("Line", {}),
 }
 
 # Recipes (metres). Shared where sources are comparable, so differences show the source.
@@ -576,7 +577,11 @@ def vrp_boxes():
 # chart were missing: Hamstead Drive, Cranmore Avenue). Zoomstack's Minor roads leave
 # them out. Taking every such link would add farm tracks and every street, so only
 # named roads with a connected length of NAMED_ROAD_MIN_M outside towns (built-up areas
-# of TOWN_M2 or more; the streets of villages are the roads wanted).
+# of TOWN_M2 or more; the streets of villages are the roads wanted). Restricted roads
+# are private estate roads rather than streets, so theirs count inside towns too: docks
+# and works are mapped as built-up, and their roads are on the chart (Portishead,
+# organiser, round 5).
+PRIVATE_ROAD = "Restricted Local Access Road"
 NAMED_ROAD_FUNCTIONS = ("Restricted Local Access Road", "Local Road", "Local Access Road")
 NAMED_ROAD_MIN_M = 900.0
 
@@ -606,10 +611,12 @@ def long_named(rows, urban, min_m=NAMED_ROAD_MIN_M):
 def named_roads(b, clip, urban):
     path = next(ROADS_DIR.rglob("*.gpkg"))
     funcs = ",".join(f"'{f}'" for f in NAMED_ROAD_FUNCTIONS)
-    rows = [(a["name_1"], g) for a, g in
+    rows = [(a["name_1"], a["road_function"], g) for a, g in
             read(path, "road_link", b, f"road_function IN ({funcs}) AND name_1 IS NOT NULL",
-                 fields=["name_1"])]
-    kept = long_named(rows, unary_union(urban) if urban else None)
+                 fields=["name_1", "road_function"])]
+    kept = long_named([(n, g) for n, f, g in rows if f == PRIVATE_ROAD], None)
+    kept += long_named([(n, g) for n, f, g in rows if f != PRIVATE_ROAD],
+                       unary_union(urban) if urban else None)
     return [({"cls": "minor", "dual": False, "number": "", "name": ""}, l)
             for l in G.line_recipe(kept, simplify=ROAD_SIMPLIFY, clip=clip)]
 
@@ -638,17 +645,46 @@ def long_runs(geoms, gap=OLD_RAIL_GAP_M, min_m=OLD_RAIL_MIN_M):
     return out
 
 
-def disused_rail(b, clip):
+def _osm(b, reader):
+    """Geometries from an OSM reader (taking an EPSG:4326 bbox) for b, in EPSG:27700."""
     from pyproj import Transformer
     from shapely.ops import transform
-    from airmap.build import landmarks
     to_ll = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
     to_m = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
     xs, ys = to_ll.transform([b[0], b[2], b[0], b[2]], [b[1], b[1], b[3], b[3]])
-    found = [transform(to_m.transform, g)
-             for g in landmarks.old_railways((min(xs), min(ys), max(xs), max(ys)))]
+    return [transform(to_m.transform, g)
+            for g in reader((min(xs), min(ys), max(xs), max(ys)))]
+
+
+def disused_rail(b, clip):
+    from airmap.build import landmarks
     return [({"kind": "disused"}, l) for l in
-            G.line_recipe(long_runs(found), simplify=15, clip=clip)]
+            G.line_recipe(long_runs(_osm(b, landmarks.old_railways)), simplify=15, clip=clip)]
+
+
+# Coastal cliffs (organiser, round 5). OSM maps cliffs, plentiful and patchy, inland
+# too; those drawn run along the coast for a length that shows at 1:250,000.
+CLIFF_COAST_M, CLIFF_MIN_M, CLIFF_GAP_M, CLIFF_SIMPLIFY = 150.0, 500.0, 200.0, 30.0
+
+
+def coastal_cliffs(cliffs, land, clip, reach=CLIFF_COAST_M, min_m=CLIFF_MIN_M):
+    """Parts of cliff lines within reach of the coast, where pieces no more than
+    CLIFF_GAP_M apart add up to min_m or more. Each part keeps its direction: the
+    foot of the cliff is on its right."""
+    coast = land.boundary.difference(clip.exterior.buffer(50.0))
+    if coast.is_empty:
+        return []
+    near = coast.buffer(reach, quad_segs=4)
+    parts = [p for c in cliffs for p in G.lines(c.intersection(near).intersection(clip))]
+    if not parts:
+        return []
+    blobs = unary_union([p.buffer(CLIFF_GAP_M / 2, quad_segs=2) for p in parts])
+    out = []
+    for blob in getattr(blobs, "geoms", [blobs]):
+        mine = [p for p in parts if p.intersects(blob)]
+        if sum(p.length for p in mine) >= min_m:
+            out += [p.simplify(CLIFF_SIMPLIFY) for p in mine]
+    return out
 
 
 # A large water's extent can reach far into the sheet from a name point outside it.
@@ -695,6 +731,8 @@ def candidate_d(b, clip, landmarks=None):
     out["sea_name"], long_names = sea_names(b, land, clip)
     bays = [({"name": a["name"]}, g.centroid) for a, g in water_names(b)] + long_names
     seas = [g.buffer(NAME_LINE_M) for _, g in out["sea_name"]]
+    from airmap.build import landmarks as osm
+    out["cliff"] = [({}, l) for l in coastal_cliffs(_osm(b, osm.cliffs), land, clip)]
     out["water_name"] = (place_over_water(bays, land,
                                           vrp_boxes() + obstacle_boxes() + seas
                                           + landmark_boxes(landmarks),

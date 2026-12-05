@@ -138,7 +138,8 @@ def single(sym):
 
 
 def labels(lyr, expr, tf, placement, show=None, priority=None, line_repeat_mm=None,
-           obstacle=True):
+           obstacle=True, vary=None):
+    """vary: {label property: expression} for settings that differ by feature."""
     s = QgsPalLayerSettings()
     s.fieldName = expr
     s.isExpression = True
@@ -160,6 +161,8 @@ def labels(lyr, expr, tf, placement, show=None, priority=None, line_repeat_mm=No
     if priority:
         s.dataDefinedProperties().setProperty(QgsPalLayerSettings.Property.Priority,
                                               QgsProperty.fromExpression(priority))
+    for prop, e in (vary or {}).items():
+        s.dataDefinedProperties().setProperty(prop, QgsProperty.fromExpression(e))
     lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
     lyr.setLabelsEnabled(True)
 
@@ -330,6 +333,14 @@ def style(lyr, name):
             hole.setStrokeWidth(0.12)
             items.append((cls, f"\"cls\" = '{cls}'", QgsMarkerSymbol([outer, hole])))
         lyr.setRenderer(rules(items))
+    elif name == "cliff":
+        # Teeth along the cliff top, pointing down the face (to the right of the line).
+        tooth = QgsMarkerSymbol.createSimple(
+            {"name": "triangle", "size": "0.7", "color": "0,0,0", "outline_style": "no",
+             "angle": "180"})
+        teeth = QgsMarkerLineSymbolLayer(True, 1.6)
+        teeth.setSubSymbol(tooth)
+        lyr.setRenderer(single(QgsLineSymbol([teeth])))
     elif name == "water_name":
         # Bays, seas and lakes: blue italic, centred where the build put them; shown
         # only where there is room.
@@ -398,20 +409,26 @@ def style(lyr, name):
         drawn = [(k, f"\"cls\" = '{k}'",
                   QgsMarkerSymbol([svg(f"{k}.svg", LANDMARK_MM, C["ink"], False)]))
                  for k in ("lighthouse", "windmill")]
+        # Power stations: a small black square and the words, as on the chart.
+        square = QgsMarkerSymbol.createSimple(
+            {"name": "square", "size": "1.2", "color": "0,0,0", "outline_style": "no"})
         lyr.setRenderer(rules([("services", "\"cls\" = 'services'", QgsMarkerSymbol([sd, letter])),
                                *drawn,
-                               ("other", "\"cls\" NOT IN ('services','lighthouse','windmill')",
-                                dia)]))
+                               ("power", "\"cls\" = 'power_station'", square),
+                               ("other", "\"cls\" NOT IN ('services','lighthouse','windmill',"
+                                "'power_station')", dia)]))
         abbrev = ("map_get(map('racecourse',"
                   "'Racecourse','hill_figure','Hill fig','hill_fort','Fort',"
-                  "'power_station','Power Sta','mineshaft','Mine','aerodrome','AD'), \"cls\")")
-        labels(lyr, abbrev, text_format(4.5, QColor(120, 40, 160), bold=True, family=FONT_C,
-                                        halo=0.4),
-               Qgis.LabelPlacement.OrderedPositionsAroundPoint, priority="9")
+                  "'power_station','Power\\nStation','mineshaft','Mine','aerodrome','AD'), \"cls\")")
+        words = text_format(4.5, QColor(120, 40, 160), bold=True, family=FONT_C, halo=0.4)
+        labels(lyr, abbrev, words,
+               Qgis.LabelPlacement.OrderedPositionsAroundPoint, priority="9",
+               vary={QgsPalLayerSettings.Property.Color:
+                     "if(\"cls\" = 'power_station', '0,0,0', '120,40,160')",
+                     QgsPalLayerSettings.Property.Bold: "\"cls\" <> 'power_station'"})
     elif name == "landmark_line":
         lyr.setRenderer(rules([
-            ("runway", "\"cls\" = 'runway'", QgsLineSymbol([line(QColor(120, 40, 160), 0.5)])),
-            ("cliff", "\"cls\" = 'cliff'", QgsLineSymbol([line(QColor(120, 70, 40), 0.3)]))]))
+            ("runway", "\"cls\" = 'runway'", QgsLineSymbol([line(QColor(120, 40, 160), 0.5)]))]))
     elif name == "vrp_leader":
         lyr.setRenderer(single(QgsLineSymbol([line(C["aero"], 0.25, cap=Qt.FlatCap)])))
     elif name == "vrp":

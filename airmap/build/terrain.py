@@ -88,7 +88,7 @@ def relief(b27700):
 PROMINENCE_PAD_M = 10000.0    # ground searched beyond the area for higher ground
 SUMMIT_REACH_M = 250.0        # a surveyed point belongs to a grid summit this close
 SUMMIT_MATCH_FT = 60.0        # ... and this close in height (grid cells read low)
-MIN_PROMINENCE_FT = 150       # trial values; scored against 45 chart heights (PLAN 7.5)
+MIN_PROMINENCE_FT = 150       # trial values; scored against 39 chart heights (PLAN 7.5)
 SPOT_SPACING_M = 2000.0
 
 

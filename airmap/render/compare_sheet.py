@@ -27,7 +27,7 @@ from airmap.render import style as S
 OUT = BUILD / "compare"
 CHART_DIR = CACHE / "mapwarper"
 # Power lines over the roads and railways they cross (organiser, Phase 3 round 1).
-ORDER = ["land", "relief", "foreshore", "wood", "urban", "water", "coastline", "contour",
+ORDER = ["land", "relief", "foreshore", "wood", "urban", "water", "coastline", "cliff", "contour",
          "river", "rail", "road", "roundabout", "etl", "station", "junction", "spot", "river_name", "sea_name", "water_name", "place"]
 TERRAIN = {"relief", "contour", "spot"}
 CAND_TITLE = {"A": "A  OS Open Zoomstack", "B": "B  OS VectorMap District",

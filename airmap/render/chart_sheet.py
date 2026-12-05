@@ -25,22 +25,22 @@ from airmap.render import style as S
 
 AERO = BUILD / "aero" / "aero.gpkg"
 OUT = BUILD / "chart"
-ROUND = 5
+ROUND = 6
 PAGE_W, PAGE_H = 297.0, 210.0   # A4 landscape (organiser: most use is A4)
-NOTES = """Phase 3, round 5
+NOTES = """Phase 3, round 6
 
 Print on A4 at actual size (no fit to page). Left: CAA chart (© CAA, reference only). Right: ours.
 
-Changed since round 4
-- Thinner high water line; darker foreshore out to low water.
-- Lighthouses and windmills as symbols.
-- Orange stations.
-- Stronger tint: airspace to the ground, ATZs, MATZs.
-- Airspace names only on shaded edges; read top to bottom on steep lines.
-- Edge bands 20% narrower, darker, a little more transparent.
-- Heavier danger area lines; smaller, closer ATZ and MATZ dots.
-- Bigger obstacle heights, above the symbol.
-- Airfield names smaller; white runways on filled fields; circle where there is no runway.
+Changed since round 5
+- Coastal cliffs, as teeth along the top (OpenStreetMap).
+- Obstacle heights combined within 1.5 km, showing the highest.
+- Spot heights on summits of 150 ft prominence or more (trial).
+- Relief tints measured from the chart.
+- Small prohibited and restricted areas hatched all over.
+- Large water names from OS Open Names.
+- Smaller VRP crosshairs, lighthouses and windmills.
+- Runways edged in the civil or military colour.
+- Power stations: large ones only. Long private roads in docks and works.
 
 Lighting is as in the NATS obstacle data.
 """
