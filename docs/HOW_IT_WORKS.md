@@ -1,6 +1,6 @@
 # What airmap does and how it works
 
-Describes the code as it stands on 2026-12-05 (Phase 3, round 6). [PLAN.md](../PLAN.md) is the
+Describes the code as it stands on 2026-12-05 (Phase 3, round 7). [PLAN.md](../PLAN.md) is the
 record of requirements and decisions; this page is the overview.
 
 ## 1. Where it stands
@@ -100,7 +100,7 @@ It still stops when a whole source is unusable (a missing file, a failed downloa
 | Airspace choice | A fixed table says, for each kind in the data, drawn or not drawn and why. Drawn if the base is 5000 ft or below, or FL55 unless a higher minimum altitude applies. Drone zones are never drawn |
 | Shapes | Arcs, circles and lines of latitude are computed from the AIXM |
 | Coast boundaries | Where the data has a straight line but means "along the coast", the OS coastline replaces it. One general method, which follows the side the data names ("along the east coast") and crosses between islands at the narrowest point. Unusually long results are listed to check |
-| ATZs | Hidden when wholly inside controlled airspace that reaches the ground |
+| ATZs | Hidden when controlled airspace covers it all the way from the ground to its top, volumes stacked without a gap. Zones that overlap or touch share one outline |
 | Labels | "D SFC-FL105"; "+" instead of the upper limit from FL195; danger areas by identifier and upper limit, with OCNL form; broken boundary if active only by NOTAM |
 | MATZ | Built from the ENR 2.2 table; exceptions in `reference/matz_overrides.yaml` |
 | Sites | From ENR 5.5, with winch cable altitude |
@@ -117,30 +117,32 @@ on danger areas, where airspace names run, and where each VRP name box goes.
 
 ## 5. The ground map
 
-OS data is too detailed or too raw for 1:250,000, so each layer is generalised: nearby buildings
-merged into built-up areas, small woods and lakes dropped, lines simplified and smoothed. Names
+OS data is too detailed or too raw for 1:250,000, so each layer is generalised: creeks too
+narrow to draw filled and the coastline smoothed, nearby buildings merged into built-up areas, small woods and lakes dropped, lines simplified and smoothed. Names
 are thinned, bay names moved onto water, river names added, and large waters (The Solent, Lyme
 Bay) lettered along their length.
 
 ## 6. Which choices are ours
 
 Where the chart's rule is not published, we chose one. These are the ones most likely to explain
-a difference from the CAA chart, and all can be changed.
+a difference from the CAA chart. Those marked *settings* are values in
+[settings.yaml](../settings.yaml) under the section shown: edit, rebuild and look.
 
 | Subject | Our rule now | Where |
 |---|---|---|
-| Spot heights (trial) | Surveyed OS points on summits standing 150 ft or more above the saddle to higher ground; 2 km apart | `build/terrain.py` |
-| Relief | Contours every 200 ft; tint boundaries from the 1:250k key; colours measured from the chart scan | `build/terrain.py`, `render/style.py` |
-| Town and village names | Those on the OS 1:250k map. All towns; a village needs 25 buildings within 500 m and 2.5 km clearance | `build/candidates.py` |
-| Built-up areas | Gaps to 160 m closed; down to 0.025 km² with 12 buildings; small ones widened | `build/candidates.py` |
-| Woods and lakes | Dropped below 0.08 km² and 0.04 km² | `build/candidates.py` |
-| Roads | Zoomstack classes, plus named local roads of 900 m or more outside towns, and private roads of that length anywhere (docks, works) | `build/candidates.py` |
-| Roundabouts | Motorway, A and B roads; closer than 350 m, only the largest | `build/candidates.py` |
-| Disused railways | Groups under 2 km dropped | `build/candidates.py` |
-| Coastal cliffs | OpenStreetMap cliffs within 150 m of the coast, 500 m or more in total | `build/candidates.py` |
-| Bay names | Nearest clear water within 2.5 km, otherwise dropped | `build/candidates.py` |
-| Large water names | Waters 8 km or more across, spread along their length | `build/waters.py` |
-| Power stations | 100 MW or more, or a 0.1 km² site if no figure; no solar, wind, hydro or biogas | `build/landmarks.py` |
+| Spot heights (trial) | Surveyed OS points on summits standing 150 ft or more above the saddle to higher ground; 2 km apart | *settings* `rules.spot_heights` |
+| Coastline | Creeks under 60 m wide filled, simplified at 25 m, corners rounded; all islands and rocks kept | *settings* `rules.coast` |
+| Relief | Contours every 200 ft; tint boundaries from the 1:250k key; colours measured from the chart scan | `build/terrain.py`; colours *settings* `ground` |
+| Town and village names | Those on the OS 1:250k map. All towns; a village needs 25 buildings within 500 m and 2.5 km clearance | *settings* `rules.places` |
+| Built-up areas | Gaps to 160 m closed; down to 0.025 km² with 12 buildings; small ones widened | *settings* `rules.built_up` |
+| Woods and lakes | Dropped below 0.08 km² and 0.04 km² | *settings* `rules.woods`, `rules.lakes` |
+| Roads | Zoomstack classes, plus named local roads of 900 m or more outside towns, and private roads of that length anywhere (docks, works) | *settings* `rules.roads` |
+| Roundabouts | Motorway, A and B roads; closer than 350 m, only the largest | *settings* `rules.roundabouts` |
+| Disused railways | Groups under 2 km dropped | *settings* `rules.disused_railways` |
+| Coastal cliffs | OpenStreetMap cliffs within 150 m of the coast, 500 m or more in total | *settings* `rules.cliffs` |
+| Bay names | Nearest clear water within 2.5 km, otherwise dropped | *settings* `rules.bay_names` |
+| Large water names | Waters 8 km or more across, spread along their length | *settings* `rules.large_waters` |
+| Power stations | 100 MW or more, or a 0.1 km² site if no figure; no solar, wind, hydro or biogas | *settings* `rules.power_stations` |
 | Obstacle merging | Masts within 1.5 km of the tallest (turbines and cables excluded) | `aero/obstacle_groups.py` |
 | Wind farms | 3 or more turbines within 1 km of each other; major from 10 | `aero/obstacle_groups.py` |
 | Cables | Pylon points up to 2.5 km apart are joined | `aero/obstacle_groups.py` |
@@ -150,7 +152,7 @@ a difference from the CAA chart, and all can be changed.
 | Hatching | Prohibited and restricted areas of 50 km² or less hatched all over; otherwise a band | `aero/bands.py` |
 | Airspace names | As published, except that the London TMA prints as LTMA (your choice) | `aero/bands.py` |
 | Site circles | 1 NM radius (measured from the chart) | `render/aero_style.py` |
-| Symbols, colours, type sizes | Our own drawings, adjusted over your reviews. Sizes the build and the drawing must agree on are in one file | `dimensions.py`, `render/` |
+| Symbols, colours, line widths, type sizes | Our own drawings, adjusted over your reviews | *settings* `ground`, `air`, `sheet`; drawings in `render/symbols/` |
 
 **Hand-made content.** The one place left where something about a particular feature is typed in
 is `reference/matz_overrides.yaml`. These do not come from your review comments: the AIP
@@ -166,9 +168,10 @@ sheet uses its own projection centred on it, so true north is up.
 
 Two things matter when judging or changing the look:
 
-- **Style lives in Python**, mainly `render/style.py` (ground) and `render/aero_style.py` (air).
-  You can experiment in QGIS Desktop ([QGIS.md](QGIS.md)), but changes are copied back by hand;
-  the next build overwrites the project.
+- **Colours, widths, sizes and clutter rules are in [settings.yaml](../settings.yaml).** Which
+  feature gets which style stays in Python (`render/style.py`, `render/aero_style.py`). You can
+  experiment in QGIS Desktop ([QGIS.md](QGIS.md)), but changes are copied back by hand; the next
+  build overwrites the project.
 - **Labels are placed in two ways.** The build fixes VRP boxes, bay names and the lines airspace
   names follow. QGIS places everything else each time it draws, and may drop a label that does
   not fit. This is why a name can be in the data but not on the sheet, and why QGIS on screen can
@@ -182,6 +185,7 @@ About 6,400 lines of Python and 1,300 of tests.
 |---|---|
 | `fetch/` | Downloads: `nats.py`, `os_open.py`, `osm.py`; checksums and disk-space guard in `common.py` |
 | `airac.py` | AIRAC cycle dates |
+| `settings.py` | Loads and checks `settings.yaml`; the declared list of settings |
 | `dimensions.py` | Paper sizes shared by the build and the drawing |
 | `issues.py` | Collects the warnings about unfamiliar source data |
 | `aero/aixm.py`, `select.py`, `coast.py` | Read airspace, choose what is drawn, fix coast boundaries |
@@ -192,18 +196,18 @@ About 6,400 lines of Python and 1,300 of tests.
 | `build/candidates.py`, `generalise.py`, `waters.py` | Ground map recipes, names |
 | `build/terrain.py`, `landmarks.py`, `obstacles.py` | Relief and spot heights; OpenStreetMap features; obstacle reader |
 | `build/compare.py`, `area.py`, `gio.py` | Per-square build; sheet projection; file reading and writing |
-| `render/sheet.py` | Full sheet: graticule, notes, scale bars, check lines |
+| `render/sheet.py` | Full sheet: graticule, notes, combined scale and check lines |
 | `render/chart_sheet.py` | Review sheet and QGIS project; the chart layers used by both sheets |
 | `render/style.py`, `aero_style.py`, `symbols/` | Styles and our symbol drawings |
 | `render/compare_sheet.py`, `aero_sheet.py` | Earlier review sheets; `chart_sheet.py` still borrows from them |
 | `reference/mapwarper.py` | Fetches and aligns the CAA chart squares |
 
-Outside it: `reference/` (the hand-made settings), `docker/`, `fonts/`, `spike/` (first trial,
+Outside it: `settings.yaml`, `reference/` (the comparison squares and MATZ exceptions), `docker/`, `fonts/`, `spike/` (first trial,
 kept for reference).
 
 ## 9. What is tested
 
-130 automated tests, all passing.
+150 automated tests, all passing.
 
 | Well covered | Thin or not covered |
 |---|---|
@@ -221,8 +225,6 @@ updating when the cycle changes.
 
 - **The full sheet is new.** The ground map is rebuilt for each sheet (a few minutes for A4),
   and only a few areas have been looked at.
-- **Style values are still partly scattered:** shared sizes are in `dimensions.py`, but colours
-  and line widths are in the two style modules. Options in [DECISIONS.md](DECISIONS.md).
 - **Label placement is split** (section 7), so clutter is hard to fix generally. A label the
   build knows nothing about can land on one it placed, and one of them is dropped.
 - **Review history shows in the code:** unused candidates A to C, two older sheet programs, file
@@ -240,4 +242,5 @@ updating when the cycle changes.
 
 ## 11. Open questions
 
-[DECISIONS.md](DECISIONS.md): the settings file, and which rules you want to change yourself.
+[DECISIONS.md](DECISIONS.md): whether the split of rules between the settings file and the code is
+right.

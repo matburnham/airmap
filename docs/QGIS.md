@@ -54,7 +54,8 @@ QGIS; moving those needs a change to the build.
 
 ## Hand it back
 
-Save, then say which file you edited and roughly what you changed. For now the values
-are copied into the Python style by Claude reading your project; an automatic comparison
-is not written yet. Changes to shapes or positions of data (not style) cannot be made
+Many colours, widths and sizes can be changed without QGIS, in `settings.yaml` at the top
+of the repository. If you tried something in QGIS instead, save, then say which file you edited
+and roughly what you changed: Claude reads your project and copies the values into
+`settings.yaml`. An automatic comparison is not written. Changes to shapes or positions of data (not style) cannot be made
 this way.

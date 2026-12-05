@@ -24,16 +24,16 @@ from airmap.paths import BUILD, MANIFEST, SRC
 from airmap.render import chart_sheet as CH
 from airmap.render import compare_sheet as CS
 from airmap.render import style as S
+from airmap.settings import get
 
 OUT = BUILD / "sheet"
 CHECK_MM = 100.0
 KM_MM, NM_MM = 1000.0 / (SCALE / 1000), 1852.0 / (SCALE / 1000)   # on paper
 SCALE_ROW_MM = 8.5        # height of the title and scale row of the strip
 SCALE_END_MM = 4.0        # room right of the scale for its last figure
-NOTE_PT = 5.2             # no type on the sheet is smaller than about 5 pt
-CHECK_INSET_MM = 1.6      # upright check line, inside the map's right edge
-GRATICULE_DEG = 10 / 60
-RED = QColor(200, 0, 0)
+NOTE_PT = get("sheet.note_pt")
+CHECK_INSET_MM = get("sheet.check_inset_mm")  # upright check line, inside the map
+GRATICULE_DEG = get("sheet.graticule.interval_minutes") / 60
 
 # Hazards and aids a pilot might expect and will not find (PLAN 6.2).
 NOT_DEPICTED = ("NOT SHOWN: NOTAMs and temporary airspace; danger area prefixes and frequencies; "
@@ -87,7 +87,7 @@ def label(layout, text, x, y, w, h, size, bold=False, color=None, align=None, fa
     return item
 
 
-def rule(layout, pts, width=0.2, color=None):
+def rule(layout, pts, width=get("sheet.rule_mm"), color=None):
     item = QgsLayoutItemPolyline(QPolygonF([QPointF(x, y) for x, y in pts]), layout)
     item.setSymbol(QgsLineSymbol([S.line(color or S.C["ink"], width,
                                          cap=Qt.PenCapStyle.FlatCap)]))
@@ -99,7 +99,8 @@ def upright_check(layout, x, y):
     thin line on a white edge, so that it hides next to nothing."""
     ends = [[(x, y), (x, y + CHECK_MM)]] + [[(x - 1.4, py), (x + 1.4, py)]
                                             for py in (y, y + CHECK_MM)]
-    for width, color in ((0.8, QColor(255, 255, 255)), (0.2, None)):
+    line_mm = get("sheet.rule_mm")
+    for width, color in ((4 * line_mm, QColor(255, 255, 255)), (line_mm, None)):
         for pts in ends:
             rule(layout, pts, width, color)
     # A short caption: a longer one hides names beside the line.
@@ -140,7 +141,8 @@ def graticule(mp):
     g.setIntervalX(GRATICULE_DEG)
     g.setIntervalY(GRATICULE_DEG)
     g.setStyle(QgsLayoutItemMapGrid.GridStyle.Solid)
-    g.setLineSymbol(QgsLineSymbol([S.line(QColor(40, 40, 40, 170), 0.12)]))
+    g.setLineSymbol(QgsLineSymbol([S.line(QColor(*get("sheet.graticule.colour")),
+                                          get("sheet.graticule.width_mm"))]))
     g.setAnnotationEnabled(True)
     # Fira has no prime glyph, so minutes take an apostrophe.
     g.setAnnotationFormat(QgsLayoutItemMapGrid.AnnotationFormat.CustomFormat)
@@ -149,7 +151,8 @@ def graticule(mp):
         " concat(to_string(floor(@tm / 60)), '°', lpad(to_string(@tm % 60), 2, '0'), '\\'',"
         " CASE WHEN @grid_axis = 'x' THEN (CASE WHEN @grid_number < 0 THEN 'W' ELSE 'E' END)"
         " ELSE 'N' END))")
-    g.setAnnotationTextFormat(S.text_format(5.5, family=S.FONT_C, halo=0.5))
+    g.setAnnotationTextFormat(S.text_format(get("sheet.graticule.figure_pt"),
+                                            family=S.FONT_C, halo=0.5))
     side = QgsLayoutItemMapGrid.BorderSide
     # Latitudes on the left only: the upright check line runs down the right.
     g.setAnnotationDisplay(QgsLayoutItemMapGrid.DisplayMode.HideAll, side.Right)
@@ -176,7 +179,8 @@ def layout_page(project, crs, area, layers, paper, portrait):
     mp.setKeepLayerSet(True)
     mp.setBackgroundColor(S.C["sea"])
     mp.setFrameEnabled(True)
-    mp.setFrameStrokeWidth(QgsLayoutMeasurement(0.3, QgsUnitTypes.LayoutMillimeters))
+    mp.setFrameStrokeWidth(QgsLayoutMeasurement(get("sheet.frame_mm"),
+                                                QgsUnitTypes.LayoutMillimeters))
     mp.setExtent(QgsRectangle(-area.half_w, -area.half_h, area.half_w, area.half_h))
     mp.setScale(SCALE)
     layout.addLayoutItem(mp)
@@ -191,10 +195,11 @@ def layout_page(project, crs, area, layers, paper, portrait):
     sx = pw - MARGIN_MM - SCALE_END_MM - CHECK_MM
     title_w = sx - MARGIN_MM - 5
     label(layout, f"{area.title}  —  1:250,000  —  {paper.upper()}", MARGIN_MM, top, title_w,
-          3.6, 8, bold=True)
+          3.6, get("sheet.title_pt"), bold=True)
     label(layout, "PRINT AT ACTUAL SIZE (DO NOT FIT TO PAGE) AND MEASURE BOTH CHECK LINES. "
           "NOT FOR NAVIGATION: unfinished and unchecked.",
-          MARGIN_MM, top + 3.7, title_w, SCALE_ROW_MM - 3.7, 5.6, bold=True)
+          MARGIN_MM, top + 3.7, title_w, SCALE_ROW_MM - 3.7, get("sheet.notice_pt"),
+          bold=True)
     scale_check(layout, sx, top)
     notes = " ".join([
         dates,
@@ -212,7 +217,8 @@ def layout_page(project, crs, area, layers, paper, portrait):
                        if t)
     if warned:  # over the map's top left corner, where it cannot be missed
         box = label(layout, warned, MARGIN_MM + 6, MARGIN_MM + 6, 90,
-                    6 + 3.5 * (warned.count("\n") + 1), 7, bold=True, color=RED)
+                    6 + 3.5 * (warned.count("\n") + 1), get("sheet.warning.pt"), bold=True,
+                    color=QColor(*get("sheet.warning.colour")))
         box.setBackgroundEnabled(True)
         box.setFrameEnabled(True)
     return layout

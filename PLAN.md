@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 5 reviewed, round 6 next (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography): round 6 reviewed, round 7 built and awaiting review. Phase 4 (full sheet) started (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -188,7 +188,7 @@ fetch (versioned manifest, checksums)
 
 **Why QGIS only:** one style avoids drift between print and web, gives vector PDF in a custom projection, and its label engine resolves collisions across layers. Accepted cost: web tiles are raster, single-scale, with no client-side restyling. Phase 0 must prove the risky parts (section 7); revisit if it fails.
 
-**Style source:** per-layer QML style files, editable in QGIS Desktop, are the source of truth; the script assembles them, the data sources and the print layouts into the project. Colours and line widths are defined once as project colours/variables (`project_color('…')`), so a greyscale variant can be added.
+**Style source** (organiser, 2026-12-05; replaces the QML aim): [settings.yaml](settings.yaml) holds colours, line widths, symbol and type sizes, the sheet layout and the appearance and clutter rules; `airmap/settings.py` declares each with its type and range, and the build stops on any fault. Which features get which style, label wording and priorities, airspace geometry and hazard rules stay in Python (that split as proposed, not separately confirmed). QGIS Desktop is for experiment; values are copied back by hand. Colours are defined once each in the file, so a greyscale variant can be added.
 
 ### 5.2 Projection and north
 
@@ -210,7 +210,7 @@ airmap tiles                                   # after v1
 
 Never rescale a sheet to fit content.
 
-Approximate map area at 1:250,000, assuming 6 mm print margins and a 20 mm marginalia strip (portrait; swap for landscape): A4 49 × 66 km; A3 71 × 97 km. (At 1:200,000, future: A4 40 × 53 km; A3 57 × 77 km.)
+Approximate map area at 1:250,000, with 6 mm print margins and the strip of notes below the map: A4 portrait 49 × 66 km, landscape 71 × 45 km; A3 portrait 71 × 97 km, landscape 102 × 67 km. (At 1:200,000, future: A4 40 × 53 km; A3 57 × 77 km.)
 
 ### 5.4 Design allowances for future features
 
@@ -555,7 +555,7 @@ Spot checks against the chart squares (screen, round 1): Bristol CTR label insid
 4. CAS label name: full AIXM name without sector number ("LONDON TMA"); the chart abbreviates ("LTMA").
 5. Aerodrome labels: name and elevation only (ICAO code and frequency are 6.2).
 6. Add review squares for features not yet seen: a TMZ, a major wind farm, a cable crossing (e.g. Severn), a microlight site. The chart scan (map 52803) reaches 52.7°N, which limits the choice.
-7. Style source (5.1): the style is in Python while it changes every round. Proposal: export per-layer QML files at the end of Phase 3 and make them the source then (or keep Python as the source and drop the QML aim).
+7. Style source (5.1): settled (organiser, 2026-12-05): one settings file, no QML.
 
 **Round 1 review (organiser, 2026-12-04)**; progress in round 2 below:
 - **Review sheets on A4** (most use is A4; the test printer is loaded with A4).
@@ -639,6 +639,14 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 
 **Full sheet review (organiser, 2026-12-05):** the Solent sheet looks good. Wanted: no ATZ marking at airfields such as Southampton and Bournemouth inside controlled airspace (the 2.4 rule misses ATZs covered by a CTR with a CTA stacked above); one merged outline where ATZs overlap (Lee-on-Solent, Fleetlands); more map on the page, with scale and wording compressed. **Single settings file: go ahead**, limiting the losses as set out in docs/DECISIONS.md; the split of rules (appearance in the file, hazard rules in code) is as proposed, not separately confirmed. Plan in HANDOVER.md.
 
+**Round 7 (2026-12-05), built, awaiting review:**
+- ATZs: hidden when covered by controlled airspace continuously from the surface to the ATZ top (Southampton and Bournemouth newly hidden; no others changed). Overlapping or touching ATZs share one outline (`atz_union`).
+- Coastline (organiser: jagged estuaries west of Exbury and at Newtown drew as thick lines): creeks under 60 m wide filled, 25 m simplification, one corner-rounding pass, foreshore kept out of the filled creeks; islands and rocks kept. One known side effect: three small Essex marsh islands behind creeks under 60 m join the mainland.
+- Full sheet: strip 16 mm landscape, 19 mm portrait; the level 100 mm line is also the km and NM scale; the upright check line lies just inside the map's right edge (latitudes are numbered on the left only). Map: A4 285 × 182 mm (was 277 × 166) or 198 × 266 (190 × 241); A3 408 × 269 or 285 × 389. A4 and A3, both orientations, rendered with a warning box.
+- Single settings file (5.1). Checked by two full builds before (identical to each other) and one after: all built data layers and all nine sheet rasters at 200 dpi identical. The sections were moved together and checked once, not one at a time.
+- New review squares: Southampton and Bournemouth.
+- Old generated files moved to `build/archive/` (organiser).
+
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
 ## 8. Acceptance criteria (proposed)
@@ -708,6 +716,7 @@ Using Opus throughout is also acceptable. Whatever the model, a person measures 
 
 ### 12.2 State of the repository (2026-12-04)
 
+- Since round 7: `settings.yaml` at the root; old outputs in `build/archive/` (ignored by git, with its own README).
 - Files: `PLAN.md`, `PLAN_REVIEW.md`, `PROBLEM_DEFN.md` (original statement), `PROBLEM_DEFN.md.bak`, `.env`, `one-off-data/`, `.gitignore`, `docker/`, `fonts/`, `spike/phase0/`, `airmap/` (package), `bin/airmap`, `tests/`, `reference/squares.yaml`. Ignored: `.env`, `one-off-data/`, `data/` (download cache; holds Terrain 50 `data/cache/os/terr50_gagg_gb.zip`), `build/` (outputs), `*.bak`.
 - Phase 0 committed (`11a0447`); Phase 1 committed and closed (`fa8c883`); Phase 2 work committed step by step (`5f85bb3` to `2adc806`; 7.3); second review fixes `ca2144d` (7.4); Phase 3 round 1 `91492fe`, `71e37d5` (7.5). Outputs: `build/compare/` (base map), `build/aero/` (aero.gpkg, report, Phase 2 review PDFs), `build/chart/` (Phase 3 review PDFs).
 - `one-off-data/` holds the Zoomstack zip and GeoPackage, `52803.tif` and `CCF03122026.pdf`.

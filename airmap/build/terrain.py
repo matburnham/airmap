@@ -18,6 +18,7 @@ from shapely.geometry import Point, box
 from airmap.paths import CACHE
 from airmap.build import generalise as G
 from airmap.build.gio import read
+from airmap.settings import get
 
 FT = 0.3048
 BANDS = [200, 400, 600, 800, 1000, 1400]
@@ -88,8 +89,8 @@ def relief(b27700):
 PROMINENCE_PAD_M = 10000.0    # ground searched beyond the area for higher ground
 SUMMIT_REACH_M = 250.0        # a surveyed point belongs to a grid summit this close
 SUMMIT_MATCH_FT = 60.0        # ... and this close in height (grid cells read low)
-MIN_PROMINENCE_FT = 150       # trial values; scored against 39 chart heights (PLAN 7.5)
-SPOT_SPACING_M = 2000.0
+MIN_PROMINENCE_FT = get("rules.spot_heights.min_prominence_ft")
+SPOT_SPACING_M = get("rules.spot_heights.spacing_m")
 
 
 def prominence(a):

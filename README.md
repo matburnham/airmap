@@ -31,6 +31,9 @@ bin/airmap --sh "python3 -m airmap.render.chart_sheet"     # build/chart/review_
 bin/airmap --sh "python3 -m pytest -q tests"               # tests (need the downloaded data)
 ```
 
+How the chart looks and how much is on it is set in [settings.yaml](settings.yaml): edit, rebuild
+and look. The build stops, naming the setting, if the file holds a mistake.
+
 A sheet also takes `--portrait`. Print at actual size and measure the check lines. After `aero-build`, read the warnings at the top of
 `build/aero/report.md`: when source data holds something unfamiliar the build carries on, and an
 item may be missing or drawn wrongly.
@@ -41,7 +44,7 @@ item may be missing or drawn wrongly.
 |---|---|
 | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | Overview: pipeline, sources, our own rules, weaknesses |
 | [docs/QGIS.md](docs/QGIS.md) | Opening a sheet in QGIS Desktop |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions still open |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions made and still open |
 | [PLAN.md](PLAN.md) | Requirements, decisions and progress |
 | [HANDOVER.md](HANDOVER.md) | Where work stopped and what is next |
 

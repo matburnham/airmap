@@ -12,6 +12,7 @@ import tempfile
 from shapely.geometry import shape
 
 from airmap.paths import SRC
+from airmap.settings import get
 
 SAME_DEG = 0.0005  # about 50 m: the same object exported twice
 
@@ -25,8 +26,9 @@ V1 = {"lighthouse", "windmill", "hill_figure", "power_station", "runway", "servi
 # the farm digesters, small hydro and landfill-gas engines that OSM also calls plants.
 # Sources never drawn; then an output of POWER_MIN_MW or more or, where OSM gives no
 # figure, a site of POWER_MIN_M2 or more.
-POWER_SKIP = ("", "solar", "wind", "battery", "hydro", "biogas")
-POWER_MIN_MW, POWER_MIN_M2 = 100.0, 100_000.0
+POWER_SKIP = get("rules.power_stations.never_sources")
+POWER_MIN_MW = get("rules.power_stations.min_output_mw")
+POWER_MIN_M2 = get("rules.power_stations.min_site_m2")
 _MW = {"kw": 0.001, "mw": 1.0, "gw": 1000.0}
 
 

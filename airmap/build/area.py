@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 from pyproj import Transformer
 
+from airmap.settings import get
+
 SCALE = 250_000
 
 
@@ -16,8 +18,9 @@ def tm_proj(lat, lon):
 # (Phase 0) and the strip of notes below, kept as small as its contents allow
 # (organiser, after the first full sheet: maximise the map).
 PAPER_MM = {"a4": (297.0, 210.0), "a3": (420.0, 297.0)}
-MARGIN_MM = 6.0
-STRIP_MM = {False: 16.0, True: 19.0}  # landscape, portrait
+MARGIN_MM = get("sheet.margin_mm")
+STRIP_MM = {False: get("sheet.strip_landscape_mm"),      # keyed by "portrait?"
+            True: get("sheet.strip_portrait_mm")}
 
 
 def page_mm(paper, portrait):

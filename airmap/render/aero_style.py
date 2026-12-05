@@ -26,6 +26,7 @@ from qgis.PyQt.QtGui import QColor
 
 from airmap.dimensions import CAS_PT
 from airmap.render import style as S
+from airmap.settings import get, group
 
 FONT_C = S.FONT_C
 
@@ -34,33 +35,21 @@ def rgba(r, g, b, a=255):
     return QColor(r, g, b, a)
 
 
-AC = {
-    "civil": rgba(70, 62, 160),        # blue-violet: civil aerodromes, sites, class D/E
-    "gov": rgba(170, 25, 105),         # magenta: government aerodromes, class A, ATZ
-    "prd": rgba(0x91, 0x29, 0x58),     # #912958 (organiser, round 1): P/R/D boundaries
-    "tmz": rgba(190, 40, 140, 170),
-    "rmz": rgba(90, 80, 185, 170),
-    "atz": rgba(0x91, 0x29, 0x58),     # #912958 (organiser, round 1)
-    "sfc": rgba(150, 110, 170, 58),    # surface tint: CAS to the ground and ATZs
-    "matz_fill": rgba(110, 100, 190, 42),
-    "farm": rgba(110, 100, 190, 60),
-    "disused": rgba(120, 112, 175),
-    "unknown": rgba(230, 0, 230),      # airspace of a kind the build does not know
-}
-# Band colour (translucent) and label colour per class. C has no legend entry; it is
-# drawn like D until the organiser decides otherwise.
-# Round 4: darker shade, slightly more transparent.
-BAND = {"A": rgba(135, 10, 80, 130), "C": rgba(48, 40, 122, 130),
-        "D": rgba(48, 40, 122, 130), "E": rgba(92, 82, 165, 105)}
-TEXT = {"A": rgba(150, 20, 90), "C": rgba(60, 52, 150), "D": rgba(60, 52, 150),
-        "E": rgba(95, 85, 180)}
+def _colour(values):
+    return {k: rgba(*v) for k, v in values.items()}
 
-# Organiser, round 2: airspace labels and aerodrome names twice the round 1 size;
-# round 3: airspace labels back to two thirds of that; round 4: aerodrome names two
-# thirds too.
-LABEL_PT = {"cas": CAS_PT, "prd": 8.67, "aerodrome": 7.9, "site": 8.0, "small": 5.0,
-            "disused": 6.0, "rmz": 8.0}
-HALO = 0.45
+
+# Every colour, width and size here comes from settings.yaml.
+AC = _colour(group("air.colour"))
+# Band colour (translucent) and label colour per class, keyed by the class letter.
+BAND = {k.upper(): v for k, v in _colour(group("air.band_colour")).items()}
+TEXT = {k.upper(): v for k, v in _colour(group("air.label_colour")).items()}
+
+LABEL_PT = {"cas": CAS_PT, "prd": get("air.danger.label_pt"),
+            "aerodrome": get("air.aerodrome.label_pt"), "site": get("air.site.label_pt"),
+            "matz": get("air.matz.label_pt"),
+            "disused": get("air.aerodrome.disused_label_pt")}
+HALO = get("air.label.halo_mm")
 
 
 def hexc(c):
@@ -87,15 +76,13 @@ def _nofill(outline, width, style=Qt.PenStyle.SolidLine):
     return _fill(QColor(0, 0, 0, 0), outline, width, style)
 
 
-# Dot size and spacing, mm (organiser, round 1: fewer, larger dots).
-# Round 4: 10% smaller, with a gap about equal to the dot.
-DOTS = {"atz": (1.44, 2.9), "matz": (1.35, 2.7)}
-RUNWAY_MM, RUNWAY_EDGE_MM = 0.45, 0.15
-PRD_LINE_MM, PRD_NOTAM_MM = 0.6, 0.75   # round 4: half as thick again
+DOTS = {"atz": get("air.atz.dots_mm"), "matz": get("air.matz.dots_mm")}  # size, spacing
+RUNWAY_MM, RUNWAY_EDGE_MM = get("air.runway.width_mm"), get("air.runway.edge_mm")
+PRD_LINE_MM, PRD_NOTAM_MM = get("air.danger.edge_mm"), get("air.danger.notam_edge_mm")
 
 
-def _dashed(color, width, dash=3.0, gap=1.5):
-    """Danger-area NOTAM boundary: thicker, longer dashes (organiser, round 1)."""
+def _dashed(color, width, dash, gap):
+    """A dashed boundary (NOTAM-activated areas; airspace the build does not know)."""
     line = QgsSimpleLineSymbolLayer(color, width)
     line.setUseCustomDashPattern(True)
     line.setCustomDashVector([dash, gap])
@@ -104,7 +91,7 @@ def _dashed(color, width, dash=3.0, gap=1.5):
     return line
 
 
-def _dots(color, size=0.55, interval=1.1):
+def _dots(color, size, interval):
     m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, size)
     m.setColor(color)
     m.setStrokeStyle(Qt.PenStyle.NoPen)
@@ -113,7 +100,7 @@ def _dots(color, size=0.55, interval=1.1):
     return ml
 
 
-def _scallops(color, size=2.2):
+def _scallops(color, size=get("air.scallop_mm")):
     """Semicircles along the boundary, bulging inwards (forceRHR; checked 2026-12-04:
     unrotated semicircles sit outside)."""
     m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.SemiCircle, size)
@@ -125,7 +112,8 @@ def _scallops(color, size=2.2):
     return ml
 
 
-def _hatch(color, spacing=1.0, width=0.28, angle=45):
+def _hatch(color, spacing=get("air.danger.hatch_spacing_mm"),
+           width=get("air.danger.hatch_width_mm"), angle=45):
     h = QgsLinePatternFillSymbolLayer()
     h.setLineAngle(angle)
     h.setDistance(spacing)
@@ -151,15 +139,16 @@ def _ring(color):
     c = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, SITE_RING_MM)
     c.setColor(QColor(0, 0, 0, 0))
     c.setStrokeColor(color)
-    c.setStrokeWidth(0.4)
+    c.setStrokeWidth(get("air.site.ring_width_mm"))
     return c
 
 
-def _letter_circle(letter, color, size=4.4, letter_size=3.4):
+def _letter_circle(letter, color, size=get("air.site.microlight_circle_mm"),
+                   letter_size=get("air.site.microlight_letter_mm")):
     c = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, size)
     c.setColor(QColor(255, 255, 255, 0))
     c.setStrokeColor(color)
-    c.setStrokeWidth(0.35)
+    c.setStrokeWidth(get("air.site.microlight_edge_mm"))
     f = QgsFontMarkerSymbolLayer(FONT_C, letter, letter_size, color)
     f.setFontStyle("Bold")
     return [c, f]
@@ -208,16 +197,15 @@ def cas_label_expr():
 
 def text_color_expr(table, attr="cls", default=None):
     default = default or next(iter(table.values()))
-    return ("CASE " + " ".join(
-        f"WHEN \"{attr}\" = '{k}' THEN color_rgb({c.red()},{c.green()},{c.blue()})"
-        for k, c in table.items())
-        + f" ELSE color_rgb({default.red()},{default.green()},{default.blue()}) END")
+    return ("CASE " + " ".join(f"WHEN \"{attr}\" = '{k}' THEN {S.rgb(c)}"
+                              for k, c in table.items())
+            + f" ELSE {S.rgb(default)} END")
 
 
 def style(lyr, name):
     """Style a chart layer from aero.gpkg by its layer name."""
     if name == "sfc_tint":
-        lyr.setRenderer(S.single(QgsFillSymbol([_fill(AC["sfc"])])))
+        lyr.setRenderer(S.single(QgsFillSymbol([_fill(AC["surface_tint"])])))
     elif name == "matz_union":
         sym = QgsFillSymbol([_fill(AC["matz_fill"]), _dots(AC["civil"], *DOTS["matz"])])
         lyr.setRenderer(S.single(sym))
@@ -232,7 +220,7 @@ def style(lyr, name):
     elif name == "cas_region":
         lyr.setRenderer(_rule_symbols([
             # Darker line on the boundary itself (organiser, round 1).
-            (c, f"\"cls\" = '{c}'", [_nofill(TEXT[c], 0.3)]) for c in BAND]))
+            (c, f"\"cls\" = '{c}'", [_nofill(TEXT[c], get("air.cas.edge_mm"))]) for c in BAND]))
     elif name == "cas_label_line":
         lyr.setRenderer(S.single(QgsLineSymbol([S.line(QColor(0, 0, 0, 0), 0.0)])))
         s = S.pal(cas_label_expr(), _tf(LABEL_PT["cas"], TEXT["D"], html=True),
@@ -240,7 +228,7 @@ def style(lyr, name):
         ls = s.lineSettings()
         ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
         s.setLineSettings(ls)
-        s.repeatDistance = 110
+        s.repeatDistance = get("air.cas.label_every_mm")
         s.repeatDistanceUnit = Qgis.RenderUnit.Millimeters
         s.maxCurvedCharAngleIn = 25
         s.maxCurvedCharAngleOut = -25
@@ -255,21 +243,25 @@ def style(lyr, name):
         _color_by(s, text_color_expr(TEXT))
         _labels(lyr, s)
     elif name == "prd_band":
-        p = AC["prd"]
-        lyr.setRenderer(S.single(QgsFillSymbol([_hatch(rgba(p.red(), p.green(), p.blue(), 170))])))
+        p = AC["danger"]
+        lyr.setRenderer(S.single(QgsFillSymbol(
+            [_hatch(rgba(p.red(), p.green(), p.blue(), get("air.danger.hatch_alpha")))])))
     elif name == "airspace":
         dash = Qt.PenStyle.DashLine
         lyr.setRenderer(_rule_symbols([
             ("P/R/D NOTAM", "\"layer\" IN ('danger','restricted','prohibited') AND \"notam_only\"",
-             [_dashed(AC["prd"], PRD_NOTAM_MM)]),
+             [_dashed(AC["danger"], PRD_NOTAM_MM, *get("air.danger.notam_dash_mm"))]),
             ("P/R/D", "\"layer\" IN ('danger','restricted','prohibited') AND NOT \"notam_only\"",
-             [_nofill(AC["prd"], PRD_LINE_MM)]),
+             [_nofill(AC["danger"], PRD_LINE_MM)]),
             ("TMZ", "\"layer\" = 'tmz'", [_scallops(AC["tmz"])]),
             ("RMZ", "\"layer\" = 'rmz'", [_scallops(AC["rmz"])]),
-            ("parachute", "\"layer\" = 'parachute'", [_nofill(AC["civil"], 0.3)]),
+            ("parachute", "\"layer\" = 'parachute'",
+             [_nofill(AC["civil"], get("air.parachute_area.edge_mm"))]),
             # A kind of airspace the build does not know (select.py): drawn so that it
             # cannot be missed, with its name and limits.
-            ("unclassified", "\"layer\" = 'unclassified'", [_dashed(AC["unknown"], 0.9, 4.0, 1.5)]),
+            ("unclassified", "\"layer\" = 'unclassified'",
+             [_dashed(AC["unknown"], get("air.unknown.edge_mm"),
+                      *get("air.unknown.dash_mm"))]),
             # Hang-glider sites: the AIXM 2 NM circle is not drawn; the chart shows a
             # fixed-size site symbol (site layer, HG_SYMBOL_MM). Organiser, 2026-12-04.
         ]))
@@ -284,25 +276,27 @@ def style(lyr, name):
         s = S.pal(f"CASE WHEN \"layer\" IN ('danger','restricted','prohibited') THEN {expr} "
                   "WHEN \"layer\" IN ('tmz','rmz') THEN upper(\"layer\") "
                   "WHEN \"layer\" = 'unclassified' THEN \"label\" END",
-                  _tf(LABEL_PT["prd"], AC["prd"]), Qgis.LabelPlacement.Horizontal,
+                  _tf(LABEL_PT["prd"], AC["danger"]), Qgis.LabelPlacement.Horizontal,
                   priority="10")
-        _color_by(s, "CASE WHEN \"layer\" = 'unclassified' THEN color_rgb(230,0,230) "
-                     "WHEN \"layer\" = 'tmz' THEN color_rgb(170,25,120) "
-                     "WHEN \"layer\" = 'rmz' THEN color_rgb(70,62,160) "
-                     "ELSE color_rgb(145,41,88) END")
+        _color_by(s, f"CASE WHEN \"layer\" = 'unclassified' THEN {S.rgb(AC['unknown'])} "
+                     f"WHEN \"layer\" = 'tmz' THEN {S.rgb(AC['tmz_label'])} "
+                     f"WHEN \"layer\" = 'rmz' THEN {S.rgb(AC['civil'])} "
+                     f"ELSE {S.rgb(AC['danger'])} END")
         _labels(lyr, s)
     elif name == "matz":
         # Parts are drawn by matz_union; this layer only carries the label on the core.
         lyr.setRenderer(S.single(QgsFillSymbol([_fill(QColor(0, 0, 0, 0))])))
-        s = S.pal("'MATZ'", _tf(LABEL_PT["small"] + 0.5, AC["civil"]),
+        s = S.pal("'MATZ'", _tf(LABEL_PT["matz"], AC["civil"]),
                   Qgis.LabelPlacement.Horizontal, priority="6", show="\"part\" = 'core'")
         _labels(lyr, s)
     elif name == "wind_farm":
         lyr.setRenderer(_rule_symbols([
-            ("major", "\"major\"", [_fill(AC["farm"], S.C["obstacle"], 0.15)]),
+            ("major", "\"major\"", [_fill(AC["wind_farm"], S.C["obstacle"],
+                                        get("air.wind_farm.edge_mm"))]),
             ("minor", "NOT \"major\"", [_fill(QColor(0, 0, 0, 0))])]))
     elif name == "cable":
-        lyr.setRenderer(S.single(QgsLineSymbol([S.line(S.C["obstacle"], 0.3)])))
+        lyr.setRenderer(S.single(QgsLineSymbol(
+            [S.line(S.C["obstacle"], get("air.cable.width_mm"))])))
     elif name == "obstacle":
         S.style(lyr, "obstacle")
         # Major wind farms are drawn as an area with the highest turbine; in any farm
@@ -330,14 +324,15 @@ def style(lyr, name):
             return sym
         items = [(f"on field {label}", f"\"on_field\" AND {expr}", edged(col))
                  for label, expr, col in [
-                     ("military", "\"category\" = 'military'", AC["gov"]),
+                     ("military", "\"category\" = 'military'", AC["government"]),
                      ("other", "\"category\" <> 'military'", AC["civil"])]]
         for label, expr, col in [
                 ("civil", "\"category\" IN ('licensed','unlicensed')", AC["civil"]),
-                ("government", "\"category\" = 'military'", AC["gov"]),
+                ("government", "\"category\" = 'military'", AC["government"]),
                 ("disused", "\"category\" = 'disused'", AC["disused"])]:
             items.append((label, f"{expr} AND NOT \"on_field\"",
-                          QgsLineSymbol([S.line(col, 1.0, cap=Qt.PenCapStyle.FlatCap)])))
+                          QgsLineSymbol([S.line(col, get("air.runway.off_field_width_mm"),
+                                               cap=Qt.PenCapStyle.FlatCap)])))
         renderer = S.rules(items)
         renderer.setUsingSymbolLevels(True)   # no edge across a crossing runway
         lyr.setRenderer(renderer)
@@ -345,34 +340,39 @@ def style(lyr, name):
         # Field limits (legend: "field limits with hard runway pattern"), OSM outline.
         items = []
         for label, expr, c in [("civil", "\"category\" IN ('licensed','unlicensed')", AC["civil"]),
-                               ("government", "\"category\" = 'military'", AC["gov"])]:
-            items.append((label, expr, [_fill(QColor(c.red(), c.green(), c.blue(), 85), c, 0.3)]))
+                               ("government", "\"category\" = 'military'", AC["government"])]:
+            tint = QColor(c.red(), c.green(), c.blue(), get("air.field.fill_alpha"))
+            items.append((label, expr, [_fill(tint, c, get("air.field.edge_mm"))]))
         lyr.setRenderer(_rule_symbols(items))
     elif name == "aerodrome":
         def disc(col):
             """No runway: a small circle with a transparent shaded centre (round 4)."""
-            m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 2.6)
-            m.setColor(QColor(col.red(), col.green(), col.blue(), 70))
+            m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
+                                           get("air.aerodrome.circle_mm"))
+            m.setColor(QColor(col.red(), col.green(), col.blue(),
+                              get("air.aerodrome.circle_fill_alpha")))
             m.setStrokeColor(col)
-            m.setStrokeWidth(0.35)
+            m.setStrokeWidth(get("air.aerodrome.circle_edge_mm"))
             return [m]
-        heli = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 3.4)
+        heli = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
+                                          get("air.heliport.circle_mm"))
         heli.setColor(QColor(255, 255, 255))
         heli.setStrokeColor(AC["civil"])
-        heli.setStrokeWidth(0.3)
-        hf = QgsFontMarkerSymbolLayer(FONT_C, "H", 2.6, AC["civil"])
+        heli.setStrokeWidth(get("air.heliport.edge_mm"))
+        hf = QgsFontMarkerSymbolLayer(FONT_C, "H", get("air.heliport.letter_mm"), AC["civil"])
         hf.setFontStyle("Bold")
-        dis = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 3.0)
+        dis = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
+                                         get("air.disused.circle_mm"))
         dis.setColor(QColor(255, 255, 255, 0))
         dis.setStrokeColor(AC["disused"])
-        dis.setStrokeWidth(0.3)
+        dis.setStrokeWidth(get("air.disused.edge_mm"))
         dis.setStrokeStyle(Qt.PenStyle.DashLine)
         lyr.setRenderer(_rule_symbols([
             ("heliport", "\"category\" = 'heliport'", [heli, hf]),
             ("minor civil", "\"category\" IN ('licensed','unlicensed') AND NOT \"has_runways\" AND NOT \"has_field\"",
              disc(AC["civil"])),
             ("minor government", "\"category\" = 'military' AND NOT \"has_runways\" AND NOT \"has_field\"",
-             disc(AC["gov"])),
+             disc(AC["government"])),
             ("disused", "\"category\" = 'disused' AND NOT \"has_runways\"", [dis]),
             # Drawn by the runway layer; an invisible symbol so the label is placed
             # (QGIS does not label features that no rule renders).
@@ -382,12 +382,13 @@ def style(lyr, name):
         ], fill=False))
         # Aerosite names carry a county ('CROFT FARM, WORCS.'): the chart drops it.
         nm = "regexp_replace(\"name\", ',.*$', '')"
-        s = S.pal(f"CASE WHEN \"category\" = 'disused' THEN {nm} ELSE wordwrap(upper({nm}), 9) || "
+        wrap = get("air.aerodrome.wrap_chars")
+        s = S.pal(f"CASE WHEN \"category\" = 'disused' THEN {nm} ELSE wordwrap(upper({nm}), {wrap}) || "
                   "coalesce('\\n' || \"elevation_ft\", '') END",
                   _tf(LABEL_PT["aerodrome"], AC["civil"]),
                   Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                   priority="CASE WHEN \"category\" = 'disused' THEN 5 ELSE 9 END")
-        s.dist = 1.2
+        s.dist = get("air.aerodrome.label_gap_mm")
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         dd = s.dataDefinedProperties()
         dd.setProperty(QgsPalLayerSettings.Property.Size, QgsProperty.fromExpression(
@@ -397,9 +398,9 @@ def style(lyr, name):
                        QgsProperty.fromExpression("\"category\" <> 'disused'"))
         dd.setProperty(QgsPalLayerSettings.Property.Italic,
                        QgsProperty.fromExpression("\"category\" = 'disused'"))
-        _color_by(s, "CASE WHEN \"category\" = 'military' THEN color_rgb(170,25,105) "
-                     "WHEN \"category\" = 'disused' THEN color_rgb(120,112,175) "
-                     "ELSE color_rgb(70,62,160) END")
+        _color_by(s, f"CASE WHEN \"category\" = 'military' THEN {S.rgb(AC['government'])} "
+                     f"WHEN \"category\" = 'disused' THEN {S.rgb(AC['disused'])} "
+                     f"ELSE {S.rgb(AC['civil'])} END")
         _labels(lyr, s, blocking=True)
     elif name == "site_ring":
         # A separate, unlabelled layer: as part of the site symbol the whole circle
@@ -414,13 +415,15 @@ def style(lyr, name):
             f.setFontStyle("Bold")
             return f
         lyr.setRenderer(_rule_symbols([
-            ("glider", "\"kind\" = 'glider' AND NOT \"at_aerodrome\"", [letter("G", 5.5)]),
+            ("glider", "\"kind\" = 'glider' AND NOT \"at_aerodrome\"",
+             [letter("G", get("air.site.glider_letter_mm"))]),
             # At an aerodrome (legend b, c) only the circle (site_ring) and the label.
             ("glider at aerodrome", "\"kind\" = 'glider' AND \"at_aerodrome\"", [_invisible()]),
             ("hang glider", "\"kind\" = 'hang_glider'",
-             [S.svg("hang_glider.svg", 6.0, col, False)]),
+             [S.svg("hang_glider.svg", get("air.site.hang_glider_mm"), col, False)]),
             ("microlight", "\"kind\" = 'microlight'", _letter_circle("M", col)),
-            ("parachute", "\"kind\" = 'parachute'", [S.svg("parachute.svg", 6.5, col, False)]),
+            ("parachute", "\"kind\" = 'parachute'",
+             [S.svg("parachute.svg", get("air.site.parachute_mm"), col, False)]),
             # Text only (T/U marks): invisible so that it is labelled.
             ("text only", "\"kind\" = 'aerodrome_mark'", [_invisible()]),
         ], fill=False))

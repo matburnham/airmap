@@ -1,0 +1,330 @@
+# airmap settings: how the chart looks and how much is on it.
+#
+# Change a value, rebuild and look. The build stops, naming the setting, if one is
+# unknown, missing, of the wrong kind or out of range (airmap/settings.py).
+#
+# Sizes ending _mm and _pt are as printed, at 1:250,000 (1 mm = 250 m of ground).
+# Distances ending _m and areas ending _m2 are on the ground.
+# Colours are [red, green, blue] or [red, green, blue, opacity], each 0 to 255.
+#
+# What is shown as a hazard is not set here: which airspace is drawn, height limits,
+# MATZ exceptions, wind farms and cables, obstacle and aerodrome merging.
+
+# ---------------------------------------------------------------- the ground map
+ground:
+  colour:
+    sea: [196, 224, 240]
+    land: [255, 255, 255]
+    foreshore: [172, 205, 222]     # darker than the sea, to low water (legend)
+    contour: [196, 150, 90]
+    wood: [190, 224, 170]
+    urban: [182, 182, 182]         # built-up areas grey, as the CAA (yellow is relief)
+    urban_edge: [105, 105, 105]
+    water: [196, 224, 240]         # inland water the same blue as the sea (CAA)
+    river: [90, 160, 215]
+    coast: [45, 45, 45]            # black coastline (organiser, round 3)
+    motorway: [75, 135, 225]
+    primary: [225, 110, 30]
+    a: [240, 150, 60]
+    b: [250, 220, 80]
+    minor: [255, 255, 255]
+    casing: [60, 60, 60]           # edges of roads
+    rail: [30, 30, 30]
+    power_line: [89, 80, 150]      # #595096 (organiser, round 2)
+    aero: [70, 62, 160]            # VRPs, in the aeronautical blue-violet
+    station: [219, 139, 74]        # organiser, round 4
+    obstacle: [70, 62, 160]        # obstacles the same purple (organiser, round 3)
+    water_name: [35, 95, 165]
+    ink: [0, 0, 0]                 # black text and lines, also in the sheet's margin
+    village_name: [55, 55, 55]
+    landmark: [120, 40, 160]
+
+  # Relief tints from each height up, as measured on the CAA chart scan over our own
+  # bands (round 6; five squares agree within 2 levels), lifted so that the scan's
+  # white is white. No clean sample of the 1400 ft tint: extrapolated.
+  relief_colour:
+    ft200: [255, 255, 242]
+    ft400: [255, 251, 221]
+    ft600: [251, 250, 167]
+    ft800: [248, 234, 115]
+    ft1000: [246, 219, 93]
+    ft1400: [238, 198, 70]
+
+  coast:
+    width_mm: 0.12                 # high-water line (organiser, round 4: 0.22 too thick)
+  urban:
+    edge_mm: 0.12
+  water:
+    edge_mm: 0.1
+  river:
+    width_mm: {major: 0.55, river: 0.35, stream: 0.2}
+  contour:
+    index_mm: 0.18                 # every 1000 ft
+    other_mm: 0.1
+    label_pt: 5
+    label_halo_mm: 0.4
+  spot:                            # spot heights
+    dot_mm: 0.6
+    label_pt: 6
+    label_halo_mm: 0.5
+  power_line:                      # line with pylons (CAA legend; organiser, round 2)
+    width_mm: 0.5
+    pylon_every_mm: 8.0
+    pylon_mm: 1.8
+  rail:
+    width_mm: 0.5
+    tick_every_mm: 6.0             # cross-ticks (CAA legend)
+    tick_length_mm: 1.3
+    tick_width_mm: 0.3
+    narrow_width_mm: 0.2
+    disused_width_mm: 0.45         # dismantled: dashed black, key for pilots (round 3)
+    disused_dash_mm: 2.2
+    disused_gap_mm: 1.2
+    tunnel_width_mm: 0.3
+  station:
+    dot_mm: 1.5
+    edge_mm: 0.12                  # ringed black (organiser, round 4)
+  road:
+    width_mm: {motorway: 0.85, primary: 0.75, a: 0.62, b: 0.48, minor: 0.3}
+    dual_extra_mm: 0.2
+    casing_extra_mm: 0.25          # both edges together
+    number_pt: 5.5                 # in the road's colour (organiser, round 1)
+    number_halo_mm: 0.5
+    number_every_mm: 90            # fewer where cluttered (organiser, round 1)
+    number_min_road_mm: 25         # shorter roads are not numbered
+  roundabout:                      # larger than life, to read (organiser, rounds 1, 2)
+    ring_mm: 1.8
+    ring_edge_mm: 0.15
+    hole_mm: 0.7
+    hole_edge_mm: 0.12
+  cliff:
+    tooth_mm: 0.7
+    tooth_every_mm: 1.6
+  junction:                        # motorway junction numbers
+    disc_mm: 2.6
+    number_pt: 4.2
+  place:                           # quieter than the aeronautical layer (review 3)
+    city_pt: 7.5
+    town_pt: 6.5
+    village_pt: 5
+    halo_mm: 0.4
+  water_name:                      # bays and lakes, blue italic
+    pt: 6
+    wrap_chars: 10
+    char_mm: 1.04                  # width of a character, to find room for a name
+    line_mm: 2.64
+    halo_mm: 0.3
+  sea_name:                        # large waters, spaced capitals (organiser, round 3)
+    pt: 9
+    max_spacing_pt: 7.0
+    char_mm: 1.92                  # one capital without extra spacing
+    mm_per_spacing_pt: 0.353
+    halo_mm: 0.3
+  river_name:
+    pt: 5.5
+    halo_mm: 0.3
+    every_mm: 120
+  landmark:
+    symbol_mm: 2.4                 # lighthouse and windmill (organiser, round 6: smaller)
+    diamond_mm: 1.4                # other landmarks
+    services_mm: 3.6               # blue diamond with an S (organiser, round 1)
+    services_letter_mm: 2.2
+    power_station_mm: 1.2
+    word_pt: 4.5
+    word_halo_mm: 0.4
+    runway_mm: 0.5
+
+# ---------------------------------------------------------------- aeronautical
+air:
+  colour:
+    civil: [70, 62, 160]           # civil aerodromes and sites
+    government: [170, 25, 105]     # government aerodromes
+    danger: [145, 41, 88]          # P, R and D boundaries (organiser, round 1)
+    tmz_label: [170, 25, 120]
+    disused: [120, 112, 175]
+    unknown: [230, 0, 230]         # airspace of a kind the build does not know
+    tmz: [190, 40, 140, 170]
+    rmz: [90, 80, 185, 170]
+    atz: [145, 41, 88, 255]        # organiser, round 1
+    surface_tint: [150, 110, 170, 58]   # controlled airspace to the ground, and ATZs
+    matz_fill: [110, 100, 190, 42]
+    wind_farm: [110, 100, 190, 60]
+  # Tint bands inside controlled airspace by class (round 4: darker, more transparent).
+  # The legend has no class C: drawn as D until decided otherwise.
+  band_colour:
+    a: [135, 10, 80, 130]
+    c: [48, 40, 122, 130]
+    d: [48, 40, 122, 130]
+    e: [92, 82, 165, 105]
+  label_colour:
+    a: [150, 20, 90]
+    c: [60, 52, 150]
+    d: [60, 52, 150]
+    e: [95, 85, 180]
+  label:
+    halo_mm: 0.45
+  cas:                             # controlled airspace
+    label_pt: 9.33                 # organiser, rounds 2 and 3
+    label_strip_mm: 2.0            # half the width of the strip names keep out of
+    label_every_mm: 110
+    edge_mm: 0.3                   # darker line on the boundary (organiser, round 1)
+  atz:
+    dots_mm: [1.44, 2.9]           # size, spacing (organiser, rounds 1 and 4)
+  matz:
+    dots_mm: [1.35, 2.7]
+    label_pt: 5.5
+  danger:                          # prohibited, restricted and danger areas
+    label_pt: 8.67
+    edge_mm: 0.6
+    notam_edge_mm: 0.75            # organiser, round 4: half as thick again
+    notam_dash_mm: [3.0, 1.5]      # dash, gap (organiser, round 1: longer dashes)
+    hatch_spacing_mm: 1.0
+    hatch_width_mm: 0.28
+    hatch_alpha: 170
+  scallop_mm: 2.2                  # TMZ and RMZ boundaries
+  parachute_area:
+    edge_mm: 0.3
+  unknown:                         # airspace the build does not know
+    edge_mm: 0.9
+    dash_mm: [4.0, 1.5]
+  wind_farm:
+    edge_mm: 0.15
+  cable:
+    width_mm: 0.3
+  obstacle:
+    symbol_mm:                     # width; masts doubled (organiser, round 3)
+      turbine: 1.9
+      single: 3.2
+      multiple: 3.8
+      high: 4.4
+    figure_pt: 8.0
+    figures_box_mm: [7.0, 5.6]     # room taken by the two lines of figures
+    figures_gap_mm: 0.3
+    figures_halo_mm: 0.4
+  runway:
+    width_mm: 0.45                 # white on a filled field (organiser, round 4)
+    edge_mm: 0.15                  # in the aerodrome's colour (organiser, round 6)
+    off_field_width_mm: 1.0
+  field:
+    fill_alpha: 85
+    edge_mm: 0.3
+  aerodrome:
+    label_pt: 7.9                  # organiser, rounds 2 and 4
+    disused_label_pt: 6.0
+    label_gap_mm: 1.2
+    wrap_chars: 9
+    circle_mm: 2.6                 # no runway known (organiser, round 4)
+    circle_edge_mm: 0.35
+    circle_fill_alpha: 70
+  heliport:
+    circle_mm: 3.4
+    edge_mm: 0.3
+    letter_mm: 2.6
+  disused:
+    circle_mm: 3.0
+    edge_mm: 0.3
+  site:                            # glider, microlight, parachute, hang-glider sites
+    label_pt: 8.0
+    ring_width_mm: 0.4             # of the 1 NM circle, whose size is fixed
+    glider_letter_mm: 5.5
+    microlight_circle_mm: 4.4
+    microlight_letter_mm: 3.4
+    microlight_edge_mm: 0.35
+    hang_glider_mm: 6.0
+    parachute_mm: 6.5
+  vrp:
+    marker_mm: 1.6                 # half the round 5 size (organiser)
+    line_mm: 0.25
+    name_pt: 6
+    wrap_chars: 11
+    char_mm: 1.05                  # width of a character, to size the name box
+    line_height_mm: 2.2
+    box_pad_mm: [0.7, 0.4]
+    tag_mm: 1.1                    # "VRP" stands this far above the box
+    leader_mm: 0.25
+
+# ---------------------------------------------------------------- the printed sheet
+sheet:
+  margin_mm: 6.0                   # the printer's margin (Phase 0 trial); not less
+  strip_landscape_mm: 16.0         # notes below the map (organiser: maximise the map)
+  strip_portrait_mm: 19.0
+  title_pt: 8
+  notice_pt: 5.6
+  note_pt: 5.2                     # nothing on the sheet smaller than about 5 pt
+  frame_mm: 0.3
+  rule_mm: 0.2                     # check lines and scale
+  check_inset_mm: 1.6              # upright check line, inside the map's right edge
+  graticule:
+    interval_minutes: 10
+    colour: [40, 40, 40, 170]
+    width_mm: 0.12
+    figure_pt: 5.5
+  warning:
+    colour: [200, 0, 0]
+    pt: 7
+
+# ---------------------------------------------------------------- what is on the map
+rules:
+  spot_heights:                    # trial values (organiser, 2026-12-05)
+    min_prominence_ft: 150         # drop to the saddle that leads to higher ground
+    spacing_m: 2000
+  places:                          # names from the OS 1:250k map; all towns are kept
+    village_min_buildings: 25      # within building_radius_m
+    village_spacing_m: 2500
+    building_radius_m: 500
+  built_up:
+    join_buildings_m: 80           # buildings up to twice this apart merge
+    min_area_m2: 150000
+    min_hole_m2: 300000
+    simplify_m: 25
+    village_min_area_m2: 25000     # organiser, round 3: villages were missing
+    village_min_buildings: 12      # leaves out single farms
+    village_widen_m: 60            # or the road symbol hides a village strung along it
+    town_area_m2: 600000           # smaller areas are widened and keep their lanes
+  woods:
+    join_gap_m: 40
+    min_area_m2: 80000
+    min_hole_m2: 80000
+    simplify_m: 20
+  lakes:
+    min_area_m2: 40000
+    min_hole_m2: 40000
+    simplify_m: 15
+    name_min_area_m2: 200000
+  river_names:
+    min_length_m: 6000
+  coast:                           # organiser: jagged estuaries drew as black blobs
+    fill_creeks_m: 30              # creeks narrower than twice this become land
+    min_water_hole_m2: 20000
+    simplify_m: 25
+    smoothing_passes: 1
+  foreshore:
+    min_area_m2: 20000
+    simplify_m: 15
+  roads:
+    simplify_m: 15
+    named_road_min_m: 900          # extra named local roads (organiser, round 3)
+  roundabouts:
+    min_diameter_m: 25
+    spacing_m: 350                 # closer than this, only the largest
+  disused_railways:
+    gap_m: 400                     # pieces this close count as one line
+    min_extent_m: 2000             # shorter are sidings and fragments
+  cliffs:                          # coastal only (organiser, round 5)
+    coast_reach_m: 150
+    min_length_m: 500
+    gap_m: 200
+    simplify_m: 30
+  power_stations:                  # landmarks big enough to pick out (round 6)
+    never_sources: ["", solar, wind, battery, hydro, biogas]
+    min_output_mw: 100
+    min_site_m2: 100000            # used where no output is given
+  bay_names:
+    spacing_m: 500
+    reach_m: 2500                  # further would mislead
+    max_overland_m: 250
+    dry_share_tried: [0.0, 0.12]   # share of a name allowed on land, tried in turn
+  large_waters:
+    min_extent_m: 8000
+    min_width_m: 900
+    name_share_of_line: 0.85

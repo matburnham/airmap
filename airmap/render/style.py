@@ -19,6 +19,7 @@ from qgis.core import (Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSym
 from qgis.PyQt.QtCore import QSizeF, Qt
 from qgis.PyQt.QtGui import QColor, QFont
 
+from airmap.settings import get, group
 from airmap.dimensions import (FIGURES_GAP_MM, LANDMARK_MM, OBSTACLE_MM, OBSTACLE_PT,
                                SEA_MAX_SPACING_PT, SEA_PT, VRP_MARKER_MM, VRP_PAD_MM, VRP_PT,
                                VRP_TAG_MM as TAG_MM, WATER_NAME_PT)
@@ -27,47 +28,33 @@ SYMBOLS = Path(__file__).parent / "symbols"
 FONT = "Fira Sans"
 FONT_C = "Fira Sans Condensed"
 
-C = {
-    "sea": QColor(196, 224, 240),
-    "land": QColor(255, 255, 255),
-    "foreshore": QColor(172, 205, 222),  # darker than the sea, to low water (legend)
-    # Relief tints as measured on the CAA chart scan over our own bands (round 6; five
-    # squares agree within 2 levels), lifted so that the scan's white is white. The
-    # 1400 ft tint is not on any square with a clean sample: extrapolated.
-    "relief": {200: QColor(255, 255, 242), 400: QColor(255, 251, 221),
-               600: QColor(251, 250, 167), 800: QColor(248, 234, 115),
-               1000: QColor(246, 219, 93), 1400: QColor(238, 198, 70)},
-    "contour": QColor(196, 150, 90),
-    "wood": QColor(190, 224, 170),
-    "urban": QColor(182, 182, 182),      # CAA: built-up areas grey (yellow is relief)
-    "urban_edge": QColor(105, 105, 105),
-    "water": QColor(196, 224, 240),      # inland water the same blue as the sea (CAA)
-    "river": QColor(90, 160, 215),
-    "coast": QColor(45, 45, 45),         # black coastline (organiser, round 3)
-    "motorway": QColor(75, 135, 225),
-    "primary": QColor(225, 110, 30),
-    "a": QColor(240, 150, 60),
-    "b": QColor(250, 220, 80),
-    "minor": QColor(255, 255, 255),
-    "casing": QColor(60, 60, 60),
-    "rail": QColor(30, 30, 30),
-    "etl": QColor(0x59, 0x50, 0x96),     # power lines #595096 (review 2)
-    "aero": QColor(70, 62, 160),         # aeronautical blue-violet, as class D (VRPs)
-    "station": QColor(0xdb, 0x8b, 0x4a),  # organiser, round 4
-    "obstacle": QColor(70, 62, 160),     # obstacles the same purple (organiser, round 3)
-    "water_name": QColor(35, 95, 165),
-    "ink": QColor(0, 0, 0),
-    "test": QColor(255, 0, 255),
-}
+def _colour(values):
+    return {k: QColor(*v) for k, v in values.items()}
 
 
-COAST_MM = 0.12        # high water line (organiser, round 4: 0.22 was too thick)
+# Every colour, width and size here comes from settings.yaml.
+C = _colour(group("ground.colour"))
+C["relief"] = {int(k[2:]): v for k, v in _colour(group("ground.relief_colour")).items()}
+C["test"] = QColor(255, 0, 255)       # overlays on the scan (local review only)
+
+
+COAST_MM = get("ground.coast.width_mm")
 
 
 # VRP symbol and name box. The box position and size per VRP come from the aero build
 # (airmap/aero/vrp_place.py). debug_alpha > 0 shows the obstacle footprint.
-VRP = {"marker": VRP_MARKER_MM, "stroke": 0.25, "size": VRP_PT, "pad": VRP_PAD_MM,
-       "debug_alpha": 0}
+VRP = {"marker": VRP_MARKER_MM, "stroke": get("air.vrp.line_mm"), "size": VRP_PT,
+       "pad": VRP_PAD_MM, "debug_alpha": 0}
+
+
+def rgb(c):
+    """A colour as a QGIS expression."""
+    return f"color_rgb({c.red()},{c.green()},{c.blue()})"
+
+
+def text_rgb(c):
+    """A colour as the 'r,g,b' text QGIS data-defined colours and symbols take."""
+    return f"{c.red()},{c.green()},{c.blue()}"
 
 
 def fill(color, outline=None, width=0.0):
@@ -122,7 +109,9 @@ def dashes(color, width, dash, gap):
     return sl
 
 
-def ticks(interval=6.0, length=1.3, width=0.3):
+def ticks(interval=get("ground.rail.tick_every_mm"),
+          length=get("ground.rail.tick_length_mm"),
+          width=get("ground.rail.tick_width_mm")):
     """Railway cross-ticks at a regular interval (CAA legend)."""
     h = QgsHashedLineSymbolLayer(True, interval)
     h.setIntervalUnit(Qgis.RenderUnit.Millimeters)
@@ -186,7 +175,7 @@ def boxed(tf, color, pad=(0.6, 0.35)):
     bg.setSizeUnit(Qgis.RenderUnit.Millimeters)
     bg.setFillColor(QColor(255, 255, 255))
     bg.setStrokeColor(color)
-    bg.setStrokeWidth(0.25)
+    bg.setStrokeWidth(get("air.vrp.line_mm"))           # boxes are VRP name boxes
     bg.setStrokeWidthUnit(Qgis.RenderUnit.Millimeters)
     tf.setBackground(bg)
     return tf
@@ -228,7 +217,8 @@ def rule_labels(lyr, settings):
 
 
 def road_symbol(col, w, dual_extra=0.0):
-    return QgsLineSymbol([line(C["casing"], w + 0.25 + dual_extra), line(col, w + dual_extra)])
+    return QgsLineSymbol([line(C["casing"], w + get("ground.road.casing_extra_mm") + dual_extra),
+                          line(col, w + dual_extra)])
 
 
 def style(lyr, name):
@@ -246,53 +236,66 @@ def style(lyr, name):
                                for lo, c in C["relief"].items()]))
     elif name == "contour":
         lyr.setRenderer(rules([
-            ("index", '"index" = 1', QgsLineSymbol([line(C["contour"], 0.18)])),
-            ("contour", '"index" = 0', QgsLineSymbol([line(C["contour"], 0.1)]))]))
-        labels(lyr, '"ft"', text_format(5, C["contour"], family=FONT_C, halo=0.4),
+            ("index", '"index" = 1',
+             QgsLineSymbol([line(C["contour"], get("ground.contour.index_mm"))])),
+            ("contour", '"index" = 0',
+             QgsLineSymbol([line(C["contour"], get("ground.contour.other_mm"))]))]))
+        labels(lyr, '"ft"', text_format(get("ground.contour.label_pt"), C["contour"],
+                                        family=FONT_C,
+                                        halo=get("ground.contour.label_halo_mm")),
                Qgis.LabelPlacement.Curved, show='"index" = 1')
     elif name == "spot":
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple(
-            {"name": "circle", "size": "0.6", "color": "0,0,0", "outline_style": "no"})))
-        labels(lyr, '"ft"', text_format(6, bold=True, family=FONT_C, halo=0.5),
+            {"name": "circle", "size": str(get("ground.spot.dot_mm")),
+             "color": text_rgb(C["ink"]), "outline_style": "no"})))
+        labels(lyr, '"ft"', text_format(get("ground.spot.label_pt"), bold=True, family=FONT_C,
+                                        halo=get("ground.spot.label_halo_mm")),
                Qgis.LabelPlacement.OrderedPositionsAroundPoint)
     elif name == "wood":
         lyr.setRenderer(single(fill(C["wood"])))
     elif name == "urban":
-        lyr.setRenderer(single(fill(C["urban"], C["urban_edge"], 0.12)))
+        lyr.setRenderer(single(fill(C["urban"], C["urban_edge"], get("ground.urban.edge_mm"))))
     elif name == "water":
-        lyr.setRenderer(single(fill(C["water"], C["river"], 0.1)))
+        lyr.setRenderer(single(fill(C["water"], C["river"], get("ground.water.edge_mm"))))
     elif name == "river":
+        river = group("ground.river.width_mm")
         lyr.setRenderer(rules([
-            ("major", '"rank" = 1', QgsLineSymbol([line(C["river"], 0.55)])),
-            ("river", '"rank" = 2', QgsLineSymbol([line(C["river"], 0.35)])),
-            ("stream", '"rank" >= 3', QgsLineSymbol([line(C["river"], 0.2)]))]))
+            ("major", '"rank" = 1', QgsLineSymbol([line(C["river"], river["major"])])),
+            ("river", '"rank" = 2', QgsLineSymbol([line(C["river"], river["river"])])),
+            ("stream", '"rank" >= 3', QgsLineSymbol([line(C["river"], river["stream"])]))]))
     elif name == "etl":
-        # #595096, 0.5 mm, with a pylon tick every 8 mm (CAA legend: line with pylons).
-        pyl = QgsMarkerLineSymbolLayer(True, 8.0)
+        # A line with pylons (CAA legend).
+        every = get("ground.power_line.pylon_every_mm")
+        pyl = QgsMarkerLineSymbolLayer(True, every)
         pyl.setIntervalUnit(Qgis.RenderUnit.Millimeters)
-        pyl.setOffsetAlongLine(4.0)
-        pyl.setSubSymbol(QgsMarkerSymbol([svg("pylon.svg", 1.8, C["etl"], False)]))
-        lyr.setRenderer(single(QgsLineSymbol([line(C["etl"], 0.5), pyl])))
+        pyl.setOffsetAlongLine(every / 2)
+        pyl.setSubSymbol(QgsMarkerSymbol([svg("pylon.svg", get("ground.power_line.pylon_mm"),
+                                              C["power_line"], False)]))
+        lyr.setRenderer(single(QgsLineSymbol(
+            [line(C["power_line"], get("ground.power_line.width_mm")), pyl])))
     elif name == "rail":
         lyr.setRenderer(rules([
-            ("rail", "\"kind\" = 'rail'", QgsLineSymbol([line(C["rail"], 0.5), ticks()])),
-            ("narrow", "\"kind\" = 'narrow'", QgsLineSymbol([line(C["rail"], 0.2)])),
-            # Dismantled railway: dashed black, a key feature for pilots (round 3).
-            ("disused", "\"kind\" = 'disused'", QgsLineSymbol([dashes(C["rail"], 0.45, 2.2, 1.2)])),
+            ("rail", "\"kind\" = 'rail'",
+             QgsLineSymbol([line(C["rail"], get("ground.rail.width_mm")), ticks()])),
+            ("narrow", "\"kind\" = 'narrow'",
+             QgsLineSymbol([line(C["rail"], get("ground.rail.narrow_width_mm"))])),
+            ("disused", "\"kind\" = 'disused'", QgsLineSymbol([dashes(
+                C["rail"], get("ground.rail.disused_width_mm"),
+                get("ground.rail.disused_dash_mm"), get("ground.rail.disused_gap_mm"))])),
             ("tunnel", "\"kind\" = 'tunnel'",
-             QgsLineSymbol([line(C["rail"], 0.3, Qt.PenStyle.DashLine, Qt.PenCapStyle.FlatCap)]))]))
+             QgsLineSymbol([line(C["rail"], get("ground.rail.tunnel_width_mm"),
+                                 Qt.PenStyle.DashLine, Qt.PenCapStyle.FlatCap)]))]))
     elif name == "station":
-        dot = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 1.5)
+        dot = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, get("ground.station.dot_mm"))
         dot.setColor(C["station"])
         dot.setStrokeColor(C["ink"])
-        dot.setStrokeWidth(0.12)
+        dot.setStrokeWidth(get("ground.station.edge_mm"))
         lyr.setRenderer(single(QgsMarkerSymbol([dot])))
     elif name == "road":
         items = []
-        for cls, w in [("motorway", 0.85), ("primary", 0.75), ("a", 0.62), ("b", 0.48),
-                       ("minor", 0.3)]:
+        for cls, w in group("ground.road.width_mm").items():
             items.append((f"{cls} dual", f"\"cls\" = '{cls}' AND \"dual\" = 1",
-                          road_symbol(C[cls], w, 0.2)))
+                          road_symbol(C[cls], w, get("ground.road.dual_extra_mm"))))
             items.append((cls, f"\"cls\" = '{cls}' AND (\"dual\" = 0 OR \"dual\" IS NULL)",
                           road_symbol(C[cls], w)))
         r = rules(items)
@@ -304,48 +307,54 @@ def style(lyr, name):
             sym.symbolLayer(1).setRenderingPass(n + i)
         r.setUsingSymbolLevels(True)
         lyr.setRenderer(r)
-        labels(lyr, '"number"', text_format(5.5, bold=True, family=FONT_C, halo=0.5),
+        labels(lyr, '"number"', text_format(get("ground.road.number_pt"), bold=True,
+                                            family=FONT_C,
+                                            halo=get("ground.road.number_halo_mm")),
                Qgis.LabelPlacement.Line, show="\"cls\" IN ('motorway','primary','a')",
-               priority="1", line_repeat_mm=90, obstacle=False)
+               priority="1", line_repeat_mm=get("ground.road.number_every_mm"),
+               obstacle=False)
         # Organiser, Phase 3 round 1: numbers in the road's colour (darkened slightly to
         # read on the white halo); fewer where cluttered: longer repeat, lowest
-        # priority, and no label on roads shorter than 25 mm on the sheet.
+        # priority, and no label on short roads.
         ps = lyr.labeling().settings()
-        ps.minFeatureSize = 25
+        ps.minFeatureSize = get("ground.road.number_min_road_mm")
         cols = {k: C[k].darker(115) for k in ("motorway", "primary", "a")}
         ps.dataDefinedProperties().setProperty(
             QgsPalLayerSettings.Property.Color, QgsProperty.fromExpression(
-                "CASE " + " ".join(f"WHEN \"cls\" = '{k}' THEN color_rgb({c.red()},{c.green()},{c.blue()})"
-                                   for k, c in cols.items()) + " ELSE color_rgb(0,0,0) END"))
+                "CASE " + " ".join(f"WHEN \"cls\" = '{k}' THEN {rgb(c)}"
+                                   for k, c in cols.items()) + f" ELSE {rgb(C['ink'])} END"))
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(ps))
     elif name == "roundabout":
         # A ring in the colour of its road, larger than life so it reads from the chart
         # (organiser, rounds 1 and 2).
         items = []
         for cls in ("motorway", "primary", "a", "b"):
-            outer = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 1.8)
+            outer = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
+                                               get("ground.roundabout.ring_mm"))
             outer.setColor(C[cls])
             outer.setStrokeColor(C["casing"])
-            outer.setStrokeWidth(0.15)
-            hole = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 0.7)
+            outer.setStrokeWidth(get("ground.roundabout.ring_edge_mm"))
+            hole = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
+                                              get("ground.roundabout.hole_mm"))
             hole.setColor(QColor(255, 255, 255))
             hole.setStrokeColor(C["casing"])
-            hole.setStrokeWidth(0.12)
+            hole.setStrokeWidth(get("ground.roundabout.hole_edge_mm"))
             items.append((cls, f"\"cls\" = '{cls}'", QgsMarkerSymbol([outer, hole])))
         lyr.setRenderer(rules(items))
     elif name == "cliff":
         # Teeth along the cliff top, pointing down the face (to the right of the line).
         tooth = QgsMarkerSymbol.createSimple(
-            {"name": "triangle", "size": "0.7", "color": "0,0,0", "outline_style": "no",
-             "angle": "180"})
-        teeth = QgsMarkerLineSymbolLayer(True, 1.6)
+            {"name": "triangle", "size": str(get("ground.cliff.tooth_mm")),
+             "color": text_rgb(C["ink"]), "outline_style": "no", "angle": "180"})
+        teeth = QgsMarkerLineSymbolLayer(True, get("ground.cliff.tooth_every_mm"))
         teeth.setSubSymbol(tooth)
         lyr.setRenderer(single(QgsLineSymbol([teeth])))
     elif name == "water_name":
         # Bays, seas and lakes: blue italic, centred where the build put them; shown
         # only where there is room.
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        s = pal('"name"', text_format(WATER_NAME_PT, C["water_name"], italic=True, halo=0.3),
+        s = pal('"name"', text_format(WATER_NAME_PT, C["water_name"], italic=True,
+                                      halo=get("ground.water_name.halo_mm")),
                 Qgis.LabelPlacement.OverPoint, priority="3")
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
@@ -353,7 +362,8 @@ def style(lyr, name):
     elif name == "sea_name":
         # Large waters (THE SOLENT): blue capitals spread along the water (round 3).
         lyr.setRenderer(single(QgsLineSymbol([line(QColor(0, 0, 0, 0), 0.0)])))
-        tf = text_format(SEA_PT, C["water_name"], italic=False, halo=0.3)
+        tf = text_format(SEA_PT, C["water_name"], italic=False,
+                         halo=get("ground.sea_name.halo_mm"))
         f = tf.font()
         f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, SEA_MAX_SPACING_PT)
         tf.setFont(f)
@@ -371,19 +381,23 @@ def style(lyr, name):
         lyr.setLabelsEnabled(True)
     elif name == "river_name":
         lyr.setRenderer(single(QgsLineSymbol([line(QColor(0, 0, 0, 0), 0.0)])))
-        labels(lyr, '"name"', text_format(5.5, C["water_name"], italic=True, halo=0.3),
-               Qgis.LabelPlacement.Curved, priority="1", line_repeat_mm=120, obstacle=False)
+        labels(lyr, '"name"', text_format(get("ground.river_name.pt"), C["water_name"],
+                                          italic=True, halo=get("ground.river_name.halo_mm")),
+               Qgis.LabelPlacement.Curved, priority="1",
+               line_repeat_mm=get("ground.river_name.every_mm"), obstacle=False)
     elif name == "place":
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        labels(lyr, '"name"', text_format(6, bold=True, halo=0.4),
+        city, town, village = (get("ground.place.city_pt"), get("ground.place.town_pt"),
+                               get("ground.place.village_pt"))
+        labels(lyr, '"name"', text_format(town, bold=True, halo=get("ground.place.halo_mm")),
                Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                show='"rank" <= 3 OR "rank" = 5', priority='11 - "rank"')
-        # Kept quieter than the aeronautical layer (review 3): city 7.5 pt bold,
-        # town 6.5 pt bold, village 5 pt regular dark grey, water 5 pt blue italic.
+        # Kept quieter than the aeronautical layer (review 3): city and town bold,
+        # village regular dark grey, water blue italic.
         ps = lyr.labeling().settings()
         dd = ps.dataDefinedProperties()
         dd.setProperty(QgsPalLayerSettings.Property.Size, QgsProperty.fromExpression(
-            'CASE WHEN "rank" = 1 THEN 7.5 WHEN "rank" = 2 THEN 6.5 ELSE 5 END'))
+            f'CASE WHEN "rank" = 1 THEN {city} WHEN "rank" = 2 THEN {town} ELSE {village} END'))
         dd.setProperty(QgsPalLayerSettings.Property.Bold,
                        QgsProperty.fromExpression('"rank" <= 2'))
         # Water names (rank 5): blue italic, as on the chart.
@@ -391,19 +405,22 @@ def style(lyr, name):
                        QgsProperty.fromExpression('"rank" = 5'))
         wc = C["water_name"]
         dd.setProperty(QgsPalLayerSettings.Property.Color, QgsProperty.fromExpression(
-            f'CASE WHEN "rank" = 5 THEN color_rgb({wc.red()},{wc.green()},{wc.blue()}) '
-            "WHEN \"rank\" <= 2 THEN color_rgb(0,0,0) ELSE color_rgb(55,55,55) END"))
+            f'CASE WHEN "rank" = 5 THEN {rgb(wc)} '
+            f'WHEN "rank" <= 2 THEN {rgb(C["ink"])} ELSE {rgb(C["village_name"])} END'))
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(ps))
     elif name == "landmark":
         dia = QgsMarkerSymbol.createSimple(
-            {"name": "diamond", "size": "1.4", "color": "120,40,160",
+            {"name": "diamond", "size": str(get("ground.landmark.diamond_mm")),
+             "color": text_rgb(C["landmark"]),
              "outline_color": "255,255,255", "outline_width": "0.15"})
         # Motorway services: blue diamond with a white S (organiser, round 1).
-        sd = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Diamond, 3.6)
+        sd = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Diamond,
+                                        get("ground.landmark.services_mm"))
         sd.setColor(C["motorway"].darker(130))
         sd.setStrokeColor(QColor(255, 255, 255))
         sd.setStrokeWidth(0.15)
-        letter = QgsFontMarkerSymbolLayer(FONT_C, "S", 2.2, QColor(255, 255, 255))
+        letter = QgsFontMarkerSymbolLayer(FONT_C, "S", get("ground.landmark.services_letter_mm"),
+                                          QColor(255, 255, 255))
         letter.setFontStyle("Bold")
         # Lighthouses and windmills: symbols after the legend, no text (organiser, round 4).
         drawn = [(k, f"\"cls\" = '{k}'",
@@ -411,7 +428,8 @@ def style(lyr, name):
                  for k in ("lighthouse", "windmill")]
         # Power stations: a small black square and the words, as on the chart.
         square = QgsMarkerSymbol.createSimple(
-            {"name": "square", "size": "1.2", "color": "0,0,0", "outline_style": "no"})
+            {"name": "square", "size": str(get("ground.landmark.power_station_mm")),
+             "color": text_rgb(C["ink"]), "outline_style": "no"})
         lyr.setRenderer(rules([("services", "\"cls\" = 'services'", QgsMarkerSymbol([sd, letter])),
                                *drawn,
                                ("power", "\"cls\" = 'power_station'", square),
@@ -420,17 +438,21 @@ def style(lyr, name):
         abbrev = ("map_get(map('racecourse',"
                   "'Racecourse','hill_figure','Hill fig','hill_fort','Fort',"
                   "'power_station','Power\\nStation','mineshaft','Mine','aerodrome','AD'), \"cls\")")
-        words = text_format(4.5, QColor(120, 40, 160), bold=True, family=FONT_C, halo=0.4)
+        words = text_format(get("ground.landmark.word_pt"), C["landmark"], bold=True,
+                            family=FONT_C, halo=get("ground.landmark.word_halo_mm"))
         labels(lyr, abbrev, words,
                Qgis.LabelPlacement.OrderedPositionsAroundPoint, priority="9",
                vary={QgsPalLayerSettings.Property.Color:
-                     "if(\"cls\" = 'power_station', '0,0,0', '120,40,160')",
+                     f"if(\"cls\" = 'power_station', '{text_rgb(C['ink'])}', "
+                     f"'{text_rgb(C['landmark'])}')",
                      QgsPalLayerSettings.Property.Bold: "\"cls\" <> 'power_station'"})
     elif name == "landmark_line":
         lyr.setRenderer(rules([
-            ("runway", "\"cls\" = 'runway'", QgsLineSymbol([line(QColor(120, 40, 160), 0.5)]))]))
+            ("runway", "\"cls\" = 'runway'",
+             QgsLineSymbol([line(C["landmark"], get("ground.landmark.runway_mm"))]))]))
     elif name == "vrp_leader":
-        lyr.setRenderer(single(QgsLineSymbol([line(C["aero"], 0.25, cap=Qt.PenCapStyle.FlatCap)])))
+        lyr.setRenderer(single(QgsLineSymbol(
+            [line(C["aero"], get("air.vrp.leader_mm"), cap=Qt.PenCapStyle.FlatCap)])))
     elif name == "vrp":
         # CAA legend: white-filled circle with cross; name boxed, centred and wrapped;
         # "VRP" on the box's top edge. The build places each box (dx, top, w, h in mm,
@@ -488,7 +510,8 @@ def style(lyr, name):
                 items.append((f"{cls}{' lit' if lit else ''}",
                               f"\"cls\" = '{cls}' AND \"lit\" = {lit}", svg(f, size, col)))
         lyr.setRenderer(rules([(a, b, QgsMarkerSymbol([m])) for a, b, m in items]))
-        tf = text_format(OBSTACLE_PT, col, bold=True, italic=True, family=FONT_C, halo=0.4)
+        tf = text_format(OBSTACLE_PT, col, bold=True, italic=True, family=FONT_C,
+                         halo=get("air.obstacle.figures_halo_mm"))
         s = pal("\"elev_ft\" || '\\n(' || \"agl_ft\" || ')'", tf,
                 Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                 priority="CASE WHEN \"cls\" = 'high' THEN 9 WHEN \"cls\" = 'turbine' THEN 3 ELSE 7 END")
@@ -511,12 +534,14 @@ def style(lyr, name):
         lyr.setLabelsEnabled(True)
     elif name == "junction":
         # Motorway junction: filled motorway-blue disc with the number in white.
-        disc = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 2.6)
+        disc = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
+                                          get("ground.junction.disc_mm"))
         disc.setColor(C["motorway"].darker(130))
         disc.setStrokeColor(QColor(255, 255, 255))
         disc.setStrokeWidth(0.15)
         lyr.setRenderer(single(QgsMarkerSymbol([disc])))
-        s = pal('"name"', text_format(4.2, QColor(255, 255, 255), bold=True, family=FONT_C),
+        s = pal('"name"', text_format(get("ground.junction.number_pt"), QColor(255, 255, 255),
+                                      bold=True, family=FONT_C),
                 Qgis.LabelPlacement.OverPoint, z=3, overlap=True)
         ob = s.obstacleSettings()  # keep road numbers off the disc
         ob.setFactor(2.0)

@@ -15,17 +15,18 @@ from shapely.geometry import LineString, MultiPoint, box
 from shapely.ops import unary_union
 
 from airmap import dimensions as D
+from airmap.settings import get
 
 TYPES = ("Bay", "Estuary", "Sea", "Channel", "Tidal Water")
-LARGE_M = 8000.0          # diagonal of the water's extent; smaller waters are ordinary names
-MIN_WIDTH_M = 900.0       # narrower water cannot hold the lettering (3.6 mm at 1:250k)
+LARGE_M = get("rules.large_waters.min_extent_m")  # diagonal; smaller are ordinary names
+MIN_WIDTH_M = get("rules.large_waters.min_width_m")  # narrower cannot hold lettering
 SLICE_M = 500.0
 SMOOTH_SLICES = 7
 # Ground length of the lettering, per character and per point of extra spacing.
 CHAR_M = D.SEA_CHAR_MM * D.M_PER_MM
 SPACING_M_PER_PT = D.SEA_MM_PER_SPACING_PT * D.M_PER_MM
 MAX_SPACING_PT = D.SEA_MAX_SPACING_PT
-FILL = 0.85               # share of the line the name may take
+FILL = get("rules.large_waters.name_share_of_line")
 
 
 def extent_m(a):

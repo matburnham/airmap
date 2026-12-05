@@ -18,6 +18,7 @@ from airmap.paths import SRC
 from airmap.build import generalise as G
 from airmap.build import waters
 from airmap.build.gio import read
+from airmap.settings import get
 
 ZS = SRC / "os" / "OpenZoomstack" / "OS_Open_Zoomstack.gpkg"
 VMD_DIR = SRC / "os" / "VectorMapDistrict"
@@ -48,9 +49,11 @@ SCHEMA = {
 
 # Recipes (metres). Shared where sources are comparable, so differences show the source.
 URBAN = dict(close=120, min_area=0.15e6, min_hole=0.3e6, simplify=25)
-WOOD = dict(close=40, min_area=0.08e6, min_hole=0.08e6, simplify=20)
-WATER = dict(min_area=0.04e6, min_hole=0.04e6, simplify=15)
-ROAD_SIMPLIFY = 15
+WOOD = dict(close=get("rules.woods.join_gap_m"), min_area=get("rules.woods.min_area_m2"),
+            min_hole=get("rules.woods.min_hole_m2"), simplify=get("rules.woods.simplify_m"))
+WATER = dict(min_area=get("rules.lakes.min_area_m2"), min_hole=get("rules.lakes.min_hole_m2"),
+             simplify=get("rules.lakes.simplify_m"))
+ROAD_SIMPLIFY = get("rules.roads.simplify_m")
 
 
 def polys(gen, **recipe):
@@ -76,7 +79,10 @@ def roads_from(rows, clip):
 # Newtown). Creeks narrower than two COAST "close" are filled, the line simplified and
 # its corners rounded, and water holes too small to read dropped. Islands and rocks all
 # stay (the Needles).
-COAST = dict(close=30, min_hole=0.02e6, simplify=25, smooth=1)
+COAST = dict(close=get("rules.coast.fill_creeks_m"),
+             min_hole=get("rules.coast.min_water_hole_m2"),
+             simplify=get("rules.coast.simplify_m"),
+             smooth=get("rules.coast.smoothing_passes"))
 
 
 def coast_land(geoms, clip):
@@ -88,8 +94,9 @@ def zs_land(b, clip):
     land = coast_land([g for _, g in read(ZS, "land", b)], clip)
     drawn = unary_union(land)
     # Foreshore is drawn over the land, so keep it out of the filled creeks.
-    shore = G.area_recipe([g for _, g in read(ZS, "foreshore", b)], min_area=0.02e6,
-                          simplify=15, clip=clip)
+    shore = G.area_recipe([g for _, g in read(ZS, "foreshore", b)],
+                          min_area=get("rules.foreshore.min_area_m2"),
+                          simplify=get("rules.foreshore.simplify_m"), clip=clip)
     return {
         "land": [({}, p) for p in land],
         "foreshore": [({}, q) for p in shore for q in G.polygons(p.difference(drawn))],
@@ -199,15 +206,20 @@ def vmd_path():
     return next(VMD_DIR.rglob("*.gpkg"))
 
 
-URBAN_FROM_BUILDINGS = dict(close=80, min_area=0.15e6, min_hole=0.3e6, simplify=25)
+URBAN_FROM_BUILDINGS = dict(close=get("rules.built_up.join_buildings_m"),
+                            min_area=get("rules.built_up.min_area_m2"),
+                            min_hole=get("rules.built_up.min_hole_m2"),
+                            simplify=get("rules.built_up.simplify_m"))
 
 
 # Villages (organiser, round 3: some were missing, e.g. round Brook): areas down to
 # VILLAGE_M2 are kept if they hold VILLAGE_BUILDINGS, which leaves out single farms.
-VILLAGE_M2, VILLAGE_BUILDINGS = 0.025e6, 12
+VILLAGE_M2 = get("rules.built_up.village_min_area_m2")
+VILLAGE_BUILDINGS = get("rules.built_up.village_min_buildings")
 # Villages strung along a road are narrower than the road symbol, which then hides them,
 # so areas under TOWN_M2 are widened, as the chart exaggerates them.
-VILLAGE_WIDEN_M, TOWN_M2 = 60.0, 0.6e6
+VILLAGE_WIDEN_M = get("rules.built_up.village_widen_m")
+TOWN_M2 = get("rules.built_up.town_area_m2")
 
 
 def vmd_urban(b, clip, villages=False):
@@ -296,8 +308,10 @@ def read_gazetteer(b):
     return out
 
 
-def gazetteer_places(b, size_pts, match_m=2000, spacing_m=2500, size_radius=500,
-                     min_buildings=25):
+def gazetteer_places(b, size_pts, match_m=2000,
+                     spacing_m=get("rules.places.village_spacing_m"),
+                     size_radius=get("rules.places.building_radius_m"),
+                     min_buildings=get("rules.places.village_min_buildings")):
     """Names printed on the OS 1:250k raster, thinned towards the CAA density.
 
     The gazetteer keeps the printed case: CAPITALS are towns (rank 2, or 1 for a City
@@ -342,7 +356,7 @@ def gazetteer_places(b, size_pts, match_m=2000, spacing_m=2500, size_radius=500,
     return kept
 
 
-def water_names(b, spacing_m=500):
+def water_names(b, spacing_m=get("rules.bay_names.spacing_m")):
     """Bays, estuaries and seas from Open Names (rank 5 = water label). Large waters are
     lettered along the water instead (airmap.build.waters).
 
@@ -372,8 +386,8 @@ def motorway_junctions(b):
 # in competition flying). Open Roads marks the links; Zoomstack, our road source, does
 # not. Only roundabouts on a motorway, A or B road, and not mini ones.
 ROUNDABOUT_CLASSES = {"Motorway", "A Road", "B Road"}
-ROUNDABOUT_MIN_M = 25.0
-ROUNDABOUT_SPACING_M = 350.0   # the symbol's size on the ground: closer ones overlap
+ROUNDABOUT_MIN_M = get("rules.roundabouts.min_diameter_m")
+ROUNDABOUT_SPACING_M = get("rules.roundabouts.spacing_m")
 
 
 def roundabout_points(rows):
@@ -419,9 +433,9 @@ def roundabouts(b):
 # nearer their own bay. Box estimates for 6 pt italic at 1:250,000.
 NAME_WRAP = D.WATER_NAME_WRAP
 NAME_CHAR_M, NAME_LINE_M = D.WATER_CHAR_MM * D.M_PER_MM, D.WATER_LINE_MM * D.M_PER_MM
-NAME_REACH_M = 2500.0              # further would mislead
+NAME_REACH_M = get("rules.bay_names.reach_m")
 NAME_STEP_M = 200.0
-NAME_DRY_FRACTION = (0.0, 0.12)   # share of a box allowed on land, tried in turn
+NAME_DRY_FRACTION = get("rules.bay_names.dry_share_tried")  # of a box on land
 
 
 def wrap_name(name):
@@ -430,7 +444,7 @@ def wrap_name(name):
                                    break_on_hyphens=False))
 
 
-NAME_OVERLAND_M = 250.0            # a name is never moved across more land than this
+NAME_OVERLAND_M = get("rules.bay_names.max_overland_m")
 
 
 def place_over_water(rows, land, occupied=(), avoid=()):
@@ -503,8 +517,8 @@ def place_over_water(rows, land, occupied=(), avoid=()):
             for i in sorted(chosen)]
 
 
-LAKE_MIN_M2 = 0.2e6
-RIVER_MIN_M = 6000.0
+LAKE_MIN_M2 = get("rules.lakes.name_min_area_m2")
+RIVER_MIN_M = get("rules.river_names.min_length_m")
 
 
 def lake_names(b, water):
@@ -601,7 +615,7 @@ def vrp_boxes():
 # organiser, round 5).
 PRIVATE_ROAD = "Restricted Local Access Road"
 NAMED_ROAD_FUNCTIONS = ("Restricted Local Access Road", "Local Road", "Local Access Road")
-NAMED_ROAD_MIN_M = 900.0
+NAMED_ROAD_MIN_M = get("rules.roads.named_road_min_m")
 
 
 def long_named(rows, urban, min_m=NAMED_ROAD_MIN_M):
@@ -643,7 +657,8 @@ def named_roads(b, clip, urban):
 # products do not hold them. "razed" (no trace left) is not taken. Gaps up to
 # OLD_RAIL_GAP_M between pieces count as one line; lines shorter than OLD_RAIL_MIN_M
 # in all are dropped as sidings and fragments.
-OLD_RAIL_GAP_M, OLD_RAIL_MIN_M = 400.0, 2000.0
+OLD_RAIL_GAP_M = get("rules.disused_railways.gap_m")
+OLD_RAIL_MIN_M = get("rules.disused_railways.min_extent_m")
 
 
 def long_runs(geoms, gap=OLD_RAIL_GAP_M, min_m=OLD_RAIL_MIN_M):
@@ -682,7 +697,10 @@ def disused_rail(b, clip):
 
 # Coastal cliffs (organiser, round 5). OSM maps cliffs, plentiful and patchy, inland
 # too; those drawn run along the coast for a length that shows at 1:250,000.
-CLIFF_COAST_M, CLIFF_MIN_M, CLIFF_GAP_M, CLIFF_SIMPLIFY = 150.0, 500.0, 200.0, 30.0
+CLIFF_COAST_M = get("rules.cliffs.coast_reach_m")
+CLIFF_MIN_M = get("rules.cliffs.min_length_m")
+CLIFF_GAP_M = get("rules.cliffs.gap_m")
+CLIFF_SIMPLIFY = get("rules.cliffs.simplify_m")
 
 
 def coastal_cliffs(cliffs, land, clip, reach=CLIFF_COAST_M, min_m=CLIFF_MIN_M):
