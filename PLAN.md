@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 5 built, awaiting review (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 5 reviewed, round 6 next (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -617,6 +617,8 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Obstacle figures 8 pt, north of the symbol, other positions as fallback; VRP boxes and bay names keep clear of them.
 - Aerodrome names 7.9 pt; runways cut at the field outline and white on it; no-runway circle with shaded centre, magenta for government.
 - QGIS: symbology reference scale 1:250,000 on every vector layer; symbols and labels scale with the map (checked in 3.44 at 1:125,000; the PDF is unchanged but for edge antialiasing). Not tested in 4.4. docs/QGIS.md updated.
+
+**Round 5 review (organiser, 2026-12-05):** coast reasonable; wanted next: cliffs, foreshore further out near Brook, more combining of obstacle heights, label movement to reduce clutter, missing roads and a power station name at Portishead, smaller landmark symbols and VRP crosshairs, a missing bay name, relief tints and spot heights against the chart (Malvern), R101 and R104 fully hatched, quieter runways. A label inside otherwise unnamed airspace is agreed, at lower priority since full A4 sheets will be printed. The organiser runs QGIS 4.4 on Windows and asks whether the build should too. Documentation of what the code does and how it works is wanted. Listed with notes in [HANDOVER.md](HANDOVER.md) (round 6, not started).
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
