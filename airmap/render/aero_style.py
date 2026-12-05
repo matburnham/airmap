@@ -7,7 +7,7 @@ blend modes or effects. Symbols are original artwork; conventions follow the leg
   CAS        translucent class-coloured wide band inside the extremity, narrow band at
              level changes; label "NAME [class] limits" along the band
   SFC tint   surface-based CAS and ATZs
-  ATZ        magenta dotted circle; overlapping zones share one outline
+  ATZ        magenta dotted outline; dots placed by the build, so they never overlap
   MATZ       blue-violet dotted outline of the amalgamated zones, faint fill
   TMZ/RMZ    scalloped boundary (TMZ magenta, RMZ blue-violet), scallops inside
   P/R/D      crimson boundary (broken when activated by NOTAM) with a hatched inside
@@ -76,7 +76,8 @@ def _nofill(outline, width, style=Qt.PenStyle.SolidLine):
     return _fill(QColor(0, 0, 0, 0), outline, width, style)
 
 
-DOTS = {"atz": get("air.atz.dots_mm"), "matz": get("air.matz.dots_mm")}  # size, spacing
+ATZ_DOT_MM = get("air.atz.dots_mm")[0]
+MATZ_DOTS = get("air.matz.dots_mm")          # size, spacing
 RUNWAY_MM, RUNWAY_EDGE_MM = get("air.runway.width_mm"), get("air.runway.edge_mm")
 PRD_LINE_MM, PRD_NOTAM_MM = get("air.danger.edge_mm"), get("air.danger.notam_edge_mm")
 
@@ -207,13 +208,14 @@ def style(lyr, name):
     if name == "sfc_tint":
         lyr.setRenderer(S.single(QgsFillSymbol([_fill(AC["surface_tint"])])))
     elif name == "matz_union":
-        sym = QgsFillSymbol([_fill(AC["matz_fill"]), _dots(AC["civil"], *DOTS["matz"])])
+        sym = QgsFillSymbol([_fill(AC["matz_fill"]), _dots(AC["civil"], *MATZ_DOTS)])
         lyr.setRenderer(S.single(sym))
-    elif name == "atz_union":
-        # Overlapping and touching ATZs share one outline (bands.merged_outline).
-        sym = QgsFillSymbol([_dots(AC["atz"], *DOTS["atz"])])
-        sym.setForceRHR(True)
-        lyr.setRenderer(S.single(sym))
+    elif name == "atz_dot":
+        # Placed by the build (bands.atz_dots): a shared edge is dotted once.
+        dot = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, ATZ_DOT_MM)
+        dot.setColor(AC["atz"])
+        dot.setStrokeStyle(Qt.PenStyle.NoPen)
+        lyr.setRenderer(S.single(QgsMarkerSymbol([dot])))
     elif name == "cas_band":
         lyr.setRenderer(_rule_symbols([(c, f"\"cls\" = '{c}'", [_fill(col)])
                                        for c, col in BAND.items()]))
@@ -453,7 +455,7 @@ def style(lyr, name):
 
 
 # Draw order, bottom first. Label-only layers last so their labels win placement ties.
-ORDER = ["sfc_tint", "matz_union", "cas_band", "cas_region", "prd_band", "airspace", "atz_union",
+ORDER = ["sfc_tint", "matz_union", "cas_band", "cas_region", "prd_band", "airspace", "atz_dot",
          "matz",
          "wind_farm", "cable", "field", "runway", "site_ring", "aerodrome", "site", "obstacle",
          "cas_label_line", "cas_label_point"]

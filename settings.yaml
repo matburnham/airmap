@@ -169,7 +169,7 @@ air:
     label_every_mm: 110
     edge_mm: 0.3                   # darker line on the boundary (organiser, round 1)
   atz:
-    dots_mm: [1.44, 2.9]           # size, spacing (organiser, rounds 1 and 4)
+    dots_mm: [1.44, 2.9]           # size, spacing (organiser, rounds 1 and 4); needs aero-build
   matz:
     dots_mm: [1.35, 2.7]
     label_pt: 5.5

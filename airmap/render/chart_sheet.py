@@ -33,7 +33,7 @@ Print on A4 at actual size (no fit to page). Left: CAA chart (© CAA, reference 
 
 Changed since round 6
 - No ATZ marked inside controlled airspace that reaches up to its top (Southampton, Bournemouth).
-- ATZs that overlap or touch share one ring of dots (Lee-on-Solent, Fleetlands).
+- ATZs that adjoin keep the line between them, dotted once (Lee-on-Solent, Fleetlands).
 - Coastline generalised: creeks too narrow to draw are filled and the line smoothed.
 - New squares: Southampton and Bournemouth.
 
@@ -44,11 +44,16 @@ Lighting is as in the NATS obstacle data.
 WARNINGS_SHOWN = 8
 
 
-def warning_text():
-    """The build's warnings (airmap.issues), to be printed on the sheet: a sheet must
-    not look complete when the build did not understand all of its sources."""
+def warnings_found():
+    """The aero build's warnings (airmap.issues)."""
     report = BUILD / "aero" / "report.json"
-    found = json.loads(report.read_text()).get("warnings", []) if report.exists() else []
+    return json.loads(report.read_text()).get("warnings", []) if report.exists() else []
+
+
+def warning_text():
+    """The build's warnings, to be printed on a review sheet: a sheet must not look
+    complete when the build did not understand all of its sources."""
+    found = warnings_found()
     if not found:
         return ""
     out = [f"WARNING: {len(found)} items in the source data were not fully understood.",

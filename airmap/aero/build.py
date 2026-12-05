@@ -8,7 +8,7 @@ Layers
   obstacle     NATS obstacles (cranes excluded); `wind_farm` areas; `cable` spans
   vrp          NATS VRPs with name box positions; vrp_leader joins far boxes
   cas_band, cas_region, cas_label_line, cas_label_point, sfc_tint, prd_band,
-  matz_union, atz_union
+  matz_union, atz_dot
                chart-ready airspace geometry (bands.py)
 
 The report checks counts against PLAN 8 and lists every case needing review:

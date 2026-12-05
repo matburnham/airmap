@@ -77,8 +77,8 @@ Downloads are checked against published checksums where there are any, and recor
 
 This is the safety-relevant part. Its guiding rule is to **warn rather than stop** (your
 decision, round 6): when a new cycle holds something the code has not seen before, the build
-carries on, does the most cautious thing it can, and says so. Warnings are printed in red on the
-review sheet, listed first in `build/aero/report.md` and shown on the screen. **Read them before
+carries on, does the most cautious thing it can, and says so. Warnings are printed in red with the
+notes at the foot of a full sheet (the map is shortened to make room) and on the review sheets, listed first in `build/aero/report.md` and shown on the screen. **Read them before
 printing: a sheet can now be made with an item missing or the wrong shape.**
 
 | Unfamiliar thing | What happens |
@@ -100,7 +100,7 @@ It still stops when a whole source is unusable (a missing file, a failed downloa
 | Airspace choice | A fixed table says, for each kind in the data, drawn or not drawn and why. Drawn if the base is 5000 ft or below, or FL55 unless a higher minimum altitude applies. Drone zones are never drawn |
 | Shapes | Arcs, circles and lines of latitude are computed from the AIXM |
 | Coast boundaries | Where the data has a straight line but means "along the coast", the OS coastline replaces it. One general method, which follows the side the data names ("along the east coast") and crosses between islands at the narrowest point. Unusually long results are listed to check |
-| ATZs | Hidden when controlled airspace covers it all the way from the ground to its top, volumes stacked without a gap. Zones that overlap or touch share one outline |
+| ATZs | Hidden when controlled airspace covers it all the way from the ground to its top, volumes stacked without a gap. Zones that adjoin keep the line between them; the dots are placed so that none overlap |
 | Labels | "D SFC-FL105"; "+" instead of the upper limit from FL195; danger areas by identifier and upper limit, with OCNL form; broken boundary if active only by NOTAM |
 | MATZ | Built from the ENR 2.2 table; exceptions in `reference/matz_overrides.yaml` |
 | Sites | From ENR 5.5, with winch cable altitude |

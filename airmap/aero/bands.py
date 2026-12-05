@@ -28,10 +28,11 @@ import re
 
 from pyproj import Transformer
 from shapely import set_precision
-from shapely.geometry import LineString, MultiLineString, Polygon
+from shapely.geometry import LineString, MultiLineString, Point, Polygon
 from shapely.ops import linemerge, substring, transform, unary_union
 
 from airmap.dimensions import M_PER_MM
+from airmap.settings import get
 
 TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
@@ -327,15 +328,70 @@ def sfc_tint(regions, atz_visible):
     return _clean(unary_union(parts)) if parts else Polygon()
 
 
-def merged_outline(areas):
-    """Areas (EPSG:27700) that overlap or touch as one, so that a single outline runs
-    round them (organiser, after the first full sheet: Lee-on-Solent and Fleetlands
-    ATZs drew two sets of dots across their join). Slits up to twice SNAP_M between
-    separately drawn edges are closed."""
-    if not areas:
-        return []
-    return _polys(_clean(unary_union([p.buffer(SNAP_M, join_style="mitre") for p in areas])
-                         .buffer(-SNAP_M, join_style="mitre")))
+def outline_pieces(areas):
+    """The boundaries of areas (EPSG:27700) as lines, a stretch that two of them share
+    given once (Lee-on-Solent and Fleetlands ATZs meet along a straight line)."""
+    pieces, drawn = [], []
+    for p in areas:
+        line = p.boundary
+        if drawn:
+            line = line.difference(unary_union(drawn).buffer(2 * SNAP_M))
+        if line.geom_type != "LineString" and not line.is_empty:
+            line = linemerge(MultiLineString(_lines(line)))
+        got = [l for l in _lines(line) if l.length > 4 * SNAP_M]   # not corner crumbs
+        pieces += got
+        drawn += got
+    return pieces
+
+
+def split_at(line, points, reach):
+    """line cut at the places nearest to those of `points` within reach of it."""
+    cuts = sorted(line.project(p) for p in points if line.distance(p) <= reach)
+    kept = []
+    for c in cuts:
+        if not kept or c - kept[-1] > reach:
+            kept.append(c)
+    if not line.is_ring:
+        kept = [0.0] + [c for c in kept if reach < c < line.length - reach] + [line.length]
+        return [substring(line, a, b) for a, b in zip(kept, kept[1:])]
+    if not kept:
+        return [line]
+    out = [substring(line, a, b) for a, b in zip(kept, kept[1:])]
+    over = list(substring(line, kept[-1], line.length).coords)     # past the ring's seam
+    return out + [LineString(over + list(substring(line, 0.0, kept[0]).coords)[1:])]
+
+
+def dot_positions(pieces, spacing, clear):
+    """Dots along lines (metres): one at each end, the rest evenly spread at about
+    `spacing`, and none within `clear` of another, so that dots never run into each
+    other where outlines meet or cross (organiser, after round 7)."""
+    dots, cells = [], {}
+
+    def add(pt):
+        i, j = int(pt.x // clear), int(pt.y // clear)
+        if any(pt.distance(q) < clear for di in (-1, 0, 1) for dj in (-1, 0, 1)
+               for q in cells.get((i + di, j + dj), ())):
+            return
+        cells.setdefault((i, j), []).append(pt)
+        dots.append(pt)
+
+    ends = [Point(l.coords[k]) for l in pieces if not l.is_ring for k in (0, -1)]
+    pieces = [part for l in pieces for part in split_at(l, ends, 3 * SNAP_M)]
+    for l in pieces:               # ends first: junctions keep their dot
+        if not l.is_ring:
+            add(l.interpolate(0.0))
+            add(l.interpolate(l.length))
+    for l in pieces:
+        n = max(1, round(l.length / spacing))
+        for k in range(0 if l.is_ring else 1, n):
+            add(l.interpolate(k * l.length / n))
+    return dots
+
+
+def atz_dots(areas):
+    """Dots for the ATZ outlines (EPSG:27700), size and spacing from the settings."""
+    size, spacing = (v * M_PER_MM for v in get("air.atz.dots_mm"))
+    return dot_positions(outline_pieces(areas), spacing, 0.5 * (size + spacing))
 
 
 def inside_band(p, mm=PRD_MM):
@@ -386,7 +442,7 @@ def build(airspace_rows, matz_rows):
     prd = prd_bands([p for k, p in prd_areas if k == "danger" or p.area > FULL_HATCH_M2],
                     solid)
     matz = unary_union([to_m(p).buffer(1.0) for _, p in matz_rows]).buffer(-1.0)
-    atz_one = merged_outline(atz)
+    dots = atz_dots(atz)
     governed = {a["label"] for a, _ in regions}
     no_region = sorted({a["name"] for a, _ in cas if a["label"] not in governed})
     label_schema = {"label": str, "name": str, "cls": str, "limits": str}
@@ -404,8 +460,7 @@ def build(airspace_rows, matz_rows):
         "prd_band": ("Polygon", [(a, to_ll(g)) for a, g in prd], {"nested": int}),
         "matz_union": ("Polygon", [({"n": len(_polys(matz))}, to_ll(p)) for p in _polys(matz)],
                        {"n": int}),
-        "atz_union": ("Polygon", [({"n": len(atz_one)}, to_ll(p)) for p in atz_one],
-                      {"n": int}),
+        "atz_dot": ("Point", [({}, to_ll(p)) for p in dots], {}),
     }
     report = {"cas_regions": len(regions), "level_change_km": round(level.length / 1000),
               "cas_label_lines": len(lines), "cas_label_points": len(points),

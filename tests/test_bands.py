@@ -175,10 +175,22 @@ def test_solid_areas_are_hatched_all_over():
     assert abs(band.area - small.area) < 1e4
 
 
-def test_overlapping_and_touching_atzs_share_one_outline():
-    """Lee-on-Solent and Fleetlands: no dots from either across the join."""
-    one = B.merged_outline([box(0, 0, 5000, 5000), box(3000, 0, 8000, 5000)])
-    assert len(one) == 1 and abs(one[0].area - 8000 * 5000) < 1e4
-    assert len(B.merged_outline([box(0, 0, 5000, 5000), box(5010, 0, 8000, 5000)])) == 1
-    assert len(B.merged_outline([box(0, 0, 5000, 5000), box(6000, 0, 8000, 5000)])) == 2
-    assert B.merged_outline([]) == []
+def test_adjoining_atzs_keep_the_line_between_them_dotted_once():
+    """Lee-on-Solent and Fleetlands: the straight line between them stays, and no two
+    dots overlap (organiser, after round 7)."""
+    areas = [box(0, 0, 5000, 5000), box(5008, 0, 10000, 5000)]     # edges 8 m apart
+    pieces = B.outline_pieces(areas)
+    assert abs(sum(p.length for p in pieces) - 35000) < 200        # shared side once
+    dots = B.dot_positions(pieces, 725.0, 540.0)
+    middle = [d for d in dots if 4900 < d.x < 5100]
+    assert len(middle) >= 7                                          # the line is there
+    assert min(p.distance(q) for p, q in combinations(dots, 2)) >= 540.0
+
+
+def test_overlapping_atzs_keep_both_outlines_without_overlapping_dots():
+    areas = [box(0, 0, 5000, 5000), box(3000, 2000, 8000, 7000)]
+    dots = B.dot_positions(B.outline_pieces(areas), 725.0, 540.0)
+    assert any(abs(d.x - 3000) < 1 and 2500 < d.y < 4500 for d in dots)  # inside the first
+    assert any(abs(d.x - 5000) < 1 and 2500 < d.y < 4500 for d in dots)
+    assert min(p.distance(q) for p, q in combinations(dots, 2)) >= 540.0
+    assert B.dot_positions(B.outline_pieces([]), 725.0, 540.0) == []
