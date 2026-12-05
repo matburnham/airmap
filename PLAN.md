@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-05 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography): round 7 reviewed, round 8 built and awaiting review. Phase 4 (full sheet) started (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-05 · **Status:** Phase 0 done (printed sheet checked, 7.5). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography): round 8 reviewed in part (7.5). Web map: feasibility assessed, nothing built ([docs/WEB.md](docs/WEB.md)). Phase 4 (full sheet) started (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -29,7 +29,7 @@ Build a reproducible pipeline from open and official data that produces **scale-
 
 ### 2.2 Slippy map and other outputs (after v1)
 
-Raster tiles in `EPSG:3857` from the same style, with a minimal viewer, hosted as static files; also usable from QGIS. The style is designed for one scale (symbols in paper millimetres), so tiles are rendered at **one native zoom** (about z11, roughly 1:170,000 at 51°N) and the viewer over- and under-zooms; no scale-dependent restyling. No MapLibre vector style. Integration into the airfield maps website is out of scope.
+Raster tiles in `EPSG:3857` from the same style, with a minimal viewer, hosted as static files; also usable from QGIS. The style is designed for one scale (symbols in paper millimetres), so tiles are rendered at **one native zoom** (about z11, roughly 1:170,000 at 51°N) and the viewer over- and under-zooms; no scale-dependent restyling. No MapLibre vector style. Integration into the airfield maps website is out of scope for v1; the organiser wants it later as a basemap there (it uses react-map-gl), and possibly our own interface for picking PDF areas and plotting routes (2026-12-05; options in [docs/WEB.md](docs/WEB.md)).
 
 Further output, also after v1: georeferenced GeoTIFF (a national image at 300 dpi is about 33k × 47k px; build by region).
 
@@ -653,6 +653,11 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Narrow-gauge railway: accepted as drawn; recorded in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 - Sheet edges ([airmap/render/sheet_edges.py](airmap/render/sheet_edges.py)): airspace showing 600 mm2 or more with no run of named edge of 50 mm is named inside, on one line or two, wholly within itself, clear of symbols and place names where there is room, and otherwise printed over them. VRP boxes that crossed the frame are placed again inside it; a VRP whose marker is off the map is dropped. Names keep off the upright check line. Tried on the Solent sheet and one near Farnborough.
 - Not changed: graticule figures can still cover a name.
+
+**First printed sheet and round 8 comments (organiser, 2026-12-05).** The Solent sheet printed with the rulers the right size (reported; figures not given), and sits and lines up well over the real chart.
+- Airfield circles "at least twice as wide": no-runway aerodrome circle 2.6 to 5.4 mm, disused dashed circle 3.0 to 6.0 mm, names moved clear. Heliport circle (3.4 mm) unchanged. Awaiting review.
+- "Some airspace lines are dashed. I'm not sure which/why": no airspace boundary on the Solent sheet is drawn dashed (no NOTAM-activated or unknown area on it). Dashed there are disused aerodrome circles (airspace purple) and dismantled railways (black, some running beside airspace edges). Which line was meant is not yet confirmed.
+- Web map questions answered with measurements in [docs/WEB.md](docs/WEB.md). Recommended: XYZ tiles on GitHub Pages; the main work is a seamless national build.
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
