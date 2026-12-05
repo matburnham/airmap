@@ -363,7 +363,7 @@ What the sources can and cannot provide (checked 2026-12-03):
 | 3. Cartography | Features in 6.1, iterating over reference squares; airspace banding on the snapped union | Every 6.1 item done, or moved to 6.2 by agreement |
 | 4. Sheet product (v1) | Marginalia, A4/A3 at 1:250,000, command line; AIRAC rebuild | Section 8 passes on sheets for a real task area; clean rebuild on a new AIRAC cycle |
 | 5. After v1: national and web | GB GeoTIFF, single-zoom tiles, viewer | Tiles and GeoTIFF built from the same project |
-| Later | Task overlay (see below); 1:200,000 scale; "Future" features in 6.2 (danger-area prefixes first); web frame picker (could crop a pre-rendered 300 dpi raster with no server, rotating to true north); curated aerodromes; Northern Ireland | |
+| Later | Task overlay (see below); a 1:500,000 chart switched by zoom, and an airspace overlay for other base maps such as OS 1:50,000 ([docs/WEB.md](docs/WEB.md)); 1:200,000 scale; "Future" features in 6.2 (danger-area prefixes first); web frame picker (could crop a pre-rendered 300 dpi raster with no server, rotating to true north); curated aerodromes; Northern Ireland | |
 
 ### 7.1 Phase 0 results (2026-12-03)
 
@@ -665,6 +665,7 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Airfield circles 25% smaller: 4.05 mm, disused 4.5 mm. Heliport 3.4 mm unchanged.
 - Every aerodrome shown is named, disused too (names may overlap where there is no room). A VRP that is an aerodrome of the same name within 1.5 km has a box reading just "VRP".
 - Web map: zoom 12 sufficient for now. Asked for the trade-offs (tiles, raster or vector, single QGIS file, PMTiles, Hetzner CX33 or Cloudflare, data for PDFs, projections): [docs/WEB.md](docs/WEB.md). Its recommendations are not yet decisions. Found: the 1 NM site circle is a fixed paper size and must be drawn on the ground before national tiles.
+- Follow-up (same day): raster tiles agreed ("I think I agree"). About 5 GB on the server for PDFs from national layers is acceptable, smaller preferred. Undecided about PMTiles (recommendation given for a Docker container on the CX33). Later, not now: a 1:500,000 chart switched by zoom, and airspace over other maps (probably OS 1:50,000).
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 

@@ -19,7 +19,7 @@ frame picker, and section 9 to be revisited before wider publication. Possible s
 | 2. Others run it | The code from GitHub (GPL) | A rebuild on a clean machine, and on the next AIRAC cycle; install notes; a try on Windows; CONTRIBUTING.md |
 | 3. A web service | Pick a frame, download a sheet | Hosting, a way to rebuild each cycle, and an answer on responsibility for accuracy (NATS terms place it on the publisher) |
 
-A slippy map and QGIS address: options and recommendations are in [WEB.md](WEB.md); only the zoom 12 limit is decided.
+A slippy map and QGIS address: options and recommendations are in [WEB.md](WEB.md); decided so far: zoom 12 is enough for now, raster tiles (organiser: "I think I agree"), and about 5 GB on a server for PDFs is acceptable.
 
 ## The settings file: what we lose, and what limits it
 

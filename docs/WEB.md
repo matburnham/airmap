@@ -7,12 +7,12 @@ development machine (2 cores, 7 GB RAM); figures for Great Britain are scaled up
 
 | Choice | Recommended |
 |---|---|
-| Tiles | Raster, zoom 8 to 12, drawn by QGIS from the chart style |
+| Tiles | Raster, zoom 8 to 12, drawn by QGIS from the chart style (organiser: "I think I agree") |
 | Vector | Later, and only as an overlay for things to click or switch on (airspace, routes) |
-| Packaging | One PMTiles file for each AIRAC cycle |
+| Packaging | One PMTiles file, replaced each AIRAC cycle (a close call; see "On the CX33 with Docker") |
 | Hosting | The Hetzner CX33: `pmtiles serve` behind the web server, giving QGIS and the web the same XYZ address |
 | QGIS | A small project or connection file pointing at that address; an offline MBTiles download if wanted |
-| PDF on a server | Later. Build the national layers on the development machine and upload them; do not put the raw data on the server |
+| PDF on a server | Later. Build the national layers on the development machine and upload them; about 5 GB is acceptable (organiser), smaller preferred |
 
 ## Zoom 12 is the limit (accepted, organiser 2026-12-05)
 
@@ -116,6 +116,36 @@ so 20 TB is some millions of sessions.
 - Both together is possible: the CX33 as the source with Cloudflare's cache in front. Check
   Cloudflare's terms for serving mostly images before relying on it.
 
+## On the CX33 with Docker: one PMTiles file or many files
+
+| | One PMTiles file and a `protomaps/go-pmtiles` container | Plain files and a web server |
+|---|---|---|
+| New moving parts | One small container (a single program) | None, if a Caddy or nginx container already serves files; else one |
+| Publishing a cycle | Upload one file, then rename it over the old one | Upload about 13,500 files, then switch a folder link |
+| Half-finished upload | Cannot be served | Can, without the folder switch |
+| Old cycles | One file each | One folder each |
+| Looking at a single tile | `pmtiles tile` | Open the file |
+| Getting files back | No single command; keep the MBTiles on the build machine | Already files |
+
+**Recommended: one PMTiles file.** It makes publishing a one-file copy. Plain files are just as good
+to serve, and the choice is easy to reverse while the build keeps its MBTiles.
+
+A sketch (not tried):
+
+```yaml
+services:
+  tiles:
+    image: protomaps/go-pmtiles        # pin a version
+    command: serve /data --cors=https://airfieldmap.com --public-url=https://tiles.example.org
+    volumes: ["./tiles:/data:ro"]      # holds airmap.pmtiles
+    restart: unless-stopped            # listens on 8080, behind the existing reverse proxy
+```
+
+QGIS and the web then use `https://tiles.example.org/airmap/{z}/{x}/{y}.webp` (the extension must
+match the tiles in the file). Keep the file name the same each cycle so the address does not change.
+From reading its source, the server picks up a replaced file without a restart; not tested, and a
+restart is the sure way. It sets no cache lifetime, so set one in the reverse proxy.
+
 ## What a server needs to make PDFs
 
 | Server does | Data on it | Disk | Time per A4 | State |
@@ -131,9 +161,34 @@ needs room for the downloads (about 9.5 GB OS, and 2.3 GB for the full OpenStree
 can be deleted after filtering) beside the old copy: allow 60 GB at the peak, or delete first. That is tight on
 80 GB. Trimming Zoomstack to the layers used has not been tried.
 
+**Making the 5 GB smaller.** Almost all of it is the software: the image is 4.4 GB, of which the
+official QGIS base is about 4.3 GB. It carries things a headless renderer is unlikely to need (a web
+browser engine, two compilers' libraries, graphics drivers, GRASS, translations, plotting
+libraries). An image built up from a plain distribution with only the QGIS Python packages might
+reach 1.5 to 2.5 GB with the data (a guess; not tried). Deleting files on top of the present base
+saves nothing. Worth doing only if the disk is needed.
+
 Memory: a 25 km square took 0.3 GB and a 100 km square 2.5 GB. An A4 or A3 sheet should need 1 to
 2 GB (estimated), so the CX33 could make two at once. The build uses one core, so more cores do not
 shorten one sheet. A public PDF service also needs a queue and a limit on requests.
+
+## A web PDF generator, or printing from QGIS
+
+| | Web generator (our code on a server) | QGIS with a sheet's vector project | QGIS printing the web tiles |
+|---|---|---|---|
+| Who can use it | Anyone with a browser | Someone with QGIS 4.x, our fonts and data | Anyone with QGIS |
+| Output | Vector PDF | Vector PDF | Picture, about 265 dpi at 1:250,000 |
+| Scale and north | Right by construction | Right, if the project's projection and scale are kept | Right only if set up as below |
+| Names at sheet edges, airspace named inside, VRP boxes kept on | Yes | As built for that sheet; not redone if the frame moves | No |
+| Notices, check lines, data date, out-of-date and red warnings | Always | In the sheet's layout; the user can remove or miss them | None |
+| Current data | Yes | Only if downloaded again | Yes |
+| Adding a task track or notes | Only what we build | Anything QGIS does | Anything QGIS does |
+| Our work | National layers, a service, a queue and limits | Packaging a sheet so that it opens elsewhere (not done) | A layout template and instructions |
+| Wait | About 1 min (inferred) | Interactive | Interactive |
+
+Use the generator for sheets handed to competitors: every one is complete and the same. Use QGIS
+for the organiser's own additions. The two can meet: `airmap sheet` already writes a `.qgs` beside
+each PDF, which a service could offer with its data for editing.
 
 ## Projections
 
@@ -157,10 +212,53 @@ ellipsoidal measurement. Set to 27700 or a sheet's projection, QGIS resamples th
 and in 27700 tilted by up to 3.4° in west Scotland (0.5° on the Isle of Wight). For measuring or
 printing accurately use a sheet's `.qgs`, which is vector in its own projection.
 
-**To fix before any national tiles.** The 1 NM circle at glider and hang-glider sites is drawn at a
-fixed paper size. In tiles sized for 51°N it would stand for 1.02 NM at 50°, 0.91 NM at 55° and
-0.84 NM at 58°. It must be drawn as a circle on the ground. Room allowed around VRP boxes has the
-same error, which matters less.
+### Printing from QGIS
+
+1. Best: open the sheet's `.qgs` from `airmap sheet`. Projection, scale and layout are set.
+2. Your own frame: make a custom projection centred on it, as the sheets do, and use it for the
+   project:
+   `+proj=tmerc +lat_0=50.85 +lon_0=-1.45 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs`
+   (centre latitude and longitude changed to suit). In a print layout set the map to 1:250,000 and
+   export at 300 dpi. North is up at the centre and 100 mm is 25 km. This works with the tile layer
+   too (resampled, so slightly soft; not yet tried on paper).
+3. Quick alternative: British National Grid (EPSG:27700). Scale is within 0.1%, but north is up to
+   3.4° off true unless the map is rotated.
+4. Do not print to scale in Web Mercator (EPSG:3857): at 51°N a layout set to 1:250,000 comes out at
+   about 1:157,000 on the ground.
+
+## Sizes in tiles away from 51°N
+
+Web Mercator stretches the ground more the further north: a pixel covers 24.1 m at 51°N and 20.3 m
+at 58°N. Anything held as a shape on the ground stretches with the map and stays right: coast,
+roads, airspace boundaries, ATZs, MATZs, danger areas, parachute circles. Anything given in
+millimetres on paper is drawn as a fixed number of pixels, so further north it covers less ground.
+
+| Drawn at paper size | Effect at 58°N, tiles sized for 51°N | Matters |
+|---|---|---|
+| **1 NM circle at glider and hang-glider sites** | Stands for 0.84 NM (1.02 at 50°, 0.91 at 55°) | **Yes: its size is a distance pilots avoid** |
+| Text, symbols, line widths, dot sizes | Same pixels, 16% less ground; small beside the map | Only in print: 7 pt prints as about 5.9 pt at 1:250,000 |
+| Room worked out on the ground for paper-sized things: VRP boxes, obstacle figures, water names | Reserved room is 19% too large for what is drawn there; further south than 51° slightly too small | Little: placement a bit loose or tight |
+| Things placed on the ground to suit paper-sized things: airspace tint bands and the names along them, ATZ dot spacing | Bands and gaps look 19% large beside text and dots | Cosmetic |
+
+The PDF has none of this: each sheet is in its own projection at true scale, anywhere in GB.
+
+**Fix, before any national tiles:**
+- Draw the 1 NM circle as a shape on the ground. It is then right in any viewer or setting.
+- Draw tiles in bands of latitude (say half a degree), each at its own resolution
+  (166 / cos latitude dots per inch at zoom 12; 264 at 51°N). Every paper size then means the same
+  ground everywhere, as on the PDF, to within about 0.6%, and tiles printed at 1:250,000 have the
+  right text size. Not tried; check the joins between bands.
+
+## Later features (organiser, 2026-12-05: noted, not for now)
+
+- **A 1:500,000 chart too, switched by zoom.** One zoom level is a factor of two, so 1:500,000 at
+  zoom 11 and below and 1:250,000 at zoom 12 fit one address. Needs its own style and rules (PLAN
+  3.3 has its topographic key). Until then zooms 8 to 11 are the 250k design seen small.
+- **Airspace over other maps**, for experiments with (probably) OS 1:50,000, where airspace is the
+  missing piece. The shapes already exist for all GB in `build/aero/aero.gpkg` (latitude and
+  longitude, 11 MB) and can be added in QGIS now, unstyled and unchecked. The chart's styling would
+  not carry over: its tint bands are 625 m wide on the ground, 12.5 mm at 1:50,000. It wants its own
+  overlay of lines and names, as vector layers or transparent tiles.
 
 ## Building Great Britain
 
@@ -208,7 +306,8 @@ browser.
 
 ## Suggested order
 
-1. Draw the 1 NM circle on the ground; separate water-name placement from the aeronautical build.
+1. Draw the 1 NM circle on the ground; tiles by latitude band; separate water-name placement from
+   the aeronautical build.
 2. Build one large region in blocks and make the joins good.
 3. Tile export to MBTiles and PMTiles; a minimal viewer carrying the notices.
 4. Publish on the CX33, after the safety review (a public address distributes unchecked airspace)

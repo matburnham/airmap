@@ -6,7 +6,7 @@ Written 2026-12-05, after round 9. [PLAN.md](PLAN.md) is the full record (7.5); 
 
 - Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 round 9 built, **not yet reviewed**. Phase 4 started: `airmap sheet`.
 - Round 9: class D boundaries dashed, class A solid; airfield circles 25% smaller; every aerodrome named; a VRP at a same-named aerodrome reads just "VRP".
-- Web map: trade-offs written in [docs/WEB.md](docs/WEB.md); nothing built. Only decided: zoom 12 is enough for now.
+- Web map: trade-offs written in [docs/WEB.md](docs/WEB.md); nothing built. Decided: zoom 12 is enough for now; raster tiles ("I think I agree"); about 5 GB on the CX33 for PDFs from national layers is acceptable, smaller preferred. The CX33 already runs other Docker containers.
 - 159 tests pass. QGIS 4.4.0 (`airmap-toolchain:2`). GPL-3.0-or-later.
 - `build/aero/`, `build/sheet/solent.pdf` and the review squares in `build/chart/` are current with the code.
 - Commits are local: check `git status -sb` before assuming `origin/main` has them.
@@ -14,7 +14,8 @@ Written 2026-12-05, after round 9. [PLAN.md](PLAN.md) is the full record (7.5); 
 ## For the organiser (nothing below is answered yet)
 
 1. Look at `build/sheet/solent.pdf`: dashed class D edges, circle sizes, the "VRP" boxes at Beaulieu and Stoney Cross. Should class E (Farnborough CTA) stay solid? Should the heliport circle change?
-2. Web map ([docs/WEB.md](docs/WEB.md)): agree raster tiles, PMTiles, hosting on the CX33? Go ahead with a large region built in blocks and a minimal viewer?
+2. Web map ([docs/WEB.md](docs/WEB.md)): one PMTiles file with a `go-pmtiles` container (recommended), or plain files? Go ahead with the two size fixes, then a large region built in blocks and a minimal viewer?
+   Which reverse proxy or web server the CX33 uses is not known.
 3. From round 8: ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside.
 4. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
 
@@ -28,7 +29,8 @@ Written 2026-12-05, after round 9. [PLAN.md](PLAN.md) is the full record (7.5); 
 
 Start with any review. Otherwise, in the order below unless the organiser says differently.
 
-- Web map, if agreed (order in [docs/WEB.md](docs/WEB.md)): 1 NM site circle as ground geometry (`SITE_RING_MM`, `airmap/render/aero_style.py`); move water-name placement out of the aero-dependent ground build; national ground map in blocks with good joins; tile export to MBTiles/PMTiles with a sea background; a missing VRP box at zoom 12. Sample scripts: `build/scratch/tiles/` (`run.sh` raster, `vector.py` vector); block timing `build/scratch/time_block.py KM LAT LON`.
+- Web map, if agreed (order in [docs/WEB.md](docs/WEB.md)): 1 NM site circle as ground geometry (`SITE_RING_MM`, `airmap/render/aero_style.py`; it also sets the site label offset); tiles drawn in latitude bands with their own resolution; move water-name placement out of the aero-dependent ground build; national ground map in blocks with good joins; tile export to MBTiles/PMTiles with a sea background; a missing VRP box at zoom 12. Sample scripts: `build/scratch/tiles/` (`run.sh` raster, `vector.py` vector); block timing `build/scratch/time_block.py KM LAT LON`.
+- Later, not now (organiser): 1:500,000 chart switched by zoom; airspace overlay for other maps (probably OS 1:50,000).
 - Phase 4 exit (PLAN 7, 8): rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
 - Label placement design: [docs/OPUS_TASK.md](docs/OPUS_TASK.md) task A (task B, the safety review, before anything is published). Not run.
 - Sheet labels: graticule figures can cover a name; an inside airspace name may print over a village name in tight airspace; aerodrome names are now allowed to overlap.
