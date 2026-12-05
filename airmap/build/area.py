@@ -13,10 +13,11 @@ def tm_proj(lat, lon):
 
 
 # Page sizes (mm, landscape) and the space round the map: the printer's margin
-# (Phase 0), a column for the upright check line, and the strip of notes below.
+# (Phase 0) and the strip of notes below, kept as small as its contents allow
+# (organiser, after the first full sheet: maximise the map).
 PAPER_MM = {"a4": (297.0, 210.0), "a3": (420.0, 297.0)}
-MARGIN_MM, CHECK_COLUMN_MM = 6.0, 8.0
-STRIP_MM = {False: 32.0, True: 44.0}  # landscape, portrait
+MARGIN_MM = 6.0
+STRIP_MM = {False: 16.0, True: 19.0}  # landscape, portrait
 
 
 def page_mm(paper, portrait):
@@ -27,7 +28,7 @@ def page_mm(paper, portrait):
 def map_mm(paper, portrait):
     """(width, height) of the map on the page."""
     w, h = page_mm(paper, portrait)
-    return w - 2 * MARGIN_MM - CHECK_COLUMN_MM, h - 2 * MARGIN_MM - STRIP_MM[portrait]
+    return w - 2 * MARGIN_MM, h - 2 * MARGIN_MM - STRIP_MM[portrait]
 
 
 def sheet_area(name, centre, paper="a4", portrait=False, title=None):

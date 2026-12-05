@@ -8,9 +8,11 @@ from airmap.build.area import sheet_area
 
 def test_sheet_area_matches_paper():
     a = sheet_area("x", (51.0, -1.5), "a4")
-    assert (a.half_w, a.half_h) == pytest.approx((277 * 125, 166 * 125))
+    assert (a.half_w, a.half_h) == pytest.approx((285 * 125, 182 * 125))
     p = sheet_area("x", (51.0, -1.5), "a4", portrait=True)
-    assert p.half_h > p.half_w
+    assert (p.half_w, p.half_h) == pytest.approx((198 * 125, 266 * 125))
+    b = sheet_area("x", (51.0, -1.5), "a3")
+    assert (b.half_w, b.half_h) == pytest.approx((408 * 125, 269 * 125))
 
 
 def test_out_of_date_warning():

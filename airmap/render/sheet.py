@@ -1,7 +1,8 @@
 """A full sheet at 1:250,000: the chart with graticule and marginalia (PLAN 2.1).
 
-Page: the map, a column at its right for the upright 100 mm check line, and a strip
-below with the title, notices, data dates, scale bars and the level check line.
+Page: the map, with the upright 100 mm check line just inside its right edge, and a
+strip below with the title, the level check line that is also the km and NM scale,
+and the notices and data dates across the full width.
 Used by `airmap sheet`, after the ground map for the area is built.
 """
 import json
@@ -11,14 +12,14 @@ from datetime import date
 from pyproj import Proj
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem,
                        QgsLayoutItemLabel, QgsLayoutItemMap, QgsLayoutItemMapGrid,
-                       QgsLayoutItemPolyline, QgsLayoutItemScaleBar, QgsLayoutMeasurement,
+                       QgsLayoutItemPolyline, QgsLayoutMeasurement,
                        QgsLayoutPoint, QgsLayoutSize, QgsLineSymbol, QgsPrintLayout,
                        QgsProject, QgsRectangle, QgsUnitTypes)
 from qgis.PyQt.QtCore import QPointF, Qt
 from qgis.PyQt.QtGui import QColor, QPolygonF
 
 from airmap import airac
-from airmap.build.area import CHECK_COLUMN_MM, MARGIN_MM, SCALE, map_mm, page_mm
+from airmap.build.area import MARGIN_MM, SCALE, map_mm, page_mm
 from airmap.paths import BUILD, MANIFEST, SRC
 from airmap.render import chart_sheet as CH
 from airmap.render import compare_sheet as CS
@@ -26,6 +27,11 @@ from airmap.render import style as S
 
 OUT = BUILD / "sheet"
 CHECK_MM = 100.0
+KM_MM, NM_MM = 1000.0 / (SCALE / 1000), 1852.0 / (SCALE / 1000)   # on paper
+SCALE_ROW_MM = 8.5        # height of the title and scale row of the strip
+SCALE_END_MM = 4.0        # room right of the scale for its last figure
+NOTE_PT = 5.2             # no type on the sheet is smaller than about 5 pt
+CHECK_INSET_MM = 1.6      # upright check line, inside the map's right edge
 GRATICULE_DEG = 10 / 60
 RED = QColor(200, 0, 0)
 
@@ -68,10 +74,11 @@ def max_convergence(area):
     return max(out)
 
 
-def label(layout, text, x, y, w, h, size, bold=False, color=None, align=None, family=S.FONT):
+def label(layout, text, x, y, w, h, size, bold=False, color=None, align=None, family=S.FONT,
+          halo=0.0):
     item = QgsLayoutItemLabel(layout)
     item.setText(text)
-    item.setTextFormat(S.text_format(size, color, bold=bold, family=family))
+    item.setTextFormat(S.text_format(size, color, bold=bold, family=family, halo=halo))
     if align is not None:
         item.setHAlign(align)
     item.attemptMove(QgsLayoutPoint(x, y, QgsUnitTypes.LayoutMillimeters))
@@ -80,19 +87,50 @@ def label(layout, text, x, y, w, h, size, bold=False, color=None, align=None, fa
     return item
 
 
-def rule(layout, pts):
+def rule(layout, pts, width=0.2, color=None):
     item = QgsLayoutItemPolyline(QPolygonF([QPointF(x, y) for x, y in pts]), layout)
-    item.setSymbol(QgsLineSymbol([S.line(S.C["ink"], 0.2, cap=Qt.PenCapStyle.FlatCap)]))
+    item.setSymbol(QgsLineSymbol([S.line(color or S.C["ink"], width,
+                                         cap=Qt.PenCapStyle.FlatCap)]))
     layout.addLayoutItem(item)
 
 
-def check_line(layout, x, y, level):
-    """A 100 mm line with end ticks, from (x, y) rightwards or downwards."""
-    dx, dy = (CHECK_MM, 0) if level else (0, CHECK_MM)
-    tx, ty = (0, 1.5) if level else (1.5, 0)
-    rule(layout, [(x, y), (x + dx, y + dy)])
-    for px, py in ((x, y), (x + dx, y + dy)):
-        rule(layout, [(px - tx, py - ty), (px + tx, py + ty)])
+def upright_check(layout, x, y):
+    """The upright 100 mm check line, from (x, y) downwards, drawn over the map: a
+    thin line on a white edge, so that it hides next to nothing."""
+    ends = [[(x, y), (x, y + CHECK_MM)]] + [[(x - 1.4, py), (x + 1.4, py)]
+                                            for py in (y, y + CHECK_MM)]
+    for width, color in ((0.8, QColor(255, 255, 255)), (0.2, None)):
+        for pts in ends:
+            rule(layout, pts, width, color)
+    # A short caption: a longer one hides names beside the line.
+    text = label(layout, "100 mm", x - 2.6 - 6, y + CHECK_MM / 2 - 1.5, 12, 3,
+                 NOTE_PT, bold=True, align=Qt.AlignmentFlag.AlignHCenter, halo=0.6)
+    text.setItemRotation(-90, True)
+
+
+def scale_check(layout, x, y):
+    """The level 100 mm check line from x rightwards, which is also the scale: km
+    above it and nautical miles below, in a row SCALE_ROW_MM high from y."""
+    base = y + 4.2
+    rule(layout, [(x, base), (x + CHECK_MM, base)])
+    for px in (x, x + CHECK_MM):
+        rule(layout, [(px, base - 1.7), (px, base + 1.7)])
+
+    def figure(text, px, py, w=12.0):
+        label(layout, text, px - w / 2, py, w, 2.5, NOTE_PT,
+              align=Qt.AlignmentFlag.AlignHCenter)
+    for km in range(int(CHECK_MM / KM_MM) + 1):
+        px = x + km * KM_MM
+        rule(layout, [(px, base - (1.4 if km % 5 == 0 else 0.7)), (px, base)])
+        if km % 5 == 0:
+            figure(f"{km} km" if km * KM_MM == CHECK_MM else str(km), px, y)
+    for nm in range(int(CHECK_MM / NM_MM) + 1):
+        px = x + nm * NM_MM
+        rule(layout, [(px, base), (px, base + (1.4 if nm % 5 == 0 else 0.7))])
+        if nm % 5 == 0:
+            figure(f"{nm} NM" if nm == 10 else str(nm), px, base + 1.6)
+    label(layout, "100 mm check line", x + CHECK_MM - 24, base + 1.6, 24, 2.5, NOTE_PT,
+          bold=True, align=Qt.AlignmentFlag.AlignRight)
 
 
 def graticule(mp):
@@ -113,26 +151,13 @@ def graticule(mp):
         " ELSE 'N' END))")
     g.setAnnotationTextFormat(S.text_format(5.5, family=S.FONT_C, halo=0.5))
     side = QgsLayoutItemMapGrid.BorderSide
-    for s in (side.Left, side.Right, side.Top, side.Bottom):
+    # Latitudes on the left only: the upright check line runs down the right.
+    g.setAnnotationDisplay(QgsLayoutItemMapGrid.DisplayMode.HideAll, side.Right)
+    for s in (side.Left, side.Top, side.Bottom):
         g.setAnnotationPosition(QgsLayoutItemMapGrid.AnnotationPosition.InsideMapFrame, s)
         g.setAnnotationDirection(QgsLayoutItemMapGrid.AnnotationDirection.Horizontal, s)
     g.setAnnotationFrameDistance(1.0)
     mp.grids().addGrid(g)
-
-
-def scale_bar(layout, mp, x, y, unit, name, per_segment):
-    sb = QgsLayoutItemScaleBar(layout)
-    sb.setStyle("Single Box")
-    sb.setLinkedMap(mp)
-    sb.setUnits(unit)
-    sb.setUnitLabel(name)
-    sb.setUnitsPerSegment(per_segment)
-    sb.setNumberOfSegments(4)
-    sb.setNumberOfSegmentsLeft(0)
-    sb.setHeight(1.2)
-    sb.setTextFormat(S.text_format(5.5))
-    sb.attemptMove(QgsLayoutPoint(x, y, QgsUnitTypes.LayoutMillimeters))
-    layout.addLayoutItem(sb)
 
 
 def layout_page(project, crs, area, layers, paper, portrait):
@@ -157,25 +182,20 @@ def layout_page(project, crs, area, layers, paper, portrait):
     layout.addLayoutItem(mp)
     graticule(mp)
 
-    # Upright check line beside the map.
-    cx = MARGIN_MM + mw + CHECK_COLUMN_MM / 2 + 1.5
-    cy = MARGIN_MM + (mh - CHECK_MM) / 2
-    check_line(layout, cx, cy, level=False)
-    side = label(layout, "100 mm check line", cx - 31, cy + CHECK_MM / 2 - 2, 60, 3.5, 5.5,
-                 align=Qt.AlignmentFlag.AlignHCenter)
-    side.setItemRotation(-90, True)
+    upright_check(layout, MARGIN_MM + mw - CHECK_INSET_MM, MARGIN_MM + (mh - CHECK_MM) / 2)
 
+    # The strip: title and print notice beside the scale, then the notes full width.
     aip, dates = data_dates()
-    top = MARGIN_MM + mh + 1.5
+    top = MARGIN_MM + mh + 0.8
     full = pw - 2 * MARGIN_MM
-    # Landscape: text on the left, scales and check line on the right. Portrait: the
-    # text takes the width, with scales and check line under it.
-    text_w = full if portrait else full - CHECK_MM - 8
-    label(layout, f"{area.title}  —  1:250,000  —  {paper.upper()}", MARGIN_MM, top, text_w, 4.5,
-          8.5, bold=True)
+    sx = pw - MARGIN_MM - SCALE_END_MM - CHECK_MM
+    title_w = sx - MARGIN_MM - 5
+    label(layout, f"{area.title}  —  1:250,000  —  {paper.upper()}", MARGIN_MM, top, title_w,
+          3.6, 8, bold=True)
     label(layout, "PRINT AT ACTUAL SIZE (DO NOT FIT TO PAGE) AND MEASURE BOTH CHECK LINES. "
           "NOT FOR NAVIGATION: unfinished and unchecked.",
-          MARGIN_MM, top + 4.5, text_w, 3.5, 6, bold=True)
+          MARGIN_MM, top + 3.7, title_w, SCALE_ROW_MM - 3.7, 5.6, bold=True)
+    scale_check(layout, sx, top)
     notes = " ".join([
         dates,
         f"Built {date.today()}. True north up; magnetic variation not shown; meridian "
@@ -185,20 +205,9 @@ def layout_page(project, crs, area, layers, paper, portrait):
         "Contains OS data © Crown copyright and database right 2026 (OGL v3). "
         "© OpenStreetMap contributors (ODbL). Aeronautical data from NATS, transformed; "
         "for aviation use only."])
-    body = label(layout, notes, MARGIN_MM, top + 8.2, text_w, ph - MARGIN_MM - top - 8.2
-                 - (20 if portrait else 0), 5.2, family=S.FONT_C)
+    body = label(layout, notes, MARGIN_MM, top + SCALE_ROW_MM, full,
+                 ph - MARGIN_MM - top - SCALE_ROW_MM, NOTE_PT, family=S.FONT_C)
     body.setMode(QgsLayoutItemLabel.Mode.ModeFont)
-
-    rx = MARGIN_MM if portrait else pw - MARGIN_MM - CHECK_MM - 2
-    ry = ph - MARGIN_MM - 19 if portrait else top + 1
-    lx = pw - MARGIN_MM - CHECK_MM - 2 if portrait else rx
-    scale_bar(layout, mp, rx, ry, Qgis.DistanceUnit.Kilometers, "km", 5)
-    scale_bar(layout, mp, rx, ry + 9, Qgis.DistanceUnit.NauticalMiles, "NM", 2.5)
-    ly = ry + (9 if portrait else 21)
-    check_line(layout, lx, ly, level=True)
-    label(layout, "100 mm check line", lx, ly + 1, CHECK_MM, 3.5, 5.5,
-          align=Qt.AlignmentFlag.AlignHCenter)
-
     warned = "\n".join(t for t in (out_of_date(aip, date.today()), CH.warning_text().strip())
                        if t)
     if warned:  # over the map's top left corner, where it cannot be missed
