@@ -7,6 +7,7 @@ Used by `airmap sheet`, after the ground map for the area is built.
 """
 import json
 import re
+import textwrap
 from datetime import date
 
 from pyproj import Proj
@@ -32,6 +33,8 @@ KM_MM, NM_MM = 1000.0 / (SCALE / 1000), 1852.0 / (SCALE / 1000)   # on paper
 SCALE_ROW_MM = 8.5        # height of the title and scale row of the strip
 SCALE_END_MM = 4.0        # room right of the scale for its last figure
 NOTE_PT = get("sheet.note_pt")
+WARNING_PT = get("sheet.warning.pt")
+MM_PER_PT, CHAR_EM, LINE_EM = 25.4 / 72, 0.46, 1.25   # allowances for wrapped text
 CHECK_INSET_MM = get("sheet.check_inset_mm")  # upright check line, inside the map
 GRATICULE_DEG = get("sheet.graticule.interval_minutes") / 60
 
@@ -61,6 +64,19 @@ def out_of_date(aip, today):
     if aip >= current:
         return ""
     return f"OUT OF DATE: aeronautical data of {aip}; the cycle of {current} is in force."
+
+
+def warning_lines(aip, today, found, chars):
+    """The warnings for the foot of the sheet, wrapped to `chars` a line: out-of-date
+    data, then the build's warnings (airmap.issues). [] when there are none."""
+    out = [t for t in [out_of_date(aip, today)] if t]
+    if found:
+        items = "; ".join(f"{i['item']}: {i['effect']}" for i in found[:CH.WARNINGS_SHOWN])
+        if len(found) > CH.WARNINGS_SHOWN:
+            items += f"; and {len(found) - CH.WARNINGS_SHOWN} more in build/aero/report.md"
+        out.append(f"WARNING: {len(found)} items in the source data were not fully "
+                   f"understood. Check them against the AIP before using this sheet. {items}.")
+    return [line for t in out for line in textwrap.wrap(t, chars)]
 
 
 def max_convergence(area):
@@ -166,6 +182,13 @@ def graticule(mp):
 def layout_page(project, crs, area, layers, paper, portrait):
     pw, ph = page_mm(paper, portrait)
     mw, mh = map_mm(paper, portrait)
+    full = pw - 2 * MARGIN_MM
+    aip, dates = data_dates()
+    warned = warning_lines(aip, date.today(), CH.warnings_found(),
+                           int(full / (WARNING_PT * MM_PER_PT * CHAR_EM)))
+    warned_mm = len(warned) * WARNING_PT * MM_PER_PT * LINE_EM + (1.0 if warned else 0.0)
+    mh -= warned_mm       # the warnings take their room from the map, never its scale
+    half_h = mh * SCALE / 2000
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
     layout.pageCollection().page(0).setPageSize(
@@ -181,7 +204,7 @@ def layout_page(project, crs, area, layers, paper, portrait):
     mp.setFrameEnabled(True)
     mp.setFrameStrokeWidth(QgsLayoutMeasurement(get("sheet.frame_mm"),
                                                 QgsUnitTypes.LayoutMillimeters))
-    mp.setExtent(QgsRectangle(-area.half_w, -area.half_h, area.half_w, area.half_h))
+    mp.setExtent(QgsRectangle(-area.half_w, -half_h, area.half_w, half_h))
     mp.setScale(SCALE)
     layout.addLayoutItem(mp)
     graticule(mp)
@@ -189,9 +212,7 @@ def layout_page(project, crs, area, layers, paper, portrait):
     upright_check(layout, MARGIN_MM + mw - CHECK_INSET_MM, MARGIN_MM + (mh - CHECK_MM) / 2)
 
     # The strip: title and print notice beside the scale, then the notes full width.
-    aip, dates = data_dates()
     top = MARGIN_MM + mh + 0.8
-    full = pw - 2 * MARGIN_MM
     sx = pw - MARGIN_MM - SCALE_END_MM - CHECK_MM
     title_w = sx - MARGIN_MM - 5
     label(layout, f"{area.title}  —  1:250,000  —  {paper.upper()}", MARGIN_MM, top, title_w,
@@ -210,17 +231,14 @@ def layout_page(project, crs, area, layers, paper, portrait):
         "Contains OS data © Crown copyright and database right 2026 (OGL v3). "
         "© OpenStreetMap contributors (ODbL). Aeronautical data from NATS, transformed; "
         "for aviation use only."])
-    body = label(layout, notes, MARGIN_MM, top + SCALE_ROW_MM, full,
-                 ph - MARGIN_MM - top - SCALE_ROW_MM, NOTE_PT, family=S.FONT_C)
+    if warned:        # with the notes, in red (organiser, after round 7)
+        label(layout, "\n".join(warned), MARGIN_MM, top + SCALE_ROW_MM, full, warned_mm,
+              WARNING_PT, bold=True, color=QColor(*get("sheet.warning.colour")),
+              family=S.FONT_C)
+    notes_top = top + SCALE_ROW_MM + warned_mm
+    body = label(layout, notes, MARGIN_MM, notes_top, full, ph - MARGIN_MM - notes_top,
+                 NOTE_PT, family=S.FONT_C)
     body.setMode(QgsLayoutItemLabel.Mode.ModeFont)
-    warned = "\n".join(t for t in (out_of_date(aip, date.today()), CH.warning_text().strip())
-                       if t)
-    if warned:  # over the map's top left corner, where it cannot be missed
-        box = label(layout, warned, MARGIN_MM + 6, MARGIN_MM + 6, 90,
-                    6 + 3.5 * (warned.count("\n") + 1), get("sheet.warning.pt"), bold=True,
-                    color=QColor(*get("sheet.warning.colour")))
-        box.setBackgroundEnabled(True)
-        box.setFrameEnabled(True)
     return layout
 
 
