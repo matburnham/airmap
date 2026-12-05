@@ -25,22 +25,17 @@ from airmap.render import style as S
 
 AERO = BUILD / "aero" / "aero.gpkg"
 OUT = BUILD / "chart"
-ROUND = 6
+ROUND = 7
 PAGE_W, PAGE_H = 297.0, 210.0   # A4 landscape (organiser: most use is A4)
-NOTES = """Phase 3, round 6
+NOTES = """Phase 3, round 7
 
 Print on A4 at actual size (no fit to page). Left: CAA chart (© CAA, reference only). Right: ours.
 
-Changed since round 5
-- Coastal cliffs, as teeth along the top (OpenStreetMap).
-- Obstacle heights combined within 1.5 km, showing the highest.
-- Spot heights on summits of 150 ft prominence or more (trial).
-- Relief tints measured from the chart.
-- Small prohibited and restricted areas hatched all over.
-- Large water names from OS Open Names.
-- Smaller VRP crosshairs, lighthouses and windmills.
-- Runways edged in the civil or military colour.
-- Power stations: large ones only. Long private roads in docks and works.
+Changed since round 6
+- No ATZ marked inside controlled airspace that reaches up to its top (Southampton, Bournemouth).
+- ATZs that overlap or touch share one ring of dots (Lee-on-Solent, Fleetlands).
+- Coastline generalised: creeks too narrow to draw are filled and the line smoothed.
+- New squares: Southampton and Bournemouth.
 
 Lighting is as in the NATS obstacle data.
 """

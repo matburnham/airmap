@@ -122,7 +122,7 @@ def candidate_a(b, clip):
     out["road"] = roads_from(rows, clip)
     kind = {"Multi Track": "rail", "Single Track": "rail", "Narrow Gauge": "narrow",
             "Tunnel": "tunnel"}
-    out["rail"] = [({"kind": k}, l) for k in set(kind.values())
+    out["rail"] = [({"kind": k}, l) for k in sorted(set(kind.values()))
                    for l in G.line_recipe([g for a, g in read(ZS, "rail", b)
                                            if kind.get(a["type"]) == k], simplify=15, clip=clip)]
     out["station"] = [({"name": a.get("name") or ""}, g) for a, g in read(ZS, "railway_stations", b)]
@@ -257,7 +257,7 @@ def candidate_b(b, clip):
                       "number": a["road_number"] or "", "name": ""}, g))
     out["road"] = roads_from(rows, clip)
     kind = {"Multi Track": "rail", "Single Track": "rail", "Narrow Gauge": "narrow"}
-    out["rail"] = [({"kind": k}, l) for k in set(kind.values())
+    out["rail"] = [({"kind": k}, l) for k in sorted(set(kind.values()))
                    for l in G.line_recipe([g for a, g in read(f, "railway_track", b)
                                            if kind.get(a["classification"]) == k],
                                           simplify=15, clip=clip)]
