@@ -293,6 +293,18 @@ def fields(ads, areas=None):
     return out
 
 
+def split_by_field(runway, field):
+    """[(on_field, line)]: a runway cut at its aerodrome's field outline (None when
+    the aerodrome has none): on the filled field it is drawn white, off it in colour."""
+    if field is None:
+        return [(False, runway)]
+    out = []
+    for on, g in ((True, runway.intersection(field)), (False, runway.difference(field))):
+        out += [(on, p) for p in getattr(g, "geoms", [g])
+                if p.geom_type == "LineString" and not p.is_empty]
+    return out
+
+
 def _long_axis(r):
     """Long axis of a rectangle given as its four corners (lon/lat)."""
     mid = lambda p, q: ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)

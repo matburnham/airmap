@@ -5,20 +5,23 @@ Each run of the review sheets also writes a QGIS project per square,
 
 ## Install (once)
 
-1. Install QGIS Desktop, 3.40 or later (the build uses 3.44):
-   `sudo apt install qgis`, or `flatpak install flathub org.qgis.qgis`.
-2. Install the chart fonts, or QGIS substitutes others and sizes look wrong. From the
-   repository folder:
+1. Install QGIS Desktop, 3.40 or later (the build uses 3.44; 3.32 is too old):
+   `sudo apt install qgis`, or `flatpak install flathub org.qgis.qgis`. If several
+   versions are installed, check which one opens (**Help > About**).
+2. Install the chart fonts on the computer that runs QGIS, or it substitutes others and
+   text looks different. On Linux, from the repository folder:
    `mkdir -p ~/.local/share/fonts && cp -r fonts/* ~/.local/share/fonts/ && fc-cache -f`
+   On Windows, select the `.ttf` files under `fonts/`, right-click and **Install**, then
+   restart QGIS.
 
 ## Open a square
 
 1. From the repository folder: `qgis build/chart/salisbury_plain.qgs`
 2. Straight away, **Project > Save As** under a new name in the same folder, for example
    `salisbury_plain_edit.qgs`. The next build overwrites the original.
-3. In the status bar set **Scale** to `1:250000`. Symbol and text sizes are in paper
-   millimetres and points, so they are only in proportion at that scale. Screen zoom is
-   not true print size; judge sizes by comparison, or on a print.
+3. Zoom as you like: each layer has a symbology reference scale of 1:250,000, so lines,
+   symbols and text keep their proportion to the map. Sizes entered in the styling panel
+   are the printed sizes at 1:250,000.
 4. The chart scan is the last layer, switched off. Tick it (and untick ours, or drag it
    to the top and lower its opacity in this edited copy only) to compare.
 
@@ -31,7 +34,8 @@ Each run of the review sheets also writes a QGIS project per square,
 - **Fonts:** without the Fira fonts (Install, step 2) text is substituted, with other
   widths and so other placement.
 - **QGIS version:** a version other than 3.44 may place labels differently.
-- **Scale:** only 1:250,000 shows sizes and spacing in proportion.
+- **Scale:** at other than 1:250,000 there is more or less room per label, so the map
+  window may show or drop different names.
 
 Positions of VRP boxes, bay names and airspace label lines come from the build, not from
 QGIS; moving those needs a change to the build.

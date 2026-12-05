@@ -19,7 +19,8 @@ from qgis.core import (Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSym
 from qgis.PyQt.QtCore import QSizeF, Qt
 from qgis.PyQt.QtGui import QColor, QFont
 
-from airmap.aero.vrp_place import MARKER_MM, PAD_X_MM, PAD_Y_MM, TAG_MM
+from airmap.aero.vrp_place import (FIGURES_GAP_MM, MARKER_MM, OBSTACLE_MM, PAD_X_MM,
+                                  PAD_Y_MM, TAG_MM)
 
 SYMBOLS = Path(__file__).parent / "symbols"
 FONT = "Fira Sans"
@@ -28,7 +29,7 @@ FONT_C = "Fira Sans Condensed"
 C = {
     "sea": QColor(196, 224, 240),
     "land": QColor(255, 255, 255),
-    "foreshore": QColor(196, 224, 240),  # sea blue: no grey "coast" in estuaries
+    "foreshore": QColor(172, 205, 222),  # darker than the sea, to low water (legend)
     "relief": {200: QColor(255, 251, 222), 400: QColor(254, 244, 196),
                600: QColor(252, 235, 166), 800: QColor(248, 223, 138),
                1000: QColor(242, 208, 112), 1400: QColor(228, 184, 84)},
@@ -48,7 +49,7 @@ C = {
     "rail": QColor(30, 30, 30),
     "etl": QColor(0x59, 0x50, 0x96),     # power lines #595096 (review 2)
     "aero": QColor(70, 62, 160),         # aeronautical blue-violet, as class D (VRPs)
-    "station": QColor(215, 30, 30),
+    "station": QColor(0xdb, 0x8b, 0x4a),  # organiser, round 4
     "obstacle": QColor(70, 62, 160),     # obstacles the same purple (organiser, round 3)
     "water_name": QColor(35, 95, 165),
     "ink": QColor(0, 0, 0),
@@ -57,6 +58,9 @@ C = {
 
 
 SEA_SPACING_PT = 7.0   # letter spacing of large water names
+COAST_MM = 0.12        # high water line (organiser, round 4: 0.22 was too thick)
+LANDMARK_MM = 3.2      # lighthouse and windmill symbols
+OBSTACLE_PT = 8.0      # obstacle height figures (organiser, round 4: bigger)
 
 
 # VRP symbol and name box (mm, pt). The box position and size per VRP come from the
@@ -229,7 +233,7 @@ def style(lyr, name):
     elif name == "coastline":
         # The land layer again, outline only, above foreshore and water: the high-water
         # line, including round inlets.
-        lyr.setRenderer(single(fill(QColor(0, 0, 0, 0), C["coast"], 0.22)))
+        lyr.setRenderer(single(fill(QColor(0, 0, 0, 0), C["coast"], COAST_MM)))
     elif name == "foreshore":
         lyr.setRenderer(single(fill(C["foreshore"])))
     elif name == "relief":
@@ -383,9 +387,15 @@ def style(lyr, name):
         sd.setStrokeWidth(0.15)
         letter = QgsFontMarkerSymbolLayer(FONT_C, "S", 2.2, QColor(255, 255, 255))
         letter.setFontStyle("Bold")
+        # Lighthouses and windmills: symbols after the legend, no text (organiser, round 4).
+        drawn = [(k, f"\"cls\" = '{k}'",
+                  QgsMarkerSymbol([svg(f"{k}.svg", LANDMARK_MM, C["ink"], False)]))
+                 for k in ("lighthouse", "windmill")]
         lyr.setRenderer(rules([("services", "\"cls\" = 'services'", QgsMarkerSymbol([sd, letter])),
-                               ("other", "\"cls\" <> 'services'", dia)]))
-        abbrev = ("map_get(map('lighthouse','Lt Ho','windmill','Windmill','racecourse',"
+                               *drawn,
+                               ("other", "\"cls\" NOT IN ('services','lighthouse','windmill')",
+                                dia)]))
+        abbrev = ("map_get(map('racecourse',"
                   "'Racecourse','hill_figure','Hill fig','hill_fort','Fort',"
                   "'power_station','Power Sta','mineshaft','Mine','aerodrome','AD'), \"cls\")")
         labels(lyr, abbrev, text_format(4.5, QColor(120, 40, 160), bold=True, family=FONT_C,
@@ -443,20 +453,35 @@ def style(lyr, name):
     elif name == "obstacle":
         # NATS obstacles (all >= 300 ft AGL): legend-style glyphs, italic AMSL over (AGL).
         col = C["obstacle"]
-        items = [("turbine", "\"cls\" = 'turbine'", svg("turbine.svg", 1.9, col))]
+        items = [("turbine", "\"cls\" = 'turbine'",
+                  svg("turbine.svg", OBSTACLE_MM["turbine"], col))]
         # Mast symbols twice the Phase 1 size (organiser, round 3).
-        for cls, size in [("single", 3.2), ("multiple", 3.8), ("high", 4.4)]:
+        for cls in ("single", "multiple", "high"):
+            size = OBSTACLE_MM[cls]
             stem = "multi" if cls == "multiple" else cls
             for lit in (0, 1):
                 f = f"obstacle_{stem}{'_lit' if lit else ''}.svg"
                 items.append((f"{cls}{' lit' if lit else ''}",
                               f"\"cls\" = '{cls}' AND \"lit\" = {lit}", svg(f, size, col)))
         lyr.setRenderer(rules([(a, b, QgsMarkerSymbol([m])) for a, b, m in items]))
-        tf = text_format(5, col, bold=True, italic=True, family=FONT_C, halo=0.4)
+        tf = text_format(OBSTACLE_PT, col, bold=True, italic=True, family=FONT_C, halo=0.4)
         s = pal("\"elev_ft\" || '\\n(' || \"agl_ft\" || ')'", tf,
                 Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                 priority="CASE WHEN \"cls\" = 'high' THEN 9 WHEN \"cls\" = 'turbine' THEN 3 ELSE 7 END")
-        s.dist = 0.3
+        # North of the symbol (organiser, round 4); elsewhere only if that is taken.
+        # Distances are from the symbol bounds, which QGIS takes as centred on the
+        # obstacle although the symbol stands on it (checked in 3.44): half the symbol's
+        # height (= its width) is added so that the figures clear its top.
+        s.dataDefinedProperties().setProperty(
+            QgsPalLayerSettings.Property.LabelDistance, QgsProperty.fromExpression(
+                "CASE " + " ".join(f"WHEN \"cls\" = '{k}' THEN {w + FIGURES_GAP_MM:.2f}"
+                                   for k, w in OBSTACLE_MM.items()) + " END"))
+        s.distUnits = Qgis.RenderUnit.Millimeters
+        s.offsetType = Qgis.LabelOffsetType.FromSymbolBounds
+        P = Qgis.LabelPredefinedPointPosition
+        s.pointSettings().setPredefinedPositionOrder(
+            [P.TopMiddle, P.TopSlightlyRight, P.TopSlightlyLeft, P.TopRight, P.TopLeft,
+             P.MiddleRight, P.MiddleLeft, P.BottomMiddle])
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
         lyr.setLabelsEnabled(True)

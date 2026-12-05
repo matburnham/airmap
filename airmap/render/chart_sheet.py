@@ -22,21 +22,22 @@ from airmap.render import style as S
 
 AERO = BUILD / "aero" / "aero.gpkg"
 OUT = BUILD / "chart"
-ROUND = 4
+ROUND = 5
 PAGE_W, PAGE_H = 297.0, 210.0   # A4 landscape (organiser: most use is A4)
-NOTES = """Phase 3, round 4
+NOTES = """Phase 3, round 5
 
 Print on A4 at actual size (no fit to page). Left: CAA chart (© CAA, reference only). Right: ours.
 
-Changed since round 3
-- Airspace labels two thirds the size, wholly inside their own airspace.
-- Mast symbols twice the size, in the airspace purple; masts within 500 m drawn as one multiple symbol, highest height shown.
-- VRP names centred, boxes moved clear of airspace lines (leader line if far).
-- Black coastline.
-- Named private roads of 900 m or more added.
-- More village built-up areas, slightly widened.
-- Disused railways dashed black (OpenStreetMap).
-- Bay names replaced; THE SOLENT named.
+Changed since round 4
+- Thinner high water line; darker foreshore out to low water.
+- Lighthouses and windmills as symbols.
+- Orange stations.
+- Stronger tint: airspace to the ground, ATZs, MATZs.
+- Airspace names only on shaded edges; read top to bottom on steep lines.
+- Edge bands 20% narrower, darker, a little more transparent.
+- Heavier danger area lines; smaller, closer ATZ and MATZ dots.
+- Bigger obstacle heights, above the symbol.
+- Airfield names smaller; white runways on filled fields; circle where there is no runway.
 
 Lighting is as in the NATS obstacle data.
 """
@@ -63,7 +64,13 @@ def chart_layers(P, names=True):
     top = list(reversed(aero))
     obstacle = next(l for l in top if l.name() == "aero obstacle")
     top.remove(obstacle)  # obstacles over VRP markers: the hazard must stay visible
-    return [obstacle, vrp, leader] + top + marks + base
+    ours = [obstacle, vrp, leader] + top + marks + base
+    # Symbols, widths and text keep their proportion to the map when the QGIS window is
+    # zoomed (organiser, round 4); at 1:250,000 they are as specified.
+    for lyr in ours:
+        if hasattr(lyr, "renderer") and hasattr(lyr.renderer(), "setReferenceScale"):
+            lyr.renderer().setReferenceScale(SCALE)
+    return ours
 
 
 def page(sq):

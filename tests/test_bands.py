@@ -122,3 +122,43 @@ def test_label_lines_split_at_corners():
     parts = B.split_at_corners(LineString([(x, y) for x, y in
                                            ring.segmentize(500).coords]))
     assert len(parts) == 4 and all(abs(p.length - 20000) < 700 for p in parts)
+
+
+def test_labels_only_on_the_shaded_side_of_a_level_change():
+    """Organiser, round 4: names are on the inside edge only."""
+    cas = [vol("D 1500'+", box(0, 0, 20000, 20000)),
+           vol("A 2500'+", box(20000, 0, 40000, 20000), lower="2500", lower_ft=2500)]
+    union, regions = B.cas_regions(cas)
+    lines, _ = B.cas_label_lines(union, regions)
+    by = {}
+    for a, l in lines:
+        by.setdefault(a["cls"], []).append(l)
+    along = lambda ls, x: [l for l in ls if abs(l.centroid.x - x) < 1500]
+    assert along(by["D"], 20000)            # lower base: shaded, so labelled
+    assert not along(by["A"], 20000)        # the other side of the same line is not
+    assert len(by["D"]) == 4 and len(by["A"]) == 3
+
+
+def test_equal_bases_label_both_sides():
+    cas = [vol("D 1500'-3500'", box(0, 0, 20000, 20000)),
+           vol("D 1500'+", box(20000, 0, 40000, 20000), name="TEST CTA 2")]
+    union, regions = B.cas_regions(cas)
+    lines, _ = B.cas_label_lines(union, regions)
+    assert len([l for _, l in lines if abs(l.centroid.x - 20000) < 1500]) == 2
+
+
+def test_label_lines_read_left_to_right_and_down_steep_lines():
+    from shapely.geometry import LineString
+    east, = B.orient(LineString([(20000, 0), (0, 0)]))
+    assert east.coords[0][0] < east.coords[-1][0]
+    for pts in ([(0, 0), (500, 20000)], [(500, 0), (0, 20000)], [(0, 20000), (500, 0)]):
+        down, = B.orient(LineString(pts))
+        assert down.coords[0][1] > down.coords[-1][1]
+
+
+def test_a_circle_is_cut_into_two_reading_directions():
+    from shapely.geometry import Point
+    ring = Point(0, 0).buffer(10000, quad_segs=90).exterior
+    parts = B.orient(ring)
+    assert len(parts) == 2
+    assert abs(sum(p.length for p in parts) - ring.length) < 100

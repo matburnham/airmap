@@ -65,3 +65,12 @@ def test_osm_runways_hard_only_nearest_and_not_over_aixm():
     assert not strip.runways
     assert rep["attached"] == {"military": 1}
     assert rep["grass_or_unknown"] == 2 and rep["unmatched"] == 2  # incl. the AIXM one
+
+
+def test_runway_is_split_at_the_field_outline():
+    from shapely.geometry import LineString, box
+    from airmap.aero.aerodromes import split_by_field
+    runway = LineString([(0, 0), (10, 0)])
+    parts = split_by_field(runway, box(2, -1, 8, 1))
+    assert sorted((on, round(p.length)) for on, p in parts) == [(False, 2), (False, 2), (True, 6)]
+    assert split_by_field(runway, None) == [(False, runway)]

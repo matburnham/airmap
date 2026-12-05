@@ -14,7 +14,7 @@ blend modes or effects. Symbols are original artwork; conventions follow the leg
              band; label "ident/upper"
   Sites      G and M circles, parachute and hang-glider glyphs, T/U marks
   Aerodromes runway patterns (civil blue-violet, government magenta), minor
-             aerodrome disc, heliport H, disused dashed circle
+             aerodrome circle, heliport H, disused dashed circle
 """
 from qgis.core import (Qgis, QgsFillSymbol, QgsFontMarkerSymbolLayer, QgsSimpleLineSymbolLayer,
                        QgsLinePatternFillSymbolLayer, QgsLineSymbol, QgsMarkerLineSymbolLayer,
@@ -40,21 +40,23 @@ AC = {
     "tmz": rgba(190, 40, 140, 170),
     "rmz": rgba(90, 80, 185, 170),
     "atz": rgba(0x91, 0x29, 0x58),     # #912958 (organiser, round 1)
-    "sfc": rgba(185, 135, 200, 34),    # surface tint (round 2: less pink, lighter)
-    "matz_fill": rgba(110, 100, 190, 26),
+    "sfc": rgba(150, 110, 170, 58),    # surface tint: CAS to the ground and ATZs
+    "matz_fill": rgba(110, 100, 190, 42),
     "farm": rgba(110, 100, 190, 60),
     "disused": rgba(120, 112, 175),
 }
 # Band colour (translucent) and label colour per class. C has no legend entry; it is
 # drawn like D until the organiser decides otherwise.
-BAND = {"A": rgba(170, 25, 105, 150), "C": rgba(70, 62, 160, 150),
-        "D": rgba(70, 62, 160, 150), "E": rgba(120, 110, 200, 120)}
+# Round 4: darker shade, slightly more transparent.
+BAND = {"A": rgba(135, 10, 80, 130), "C": rgba(48, 40, 122, 130),
+        "D": rgba(48, 40, 122, 130), "E": rgba(92, 82, 165, 105)}
 TEXT = {"A": rgba(150, 20, 90), "C": rgba(60, 52, 150), "D": rgba(60, 52, 150),
         "E": rgba(95, 85, 180)}
 
 # Organiser, round 2: airspace labels and aerodrome names twice the round 1 size;
-# round 3: airspace labels back to two thirds of that.
-LABEL_PT = {"cas": 9.33, "prd": 8.67, "aerodrome": 12.0, "site": 8.0, "small": 5.0,
+# round 3: airspace labels back to two thirds of that; round 4: aerodrome names two
+# thirds too.
+LABEL_PT = {"cas": 9.33, "prd": 8.67, "aerodrome": 7.9, "site": 8.0, "small": 5.0,
             "disused": 6.0, "rmz": 8.0}
 HALO = 0.45
 
@@ -84,10 +86,12 @@ def _nofill(outline, width, style=Qt.SolidLine):
 
 
 # Dot size and spacing, mm (organiser, round 1: fewer, larger dots).
-DOTS = {"atz": (1.6, 3.2), "matz": (1.5, 3.4)}   # round 2: as big as roundabouts
+# Round 4: 10% smaller, with a gap about equal to the dot.
+DOTS = {"atz": (1.44, 2.9), "matz": (1.35, 2.7)}
+PRD_LINE_MM, PRD_NOTAM_MM = 0.6, 0.75   # round 4: half as thick again
 
 
-def _dashed(color, width=0.5, dash=3.0, gap=1.5):
+def _dashed(color, width, dash=3.0, gap=1.5):
     """Danger-area NOTAM boundary: thicker, longer dashes (organiser, round 1)."""
     line = QgsSimpleLineSymbolLayer(color, width)
     line.setUseCustomDashPattern(True)
@@ -232,6 +236,8 @@ def style(lyr, name):
         s.repeatDistanceUnit = Qgis.RenderUnit.Millimeters
         s.maxCurvedCharAngleIn = 25
         s.maxCurvedCharAngleOut = -25
+        # The build directs each label line the way it should read (bands.orient).
+        s.upsidedownLabels = Qgis.UpsideDownLabelHandling.AlwaysAllowUpsideDown
         _color_by(s, text_color_expr(TEXT))
         _labels(lyr, s)
     elif name == "cas_label_point":
@@ -247,9 +253,9 @@ def style(lyr, name):
         dash = Qt.DashLine
         lyr.setRenderer(_rule_symbols([
             ("P/R/D NOTAM", "\"layer\" IN ('danger','restricted','prohibited') AND \"notam_only\"",
-             [_dashed(AC["prd"])]),
+             [_dashed(AC["prd"], PRD_NOTAM_MM)]),
             ("P/R/D", "\"layer\" IN ('danger','restricted','prohibited') AND NOT \"notam_only\"",
-             [_nofill(AC["prd"], 0.4)]),
+             [_nofill(AC["prd"], PRD_LINE_MM)]),
             ("ATZ", "\"layer\" = 'atz' AND NOT \"atz_hidden\"", [_dots(AC["atz"], *DOTS["atz"])]),
             ("TMZ", "\"layer\" = 'tmz'", [_scallops(AC["tmz"])]),
             ("RMZ", "\"layer\" = 'rmz'", [_scallops(AC["rmz"])]),
@@ -301,12 +307,15 @@ def style(lyr, name):
             QgsProperty.fromExpression("\"farm\" = 0 OR \"farm_top\""))
         _labels(lyr, s)
     elif name == "runway":
-        items = []
+        # On a filled field the runway is white (organiser, round 4).
+        items = [("on field", "\"on_field\"",
+                  QgsLineSymbol([S.line(QColor(255, 255, 255), 0.8, cap=Qt.FlatCap)]))]
         for label, expr, col in [
                 ("civil", "\"category\" IN ('licensed','unlicensed')", AC["civil"]),
                 ("government", "\"category\" = 'military'", AC["gov"]),
                 ("disused", "\"category\" = 'disused'", AC["disused"])]:
-            items.append((label, expr, QgsLineSymbol([S.line(col, 1.0, cap=Qt.FlatCap)])))
+            items.append((label, f"{expr} AND NOT \"on_field\"",
+                          QgsLineSymbol([S.line(col, 1.0, cap=Qt.FlatCap)])))
         lyr.setRenderer(S.rules(items))
     elif name == "field":
         # Field limits (legend: "field limits with hard runway pattern"), OSM outline.
@@ -317,10 +326,11 @@ def style(lyr, name):
         lyr.setRenderer(_rule_symbols(items))
     elif name == "aerodrome":
         def disc(col):
+            """No runway: a small circle with a transparent shaded centre (round 4)."""
             m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 2.6)
-            m.setColor(col)
-            m.setStrokeColor(QColor(255, 255, 255))
-            m.setStrokeWidth(0.15)
+            m.setColor(QColor(col.red(), col.green(), col.blue(), 70))
+            m.setStrokeColor(col)
+            m.setStrokeWidth(0.35)
             return [m]
         heli = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 3.4)
         heli.setColor(QColor(255, 255, 255))

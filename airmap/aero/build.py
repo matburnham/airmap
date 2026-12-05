@@ -276,11 +276,13 @@ def run(log=print):
             Point(a.lon, a.lat)) for a in ads],
           {"name": str, "category": str, "icao": str, "elevation_ft": int, "sources": str,
            "has_runways": bool, "has_field": bool})
+    outline = {id(a): g for a, g in fl}
     write(gpkg, "runway", "Line", 4326,
           [({"aerodrome": a.name, "category": a.category,
-             "source": "osm" if "osm" in a.sources else "aixm"}, r)
-           for a in ads for r in a.runways],
-          {"aerodrome": str, "category": str, "source": str})
+             "source": "osm" if "osm" in a.sources else "aixm", "on_field": on}, part)
+           for a in ads for r in a.runways
+           for on, part in AD.split_by_field(r, outline.get(id(a)))],
+          {"aerodrome": str, "category": str, "source": str, "on_field": bool})
     report["aerodromes"] = {"by_category": dict(Counter(a.category for a in ads)), **adrep}
 
     obs = list(obstacles.parse())
@@ -299,9 +301,10 @@ def run(log=print):
                            "cable_spans": [f"{a['remark']} ({a['span_m']} m)" for a, _ in cb]}
 
     vrps = _vrps()
-    symbols = [g for _, g in obs] + [g for _, g in srows] + [Point(a.lon, a.lat) for a in ads]
+    symbols = [g for _, g in srows] + [Point(a.lon, a.lat) for a in ads]
     metric = [(a, bands.to_m(g)) for a, g in vrps]
-    placed = vrp_place.place(metric, vrp_place.obstructions(air, layers, symbols), _land_near)
+    placed = vrp_place.place(metric, vrp_place.obstructions(air, layers, symbols, obs),
+                             _land_near)
     leaders = [({"name": a["name"]}, bands.to_ll(l)) for a, (_, p) in zip(placed, metric)
                if (l := vrp_place.leader(p, a)) is not None]
     write(gpkg, "vrp_leader", "Line", 4326, leaders, {"name": str})

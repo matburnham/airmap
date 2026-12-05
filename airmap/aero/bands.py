@@ -37,7 +37,7 @@ TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
 
 M_PER_MM = SCALE / 1000.0        # 250 m of ground per paper millimetre
-WIDE_MM, NARROW_MM, PRD_MM = 3.75, 1.5, 2.5  # organiser, round 1: bands half as wide again
+WIDE_MM, NARROW_MM, PRD_MM = 3.0, 1.2, 2.5   # CAS bands 20% narrower (organiser, round 4)
 SNAP_M = 20.0                    # closes slits up to 40 m between neighbouring volumes
 MIN_REGION_M2 = 1e4              # region fragments below this are slivers
 LABEL_MIN_M = 6000.0             # shorter label lines get a point label instead
@@ -133,6 +133,46 @@ def cas_regions(cas):
     return union, regions
 
 
+def level_edges(union, regions):
+    """The level-change lines, and [(i, j, shared)] for each pair of regions meeting
+    along one."""
+    edges = unary_union([r.boundary for _, r in regions])
+    level = edges.difference(union.boundary.buffer(2 * SNAP_M))
+    pairs = []
+    if level.is_empty:
+        return level, pairs
+    rims = [r.boundary.buffer(SNAP_M) for _, r in regions]
+    def touch(p, q):
+        return not (p[2] < q[0] or q[2] < p[0] or p[3] < q[1] or q[3] < p[1])
+    for i in range(len(regions)):
+        for j in range(i + 1, len(regions)):
+            if not touch(rims[i].bounds, rims[j].bounds) or not rims[i].intersects(rims[j]):
+                continue
+            shared = level.intersection(rims[i]).intersection(rims[j])
+            if not shared.is_empty and shared.length >= 1.0:
+                pairs.append((i, j, shared))
+    return level, pairs
+
+
+def shaded_sides(a, b):
+    """Which sides of a level change carry the band: (first, second)."""
+    la, lb = a["lower_ft"] or 0, b["lower_ft"] or 0
+    return la <= lb, lb <= la
+
+
+def banded_edges(union, regions):
+    """For each region, the stretches of its boundary that are shaded on its side: the
+    extremity of the union, and level changes where its base is the lower (or equal)."""
+    own = [[r.boundary.intersection(union.boundary.buffer(2 * SNAP_M))] for _, r in regions]
+    for i, j, shared in level_edges(union, regions)[1]:
+        first, second = shaded_sides(regions[i][0], regions[j][0])
+        if first:
+            own[i].append(shared)
+        if second:
+            own[j].append(shared)
+    return [unary_union(g) for g in own]
+
+
 def cas_bands(union, regions):
     """[(attrs, Polygon)] wide and narrow bands, disjoint, in EPSG:27700, and the
     level-change lines. The narrow band lies wholly on the side of the level change
@@ -140,30 +180,18 @@ def cas_bands(union, regions):
     side is lower); where both sides have the same base it is split half and half."""
     w, n = WIDE_MM * M_PER_MM, NARROW_MM * M_PER_MM
     wide = union.difference(union.buffer(-w, join_style="mitre"))
-    edges = unary_union([r.boundary for _, r in regions])
-    level = edges.difference(union.boundary.buffer(2 * SNAP_M))
+    level, pairs = level_edges(union, regions)
     narrow = [Polygon() for _ in regions]
-    if not level.is_empty:
-        rims = [r.boundary.buffer(SNAP_M) for _, r in regions]
-        def touch(p, q):
-            return not (p[2] < q[0] or q[2] < p[0] or p[3] < q[1] or q[3] < p[1])
-        for i, (a, ra) in enumerate(regions):
-            for j in range(i + 1, len(regions)):
-                b, rb = regions[j]
-                if not touch(rims[i].bounds, rims[j].bounds) or not rims[i].intersects(rims[j]):
-                    continue
-                shared = level.intersection(rims[i]).intersection(rims[j])
-                if shared.is_empty or shared.length < 1.0:
-                    continue
-                la, lb = a["lower_ft"] or 0, b["lower_ft"] or 0
-                if la == lb:
-                    half = shared.buffer(n / 2, cap_style="flat")
-                    narrow[i] = narrow[i].union(half.intersection(ra))
-                    narrow[j] = narrow[j].union(half.intersection(rb))
-                else:
-                    k, r = (i, ra) if la < lb else (j, rb)
-                    narrow[k] = narrow[k].union(shared.buffer(n, cap_style="flat")
-                                                .intersection(r))
+    for i, j, shared in pairs:
+        (a, ra), (b, rb) = regions[i], regions[j]
+        first, second = shaded_sides(a, b)
+        if first and second:
+            half = shared.buffer(n / 2, cap_style="flat")
+            narrow[i] = narrow[i].union(half.intersection(ra))
+            narrow[j] = narrow[j].union(half.intersection(rb))
+        else:
+            k, r = (i, ra) if first else (j, rb)
+            narrow[k] = narrow[k].union(shared.buffer(n, cap_style="flat").intersection(r))
     out = []
     for (a, r), nb in zip(regions, narrow):
         attrs = {"label": a["label"], "cls": (a["classes"] or "").split(",")[0]}
@@ -214,22 +242,78 @@ def split_at_corners(line):
     return parts
 
 
+# Reading direction of a label line (organiser, round 4): left to right, but on lines
+# near the vertical (within 35 degrees, e.g. the Solent CTA edge) top to bottom. Headings in degrees anticlockwise from east; a line
+# is kept as drawn if it heads within [STEEP_DEG - 180, STEEP_DEG), else reversed.
+STEEP_DEG = 55.0
+HEADING_STEP_M = 500.0
+
+
+def _reads_forward(p, q):
+    from math import atan2, degrees
+    return STEEP_DEG - 180 <= degrees(atan2(q.y - p.y, q.x - p.x)) < STEEP_DEG
+
+
+def orient(line):
+    """The line as one or more parts, each drawn the way its label should read. A line
+    that turns through the changeover is cut there; stretches too short to carry a
+    label of their own (LABEL_MIN_M) stay with a neighbour."""
+    length = line.length
+    n = max(1, round(length / HEADING_STEP_M))
+    at = [length * i / n for i in range(n + 1)]
+    pts = [line.interpolate(d) for d in at]
+    runs = []                                  # [from, to, forward]
+    for d0, d1, p, q in zip(at, at[1:], pts, pts[1:]):
+        f = _reads_forward(p, q)
+        if runs and runs[-1][2] == f:
+            runs[-1][1] = d1
+        else:
+            runs.append([d0, d1, f])
+    while len(runs) > 1:
+        k = min(range(len(runs)), key=lambda i: runs[i][1] - runs[i][0])
+        if runs[k][1] - runs[k][0] >= LABEL_MIN_M:
+            break
+        runs[k][2] = not runs[k][2]            # joins its neighbours
+        merged = [runs[0]]
+        for r in runs[1:]:
+            if r[2] == merged[-1][2]:
+                merged[-1][1] = r[1]
+            else:
+                merged.append(r)
+        runs = merged
+    parts = [(substring(line, a, b), f) for a, b, f in runs]
+    if line.is_ring and len(parts) > 1 and parts[0][1] == parts[-1][1]:
+        joined = LineString(list(parts[-1][0].coords) + list(parts[0][0].coords)[1:])
+        parts = [(joined, parts[0][1])] + parts[1:-1]
+    return [p if f else LineString(p.coords[::-1]) for p, f in parts]
+
+
 def cas_label_lines(union, regions):
     """Lines for curved labels: each region's boundary offset inwards by LABEL_INSET_MM,
-    so a label centred on the line lies wholly inside the airspace it describes. On the
-    extremity it sits on the wide band; labels either side of a level change face each
-    other.
-    Regions too small for a line of LABEL_MIN_M get a point (horizontal label)."""
+    so a label centred on the line lies wholly inside the airspace it describes. Only
+    the shaded stretches carry labels (organiser, round 4: names are on the inside edge),
+    so a level change is labelled on one side unless both bases are equal. A region with
+    no shaded edge of its own (higher than everything round it) is labelled round its
+    whole boundary. Regions too small for a line of LABEL_MIN_M get a point
+    (horizontal label)."""
     inset = LABEL_INSET_MM * M_PER_MM
     lines, points = [], []
-    for a, r in regions:
+    for (a, r), banded in zip(regions, banded_edges(union, regions)):
         key = a["label"]
         text = {"label": key, "name": short_name(a["name"]),
                 "cls": (a["classes"] or "").split(",")[0],
                 "limits": key.split(" ", 1)[1] if " " in key else key}
-        mid = r.buffer(-inset, join_style="round")
-        got = [part for l in _lines(mid.boundary) for part in split_at_corners(l)
-               if part.length >= LABEL_MIN_M]
+        mid = r.buffer(-inset, join_style="round").boundary
+        if not banded.is_empty:
+            # Round caps bridge the small gaps in a shared edge, which would otherwise
+            # chop the line into pieces too short to label.
+            near = banded.buffer(inset + 3 * SNAP_M)
+            mid = mid.intersection(near)
+            if mid.geom_type != "LineString" and not mid.is_empty:
+                mid = linemerge(MultiLineString(_lines(mid)))
+        got = [way for l in _lines(mid) for part in split_at_corners(l)
+               if part.length >= LABEL_MIN_M
+               for way in orient(part) if way.length >= LABEL_MIN_M]
         if got:
             lines += [(text, l) for l in got]
         elif r.area > 4e6:  # 2 km x 2 km: room for a horizontal label

@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 4 reviewed, round 5 next (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-04 · **Status:** Phase 0 done except the printed-sheet measurement (7.1). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography) in progress: round 5 built, awaiting review (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -606,7 +606,17 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - THE SOLENT: spaced capitals along a line in [reference/waters.yaml](reference/waters.yaml) (our own placement). Other large waters need adding there.
 - QGIS differs from the PDF mainly because the map window places labels itself; each `.qgs` now holds the page as the print layout "review sheet", which reproduces the PDF ([docs/QGIS.md](docs/QGIS.md)).
 
-**Round 4 review (organiser, 2026-12-04):** 15 points on QGIS, coastline, landmarks, stations, surface tint, airspace labels and bands, danger-area lines, ATZ/MATZ dots, obstacle figures and aerodromes. Listed with notes in [HANDOVER.md](HANDOVER.md) (round 5, not started). It answers two round 4 questions: obstacle figures bigger; aerodrome names 66% of current size.
+**Round 4 review (organiser, 2026-12-04):** 15 points on QGIS, coastline, landmarks, stations, surface tint, airspace labels and bands, danger-area lines, ATZ/MATZ dots, obstacle figures and aerodromes. It answers two round 4 questions: obstacle figures bigger; aerodrome names 66% of current size. Follow-up answers (organiser, 2026-12-05): the missing airspace was in QGIS and came from opening the wrong installed version (3.32.3; 4.4 is also installed); QGIS formatting still differs distinctly from the PDF. Airspace that reaches the ground (CTR, ATZ) is shaded, a CTA is not. Names go on the inside (shaded) edge only. Government aerodromes without runways stay magenta.
+
+**Round 5 (2026-12-05):**
+- Coast: black high water line 0.12 mm (was 0.22); foreshore darker than the sea out to low water, as the 1:250k key shows. Measured along the coast against the chart scan, the chart's blue edge lies a median 84–132 m seaward of Zoomstack high water (Isle of Wight, Portland, Bristol) and 24–72 m seaward of the outer edge of land plus foreshore.
+- Lighthouse and windmill symbols (original artwork), no text; stations #db8b4a.
+- Tint over surface CAS and ATZs, and MATZ fill, stronger.
+- CAS names only along shaded stretches (inside the extremity; lower or equal base at a level change). A region with no shaded edge anywhere is labelled round its boundary. Label lines are directed left to right, and top to bottom within 35 degrees of vertical (`bands.orient`). Shaded stretches are buffered with round caps: with flat caps, gaps in shared edges chopped lines too short to label.
+- CAS bands 3.0 and 1.2 mm, darker, alpha 130 (E 105). P/R/D lines 0.6 mm, NOTAM dashes 0.75 mm. ATZ dots 1.44/2.9 mm, MATZ 1.35/2.7 mm.
+- Obstacle figures 8 pt, north of the symbol, other positions as fallback; VRP boxes and bay names keep clear of them.
+- Aerodrome names 7.9 pt; runways cut at the field outline and white on it; no-runway circle with shaded centre, magenta for government.
+- QGIS: symbology reference scale 1:250,000 on every vector layer; symbols and labels scale with the map (checked in 3.44 at 1:125,000; the PDF is unchanged but for edge antialiasing). Not tested in 4.4. docs/QGIS.md updated.
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 

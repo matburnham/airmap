@@ -24,6 +24,12 @@ GAP_MM = 0.7                       # between marker and box
 EXTRA_MM = (0.0, 2.0, 4.0)         # further out only when closer positions clash
 LEADER_MIN_MM = 2.0                # a box this far from its marker is joined to it
 
+# Obstacle symbols and their height figures (mm): symbol width by class (SVGs are
+# twice as high as wide, anchored at the bottom) and the box of the two lines of 8 pt
+# figures, which stand above the symbol (organiser, round 4).
+OBSTACLE_MM = {"turbine": 1.9, "single": 3.2, "multiple": 3.8, "high": 4.4}
+FIGURES_W_MM, FIGURES_H_MM, FIGURES_GAP_MM = 7.0, 5.6, 0.3
+
 # Cost per square millimetre of box covering each kind of thing.
 WEIGHT = {"airspace": 10.0, "vrp": 20.0, "symbol": 8.0, "label_strip": 2.0, "land": 0.15}
 DISTANCE_COST = 3.0                # per mm moved further out
@@ -124,7 +130,18 @@ def leader(p, placed):
     return LineString([line.interpolate(MARKER_MM / 2 * M_PER_MM), end])
 
 
-def obstructions(airspace_rows, band_layers, symbol_points):
+def obstacle_footprint(p, cls):
+    """Ground covered by an obstacle at p (EPSG:27700): symbol and the figures above."""
+    w = OBSTACLE_MM[cls]
+    top = p.y + 2 * w * M_PER_MM
+    symbol = box(p.x - w / 2 * M_PER_MM, p.y, p.x + w / 2 * M_PER_MM, top)
+    figures = box(p.x - FIGURES_W_MM / 2 * M_PER_MM, top + FIGURES_GAP_MM * M_PER_MM,
+                  p.x + FIGURES_W_MM / 2 * M_PER_MM,
+                  top + (FIGURES_GAP_MM + FIGURES_H_MM) * M_PER_MM)
+    return symbol.union(figures)
+
+
+def obstructions(airspace_rows, band_layers, symbol_points, obstacles=()):
     """Things for VRP boxes to keep off, from the aero build (all input in EPSG:4326)."""
     from airmap.aero.bands import to_m
     rows = lambda name: [to_m(g) for _, g in band_layers[name][1]]
@@ -136,4 +153,5 @@ def obstructions(airspace_rows, band_layers, symbol_points):
                  and not a["atz_hidden"]]
     strip = [g.buffer(2.0 * M_PER_MM, quad_segs=2) for g in rows("cas_label_line")]
     symbols = [to_m(Point(g.x, g.y)).buffer(2.0 * M_PER_MM, quad_segs=2) for g in symbol_points]
+    symbols += [obstacle_footprint(to_m(Point(g.x, g.y)), a["cls"]) for a, g in obstacles]
     return {"airspace": airspace, "label_strip": strip, "symbol": symbols}

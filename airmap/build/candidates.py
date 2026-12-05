@@ -517,6 +517,19 @@ def river_names(b, clip):
     return out
 
 
+def obstacle_boxes():
+    """Ground covered by each obstacle symbol and its figures, in EPSG:27700."""
+    from pyproj import Transformer
+    from airmap.aero import vrp_place as V
+    from airmap.paths import BUILD
+    t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+    out = []
+    for a, g in read(BUILD / "aero" / "aero.gpkg", "obstacle"):
+        p = g.geoms[0] if hasattr(g, "geoms") else g
+        out.append(V.obstacle_footprint(Point(*t.transform(p.x, p.y)), a["cls"]))
+    return out
+
+
 def vrp_boxes():
     """Ground covered by each VRP's marker and name box, in EPSG:27700, from the
     aeronautical build."""
@@ -663,7 +676,8 @@ def candidate_d(b, clip):
     land = unary_union([g for _, g in out["land"]])
     bays = [({"name": a["name"]}, g.centroid) for a, g in water_names(b)]
     seas = [g.buffer(NAME_LINE_M) for _, g in out["sea_name"]]
-    out["water_name"] = (place_over_water(bays, land, vrp_boxes() + seas, cas_label_strips(b))
+    out["water_name"] = (place_over_water(bays, land, vrp_boxes() + obstacle_boxes() + seas,
+                                          cas_label_strips(b))
                          + lake_names(b, out["water"]))
     out["river_name"] = river_names(b, clip)
     out["junction"] = motorway_junctions(b)
