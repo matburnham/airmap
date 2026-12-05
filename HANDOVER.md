@@ -1,39 +1,41 @@
 # Handover: where to pick up
 
-Written 2026-12-05, after the first printed sheet. [PLAN.md](PLAN.md) is the full record (7.5); this file is the plan for the next session. To start one: "Continue with HANDOVER.md", plus any review notes. Earlier handovers are in git (`git log -p HANDOVER.md`).
+Written 2026-12-05, after round 9. [PLAN.md](PLAN.md) is the full record (7.5); this file is the plan for the next session. To start one: "Continue with HANDOVER.md", plus any review notes. Earlier handovers are in git (`git log -p HANDOVER.md`).
 
 ## Where we are
 
-- Phases 0–2 done. The printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 round 8 reviewed in part. Phase 4 started: `airmap sheet`.
-- Since that print: aerodrome and disused circles doubled, **not yet reviewed**.
-- 157 tests pass. QGIS 4.4.0 (`airmap-toolchain:2`). GPL-3.0-or-later.
-- `build/sheet/solent.pdf` and the review squares in `build/chart/` are current with the code.
+- Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 round 9 built, **not yet reviewed**. Phase 4 started: `airmap sheet`.
+- Round 9: class D boundaries dashed, class A solid; airfield circles 25% smaller; every aerodrome named; a VRP at a same-named aerodrome reads just "VRP".
+- Web map: trade-offs written in [docs/WEB.md](docs/WEB.md); nothing built. Only decided: zoom 12 is enough for now.
+- 159 tests pass. QGIS 4.4.0 (`airmap-toolchain:2`). GPL-3.0-or-later.
+- `build/aero/`, `build/sheet/solent.pdf` and the review squares in `build/chart/` are current with the code.
+- Commits are local: check `git status -sb` before assuming `origin/main` has them.
 
 ## For the organiser (nothing below is answered yet)
 
-1. Look at the larger airfield circles on `build/sheet/solent.pdf`. Should the heliport circle grow too?
-2. Dashed lines: which did you mean? No airspace boundary on the Solent sheet is dashed; disused aerodrome circles and dismantled railways are.
-3. Web map: read [docs/WEB.md](docs/WEB.md). Go ahead with a large region built in blocks and a minimal viewer?
-4. From round 8: ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside.
-5. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
+1. Look at `build/sheet/solent.pdf`: dashed class D edges, circle sizes, the "VRP" boxes at Beaulieu and Stoney Cross. Should class E (Farnborough CTA) stay solid? Should the heliport circle change?
+2. Web map ([docs/WEB.md](docs/WEB.md)): agree raster tiles, PMTiles, hosting on the CX33? Go ahead with a large region built in blocks and a minimal viewer?
+3. From round 8: ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside.
+4. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
 
 ## Earlier answers worth keeping
 
 - Coast hand traces and the hand-drawn Solent lettering are now general rules. Still special: "LTMA" (confirmed) and [reference/matz_overrides.yaml](reference/matz_overrides.yaml) (AIP free text). Also hand-set: the boxes excluding Northern Ireland, the Isle of Man and the Channel Islands (`airmap/aero/gb.py`); an empty NOTAM override list.
 - Whether the GitHub repository is public has not been checked (it matters for GitHub Pages).
+- The "dashed airspace lines" asked about after the first print: none were dashed then; whether that question is settled by round 9 was not said.
 
 ## Next work
 
 Start with any review. Otherwise, in the order below unless the organiser says differently.
 
-- Web map, if agreed ([docs/WEB.md](docs/WEB.md), suggested order): national ground map in blocks with good joins; move water-name placement out of the aero-dependent ground build; tile export with sea background; the missing Beaulieu VRP box at zoom 12. Sample tile scripts: `build/scratch/tiles/`; block timing: `build/scratch/time_block.py KM LAT LON`.
+- Web map, if agreed (order in [docs/WEB.md](docs/WEB.md)): 1 NM site circle as ground geometry (`SITE_RING_MM`, `airmap/render/aero_style.py`); move water-name placement out of the aero-dependent ground build; national ground map in blocks with good joins; tile export to MBTiles/PMTiles with a sea background; a missing VRP box at zoom 12. Sample scripts: `build/scratch/tiles/` (`run.sh` raster, `vector.py` vector); block timing `build/scratch/time_block.py KM LAT LON`.
 - Phase 4 exit (PLAN 7, 8): rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
 - Label placement design: [docs/OPUS_TASK.md](docs/OPUS_TASK.md) task A (task B, the safety review, before anything is published). Not run.
-- Sheet labels: graticule figures can cover a name; an inside airspace name may print over a village name in tight airspace.
+- Sheet labels: graticule figures can cover a name; an inside airspace name may print over a village name in tight airspace; aerodrome names are now allowed to overlap.
 - Open from round 5: rock ledges off Brook; unnamed dock roads at Portishead; Colwell Bay's name; Terrain 50 summits where VectorMap has no spot height.
 - Tidy: remove candidates A to C and the two older sheet programs (candidate D builds on A).
 - From earlier rounds: Rowridge masts unlit in the NATS data (organiser to check a current chart); village names (Shalcombe, Mottistone, Yafford); frequencies and squawk codes; railway and road order; new review squares (TMZ, wind farm, cable, microlight site); ICAO codes; CONTRIBUTING.md; the PLAN 7.3 chart checks.
-- Accepted oddities are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+- Accepted oddities and limits are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
 ## How to run
 

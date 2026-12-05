@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-05 · **Status:** Phase 0 done (printed sheet checked, 7.5). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography): round 8 reviewed in part (7.5). Web map: feasibility assessed, nothing built ([docs/WEB.md](docs/WEB.md)). Phase 4 (full sheet) started (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-05 · **Status:** Phase 0 done (printed sheet checked, 7.5). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography): round 8 reviewed in part (7.5). Web map: options and trade-offs written, nothing built ([docs/WEB.md](docs/WEB.md)). Changes after the first print built and awaiting review (7.5). Phase 4 (full sheet) started (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -29,7 +29,7 @@ Build a reproducible pipeline from open and official data that produces **scale-
 
 ### 2.2 Slippy map and other outputs (after v1)
 
-Raster tiles in `EPSG:3857` from the same style, with a minimal viewer, hosted as static files; also usable from QGIS. The style is designed for one scale (symbols in paper millimetres), so tiles are rendered at **one native zoom** (about z11, roughly 1:170,000 at 51°N) and the viewer over- and under-zooms; no scale-dependent restyling. No MapLibre vector style. Integration into the airfield maps website is out of scope for v1; the organiser wants it later as a basemap there (it uses react-map-gl), and possibly our own interface for picking PDF areas and plotting routes (2026-12-05; options in [docs/WEB.md](docs/WEB.md)).
+Raster tiles in `EPSG:3857` from the same style, with a minimal viewer, hosted as static files; also usable from QGIS. The style is designed for one scale (symbols in paper millimetres), so tiles are rendered at **one native zoom** (about z11, roughly 1:170,000 at 51°N) and the viewer over- and under-zooms; no scale-dependent restyling. Tiles stop at zoom 12 (accepted limitation, organiser, 2026-12-05). No MapLibre vector style. Integration into the airfield maps website is out of scope for v1; the organiser wants it later as a basemap there (it uses react-map-gl), and possibly our own interface for picking PDF areas and plotting routes (2026-12-05; options in [docs/WEB.md](docs/WEB.md)).
 
 Further output, also after v1: georeferenced GeoTIFF (a national image at 300 dpi is about 33k × 47k px; build by region).
 
@@ -659,6 +659,12 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Airfield circles "at least twice as wide": no-runway aerodrome circle 2.6 to 5.4 mm, disused dashed circle 3.0 to 6.0 mm, names moved clear. Heliport circle (3.4 mm) unchanged. Awaiting review.
 - "Some airspace lines are dashed. I'm not sure which/why": no airspace boundary on the Solent sheet is drawn dashed (no NOTAM-activated or unknown area on it). Dashed there are disused aerodrome circles (airspace purple) and dismantled railways (black, some running beside airspace edges). Which line was meant is not yet confirmed.
 - Web map questions answered with measurements in [docs/WEB.md](docs/WEB.md). Recommended: XYZ tiles on GitHub Pages; the main work is a seamless national build.
+
+**Round 9 (organiser, 2026-12-05)**, built, awaiting review:
+- Class D boundaries dashed, class A solid (`cas_edge` in the aero build: a shared stretch drawn once, in the stricter class; C dashed with D; E left solid).
+- Airfield circles 25% smaller: 4.05 mm, disused 4.5 mm. Heliport 3.4 mm unchanged.
+- Every aerodrome shown is named, disused too (names may overlap where there is no room). A VRP that is an aerodrome of the same name within 1.5 km has a box reading just "VRP".
+- Web map: zoom 12 sufficient for now. Asked for the trade-offs (tiles, raster or vector, single QGIS file, PMTiles, Hetzner CX33 or Cloudflare, data for PDFs, projections): [docs/WEB.md](docs/WEB.md). Its recommendations are not yet decisions. Found: the 1 NM site circle is a fixed paper size and must be drawn on the ground before national tiles.
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
