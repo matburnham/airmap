@@ -9,7 +9,7 @@ Written 2026-12-05, after the organiser's round 5 review. [PLAN.md](PLAN.md) is 
 
 ## Suggested order
 
-1. Documentation of the code (item A): the organiser wants it to judge whether the code is where they want it, so it may change what follows.
+1. ~~Documentation of the code (item A)~~ written: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). **Awaiting the organiser's reading**; its section 11 asks four questions that may change what follows.
 2. QGIS 4.4 (item B): do before more style tuning, so tuning happens in the version the organiser sees.
 3. Round 6 changes (items 1–13).
 4. Close Phase 3: walk through PLAN 6.1 with the organiser.
@@ -17,12 +17,12 @@ Written 2026-12-05, after the organiser's round 5 review. [PLAN.md](PLAN.md) is 
 
 "Organiser" lines are their points. "Note" lines are pointers or interpretations, not tried unless stated.
 
-## A. Documentation
+## A. Documentation (written 2026-12-05, awaiting review)
 
 **Organiser: "I'd like some documentation on what the code does and how it works so that I can see if we're where I want to be on that front."**
 
-- Note: written for the organiser, not for a new developer or a Claude session. Cover: the pipeline and commands; sources; what each module does; where the selection and cartographic rules live and which are our own choices; what is hand-made (overrides in `reference/`, `coast.py`); what the tests cover; what is not built yet (Phase 4 command line, marginalia); known weaknesses (for example, style values are spread through Python, and label placement is split between the build and QGIS).
-- Note: related open decisions: Python or QGIS/QML as the style source (PLAN 5.1, 7.5), a `style.yaml`, reading QGIS edits back, README/LICENSE/CONTRIBUTING.
+- [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md), written for the organiser. Update it when the pipeline, sources or our own rules (its section 6) change.
+- Related open decisions: Python or QGIS/QML as the style source (PLAN 5.1, 7.5), a `style.yaml`, reading QGIS edits back, README/LICENSE/CONTRIBUTING.
 
 ## B. QGIS 4.4
 
@@ -62,9 +62,12 @@ Written 2026-12-05, after the organiser's round 5 review. [PLAN.md](PLAN.md) is 
 10. **Organiser: "The ground height reference is off between the CAA chart and ours. Have we got the same scheme?"**
     - Note: band boundaries are 200, 400, 600, 800, 1000, 1400 ft and 200 ft contours, as transcribed from the 1:250k key (PLAN 3.4; `terrain.BANDS`). The colours were chosen by eye, and on the round 5 sheet ours look much paler than the chart, especially the higher bands. Re-read the key's tint boxes (including whether 200–400 is visibly tinted), sample the chart scan, and compare the same hills.
 11. **Organiser: some spot heights differ; is it the dataset or a calculation?** 1394 agrees; chart 672, ours 673; chart 1114, ours 1109; chart 937 missing from ours; our 466 not on the chart.
-    - Checked: they are surveyed points from OS VectorMap District, in **whole metres**, converted to feet: 205 m = 672.6 (673), 338 m = 1108.9 (1109), 142 m = 465.9 (466). Whole metres give up to about 2 ft of rounding; the 5 ft at 1109/1114 is more than that (the chart implies about 339.5 m).
-    - Checked: which points are shown is our rule, the highest within 5 km (`terrain.vmd_spots`). It drops 937 (VMD 284 m = 932 ft, 2.5 km from 1109) and keeps 466. 804 on the chart (VMD 245 m) is dropped the same way.
-    - Options: a smaller radius or a prominence rule; another height source for exact feet (Terrain 50 vector spot heights, not checked).
+    - **Organiser (after "we show only the highest point within 5 km"): "I wonder if there's something about smaller heights having less credence. We don't need to replicate CAA/OS charts exactly, but having similar features is a good starting point."**
+    - Checked: heights are surveyed OS VectorMap District points in **whole metres**, converted to feet: 205 m = 672.6 (673), 338 m = 1108.9 (1109), 142 m = 465.9 (466). Rounding explains up to about 2 ft, not 1109 against 1114.
+    - Checked: the 5 km rule (`terrain.vmd_spots`) drops 937 (VMD 932 ft, 2.5 km from 1109) and keeps 466.
+    - Analysed (Malvern only; script in `build/scratch/spot/analyse.py`, not committed): the chart prints six heights, 1394, 1114, 937, 804, 672, 602. Prominence (height above the saddle to higher ground, from Terrain 50) is at least 198 ft for all six; 466 and our other low extras are under 100 ft.
+    - **804 has no VMD point** (nearest is 3.7 km away, 443 ft); Terrain 50's summit there is exactly 804 ft. The earlier note that the 5 km rule dropped it was wrong (that was another 804 ft point elsewhere).
+    - **Proposal (not implemented, not yet agreed):** keep VMD points with prominence of 150 ft or more, highest first, at least 2 km apart. On Malvern: 11 shown (as now), all five chart heights that VMD holds (now four), shown: 1394 1171 1109 932 804 692 673 669 627 600 322 (this 804 is the other point). Then consider adding a Terrain 50 summit where a prominent hill has no VMD point (chart 804). Fitted to one square: check on others, including low ground (Isle of Wight), where 150 ft may leave too few.
 
 ### Airspace and aerodromes
 

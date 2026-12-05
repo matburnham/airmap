@@ -620,6 +620,8 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 
 **Round 5 review (organiser, 2026-12-05):** coast reasonable; wanted next: cliffs, foreshore further out near Brook, more combining of obstacle heights, label movement to reduce clutter, missing roads and a power station name at Portishead, smaller landmark symbols and VRP crosshairs, a missing bay name, relief tints and spot heights against the chart (Malvern), R101 and R104 fully hatched, quieter runways. A label inside otherwise unnamed airspace is agreed, at lower priority since full A4 sheets will be printed. The organiser runs QGIS 4.4 on Windows and asks whether the build should too. Documentation of what the code does and how it works is wanted. Listed with notes in [HANDOVER.md](HANDOVER.md) (round 6, not started).
 
+**Documentation (2026-12-05):** [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) written for the organiser; awaiting review. Spot heights: the organiser suggested lower heights should count for less (similar to the chart is enough); a prominence-based rule is proposed in HANDOVER item 11, not yet agreed or implemented.
+
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
 ## 8. Acceptance criteria (proposed)
