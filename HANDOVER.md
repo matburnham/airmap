@@ -1,28 +1,29 @@
 # Handover: where to pick up
 
-Written 2026-12-05, after round 7. [PLAN.md](PLAN.md) is the full record (7.5); this file is the plan for the next session. Earlier handovers are in git (`git log -p HANDOVER.md`).
+Written 2026-12-05, after round 8. [PLAN.md](PLAN.md) is the full record (7.5); this file is the plan for the next session. Earlier handovers are in git (`git log -p HANDOVER.md`).
 
 ## Where we are
 
-- Phases 0–2 done. Phase 3 round 6 reviewed as reasonable; round 7 built, **not yet reviewed**. Phase 4 started: `airmap sheet`.
-- Round 7: ATZs inside stacked controlled airspace hidden; joined ATZs share an outline; coastline generalised; more map on the sheet; one settings file (`settings.yaml`); old outputs archived.
-- 150 tests pass. QGIS 4.4.0 (`airmap-toolchain:2`). GPL-3.0-or-later.
-- Nothing has been pushed to `origin`.
+- Phases 0–2 done (Phase 0's printed measurement is not recorded). Phase 3 round 7 reviewed; round 8 built, **not yet reviewed**. Phase 4 started: `airmap sheet`.
+- Round 8: ATZ lines between adjoining zones restored with dots that do not overlap; warnings in red at the foot of the sheet; airspace named inside where a sheet shows no named edge; VRP boxes kept on the map.
+- 157 tests pass. QGIS 4.4.0 (`airmap-toolchain:2`). GPL-3.0-or-later.
+- `origin/main` is at `0f194f5`; later commits are not pushed.
 
 ## For the organiser
 
-1. Look at `build/chart/review_<square>.pdf` (eight squares; `southampton` and `bournemouth` are new) and `build/sheet/solent.pdf`.
-2. Print a full sheet and measure both check lines. The upright one is now on the map, near its right edge.
-3. Confirm the split of rules between `settings.yaml` and the code ([docs/DECISIONS.md](docs/DECISIONS.md)).
+1. Look at `build/sheet/solent.pdf` (ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside).
+2. Print a full sheet and measure both check lines.
+3. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
 
 ## Next work
 
-- Full sheet: names inside airspace with no edge on the sheet; labels and VRP boxes cut at the edges; the warning box is taller than its text.
+- Phase 4 exit (PLAN 7, 8): check positions on a sheet from `airmap sheet`; rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
 - Label placement design: [docs/OPUS_TASK.md](docs/OPUS_TASK.md) task A (task B, the safety review, sooner if sheets are to be shared). Not run.
-- Seen in round 7, not changed: the Exbury Gardens narrow-gauge railway draws as a small black tangle (a rule dropping very small narrow-gauge systems would fix it).
+- Sheet labels: graticule figures can cover a name; an inside airspace name may print over a village name in tight airspace.
 - Open from round 5: rock ledges off Brook; unnamed dock roads at Portishead; Colwell Bay's name; Terrain 50 summits where VectorMap has no spot height.
 - Tidy: remove candidates A to C and the two older sheet programs.
 - From earlier rounds: Rowridge masts unlit in the NATS data (organiser to check a current chart); village names (Shalcombe, Mottistone, Yafford); frequencies and squawk codes; railway and road order; new review squares (TMZ, wind farm, cable, microlight site); ICAO codes; CONTRIBUTING.md; the PLAN 7.3 chart checks.
+- Accepted oddities are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
 ## How to run
 

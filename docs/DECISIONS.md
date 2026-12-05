@@ -8,6 +8,17 @@
 | Where style lives | One settings file, [settings.yaml](../settings.yaml) (done) |
 | Abbreviations | Only the London TMA, to LTMA |
 
+## Open: making it available to others
+
+Nothing is decided. PLAN has a command line for v1, then national tiles and a viewer, then a web
+frame picker, and section 9 to be revisited before wider publication. Possible steps, in order:
+
+| Step | What others get | Needed first |
+|---|---|---|
+| 1. Share PDFs | Ready-made sheets | A printed sheet measured; airspace checked against the AIP; the safety review ([OPUS_TASK.md](OPUS_TASK.md) task B) |
+| 2. Others run it | The code from GitHub (GPL) | A rebuild on a clean machine, and on the next AIRAC cycle; install notes; a try on Windows; CONTRIBUTING.md |
+| 3. A web service | Pick a frame, download a sheet | Hosting, a way to rebuild each cycle, and an answer on responsibility for accuracy (NATS terms place it on the publisher) |
+
 ## The settings file: what we lose, and what limits it
 
 | We lose | How much it matters | What limits it |
