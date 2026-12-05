@@ -35,6 +35,22 @@ def cmd_aero_build(a):
     build.run()
 
 
+def cmd_sheet(a):
+    from airmap.build import compare
+    from airmap.build.area import sheet_area
+    from airmap.render import sheet
+    area = sheet_area(a.name, a.centre, a.paper, a.portrait, a.title)
+    compare.build_area(area, ["D", "L"], a.skip_terrain)
+    print(sheet.render(area, a.paper, a.portrait))
+
+
+def centre(text):
+    lat, lon = (float(v) for v in text.split(","))
+    if not (49.8 <= lat <= 61.0 and -8.7 <= lon <= 1.9):
+        raise argparse.ArgumentTypeError(f"{text}: not in Great Britain (latitude,longitude)")
+    return lat, lon
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="airmap")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -58,6 +74,15 @@ def main(argv=None):
     cb.set_defaults(func=cmd_compare_build)
     ab = sub.add_parser("aero-build", help="Phase 2: build/aero/aero.gpkg and report.md")
     ab.set_defaults(func=cmd_aero_build)
+    sh = sub.add_parser("sheet", help="a full sheet at 1:250,000 (after aero-build)")
+    sh.add_argument("--centre", required=True, type=centre, help="latitude,longitude")
+    sh.add_argument("--paper", choices=["a4", "a3"], default="a4")
+    sh.add_argument("--portrait", action="store_true")
+    sh.add_argument("--name", default="sheet", help="file name (build/sheet/<name>.pdf)")
+    sh.add_argument("--title", help="printed title (default the name)")
+    sh.add_argument("--skip-terrain", action="store_true",
+                    help="reuse the relief of an earlier run with the same name and area")
+    sh.set_defaults(func=cmd_sheet)
     a = p.parse_args(argv)
     try:
         a.func(a)

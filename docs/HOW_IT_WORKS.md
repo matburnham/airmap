@@ -6,17 +6,17 @@ record of requirements and decisions; this page is the overview.
 ## 1. Where it stands
 
 **You can now:** download all the source data, build the aeronautical data for the whole of
-Great Britain, build the ground map for chosen squares, and produce A4 review sheets (CAA chart
-beside ours, 26 km squares at 1:250,000) and a QGIS project for each.
+Great Britain, make a first version of an A4 or A3 sheet at 1:250,000 centred anywhere in it,
+and produce A4 review sheets (CAA chart beside ours, 26 km squares). Each comes with a QGIS
+project.
 
-**You cannot yet:** produce a flyable sheet. In particular:
+**Not yet,** before a sheet is fit to hand out:
 
 | Missing | Note |
 |---|---|
-| A sheet for an area and paper size of your choosing | No `airmap sheet` command. Areas are the six squares in `reference/squares.yaml` |
-| Marginalia | No scale bar, check lines, "actual size" note, AIRAC date, data versions, attributions, "not for navigation", or list of hazards not shown |
-| Latitude/longitude graticule | Tried in the first spike only |
-| Warning when data has expired | |
+| Review of the full sheet | First version; labels at the edges and clutter not yet looked at |
+| Printed check | The 100 mm lines have not been measured from your printer |
+| Names inside airspace whose edges are off the sheet | |
 | Task overlay, web version, 1:200,000 | After version 1 |
 
 ## 2. The pipeline
@@ -42,6 +42,7 @@ on what is installed on the computer.
 | Download | `bin/airmap fetch` |
 | Get the CAA chart squares for comparison | `bin/airmap reference` |
 | Aeronautical build | `bin/airmap aero-build` |
+| A full sheet (after the aeronautical build; a few minutes) | `bin/airmap sheet --centre 50.85,-1.45 --paper a4 --name solent` (`--portrait`, `--title`) |
 | Ground map | `bin/airmap compare-build --cand D --cand L` (add `--skip-terrain` if relief is unchanged) |
 | Review sheets | `bin/airmap --sh "python3 -m airmap.render.chart_sheet"` |
 | Tests | `bin/airmap --sh "python3 -m pytest -q tests"` |
@@ -147,7 +148,7 @@ a difference from the CAA chart, and all can be changed.
 | Untagged runways | Assumed hard if 1000 m or more at military, disused or licensed fields | `aero/aerodromes.py` |
 | Airspace bands | 3.0 mm wide, 1.2 mm at level changes, on the side with the lower base | `aero/bands.py` |
 | Hatching | Prohibited and restricted areas of 50 km² or less hatched all over; otherwise a band | `aero/bands.py` |
-| Terminal area names | "London TMA" prints as LTMA, and likewise for any other TMA | `aero/bands.py` |
+| Airspace names | As published, except that the London TMA prints as LTMA (your choice) | `aero/bands.py` |
 | Site circles | 1 NM radius (measured from the chart) | `render/aero_style.py` |
 | Symbols, colours, type sizes | Our own drawings, adjusted over your reviews. Sizes the build and the drawing must agree on are in one file | `dimensions.py`, `render/` |
 
@@ -155,7 +156,8 @@ a difference from the CAA chart, and all can be changed.
 is `reference/matz_overrides.yaml`. These do not come from your review comments: the AIP
 describes a few MATZs only in free-text remarks (Warton's rectangle, Mildenhall's wider stub),
 which have to be read by a person. If a remark changes, the build warns. What came from your
-comments is now a general rule: coast boundaries, large water names, TMA abbreviations.
+comments is now a general rule: coast boundaries and large water names. LTMA stays as a
+single abbreviation, by your choice.
 
 ## 7. Drawing the chart
 
@@ -190,7 +192,8 @@ About 6,400 lines of Python and 1,300 of tests.
 | `build/candidates.py`, `generalise.py`, `waters.py` | Ground map recipes, names |
 | `build/terrain.py`, `landmarks.py`, `obstacles.py` | Relief and spot heights; OpenStreetMap features; obstacle reader |
 | `build/compare.py`, `area.py`, `gio.py` | Per-square build; sheet projection; file reading and writing |
-| `render/chart_sheet.py` | Current review sheet and QGIS project |
+| `render/sheet.py` | Full sheet: graticule, notes, scale bars, check lines |
+| `render/chart_sheet.py` | Review sheet and QGIS project; the chart layers used by both sheets |
 | `render/style.py`, `aero_style.py`, `symbols/` | Styles and our symbol drawings |
 | `render/compare_sheet.py`, `aero_sheet.py` | Earlier review sheets; `chart_sheet.py` still borrows from them |
 | `reference/mapwarper.py` | Fetches and aligns the CAA chart squares |
@@ -200,7 +203,7 @@ kept for reference).
 
 ## 9. What is tested
 
-127 automated tests, all passing.
+130 automated tests, all passing.
 
 | Well covered | Thin or not covered |
 |---|---|
@@ -216,8 +219,8 @@ updating when the cycle changes.
 
 ## 10. Weaknesses and debts
 
-- **Only the six review squares have a ground map.** A sheet for any point in GB is the next
-  milestone after round 6.
+- **The full sheet is new.** The ground map is rebuilt for each sheet (a few minutes for A4),
+  and only a few areas have been looked at.
 - **Style values are still partly scattered:** shared sizes are in `dimensions.py`, but colours
   and line widths are in the two style modules. Options in [DECISIONS.md](DECISIONS.md).
 - **Label placement is split** (section 7), so clutter is hard to fix generally. A label the
@@ -234,10 +237,7 @@ updating when the cycle changes.
 - **Not shown at all:** magnetic variation, danger area prefixes and frequencies, kite, HIRTA,
   gas and laser sites, navaids, rock ledges, inland cliffs, marsh and sand. Full list in
   [PLAN.md](../PLAN.md) 6.2.
-- **No code licence chosen** ([LICENSE.md](../LICENSE.md)). Attributions must be on a sheet
-  before one is given to anyone.
 
 ## 11. Open questions
 
-[DECISIONS.md](DECISIONS.md) holds the ones waiting for you: where style and rules should live,
-and the code licence.
+[DECISIONS.md](DECISIONS.md): the settings file, and which rules you want to change yourself.

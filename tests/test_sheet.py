@@ -1,0 +1,25 @@
+from datetime import date
+
+import pytest
+
+from airmap.__main__ import centre
+from airmap.build.area import sheet_area
+
+
+def test_sheet_area_matches_paper():
+    a = sheet_area("x", (51.0, -1.5), "a4")
+    assert (a.half_w, a.half_h) == pytest.approx((277 * 125, 166 * 125))
+    p = sheet_area("x", (51.0, -1.5), "a4", portrait=True)
+    assert p.half_h > p.half_w
+
+
+def test_out_of_date_warning():
+    from airmap.render.sheet import out_of_date
+    assert out_of_date(date(2026, 11, 26), date(2026, 12, 5)) == ""
+    assert "OUT OF DATE" in out_of_date(date(2026, 11, 26), date(2026, 12, 24))
+
+
+def test_centre_must_be_in_britain():
+    assert centre("50.8,-1.45") == (50.8, -1.45)
+    with pytest.raises(Exception):
+        centre("-1.45,50.8")

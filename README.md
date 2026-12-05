@@ -7,9 +7,9 @@ by any authority and is no substitute for a current official chart, the AIP or N
 
 ## State
 
-It builds aeronautical data for the whole of Great Britain, and A4 review sheets that compare
-26 km squares at 1:250,000 with the CAA chart. It cannot yet make a flyable sheet of an area you
-choose; that is the next milestone. [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) says what it
+It builds aeronautical data for the whole of Great Britain, a first version of an A4 or A3 sheet
+at 1:250,000 centred anywhere in it, and A4 review sheets that compare 26 km squares with the
+CAA chart. [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) says what it
 does and what is missing.
 
 ## Requirements
@@ -22,14 +22,16 @@ does and what is missing.
 ```
 docker build -t airmap-toolchain:2 -f docker/Dockerfile .
 bin/airmap fetch                                           # download source data
-bin/airmap reference                                       # CAA chart squares, for comparison
 bin/airmap aero-build                                      # airspace, sites, obstacles (all GB)
+bin/airmap sheet --centre 50.85,-1.45 --paper a4 --name solent --title "Solent"
+                                                           # build/sheet/solent.pdf and .qgs
+bin/airmap reference                                       # CAA chart squares, for comparison
 bin/airmap compare-build --cand D --cand L                 # ground map for the review squares
 bin/airmap --sh "python3 -m airmap.render.chart_sheet"     # build/chart/review_<square>.pdf, <square>.qgs
 bin/airmap --sh "python3 -m pytest -q tests"               # tests (need the downloaded data)
 ```
 
-Print review sheets on A4 at actual size. After `aero-build`, read the warnings at the top of
+A sheet also takes `--portrait`. Print at actual size and measure the check lines. After `aero-build`, read the warnings at the top of
 `build/aero/report.md`: when source data holds something unfamiliar the build carries on, and an
 item may be missing or drawn wrongly.
 
@@ -45,6 +47,6 @@ item may be missing or drawn wrongly.
 
 ## Data and licences
 
-Source data is downloaded from NATS, Ordnance Survey and OpenStreetMap and is not part of this
-repository. Attributions and terms are in [LICENSE.md](LICENSE.md). No licence has yet been
-chosen for the code.
+The code is licensed under the GNU GPL, version 3 or later ([COPYING](COPYING)). Source data
+is downloaded from NATS, Ordnance Survey and OpenStreetMap and is not part of this repository;
+its attributions and terms are in [LICENSE.md](LICENSE.md).

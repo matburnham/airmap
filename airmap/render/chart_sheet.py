@@ -145,11 +145,11 @@ def fill_layer_tree(project, area, ours, chart):
     project.setBackgroundColor(S.C["sea"])
 
 
-def save_project(path, layout):
+def save_project(path, layout, name="review sheet"):
     """Save the project with the review page as a print layout, so that QGIS Desktop
     can show exactly what is in the PDF (the map canvas places labels differently)."""
     project = QgsProject.instance()
-    layout.setName("review sheet")
+    layout.setName(name)
     if not project.layoutManager().addLayout(layout):
         raise RuntimeError("cannot add the layout to the project")
     project.setFilePathStorage(Qgis.FilePathType.Relative)

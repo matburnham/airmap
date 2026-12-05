@@ -4,8 +4,11 @@
 
 Copyright 2026 Mat Burnham.
 
-**No licence has been chosen yet.** Until one is, all rights are reserved: you may read the code,
-but this file grants no permission to use, change or distribute it.
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of
+the License, or (at your option) any later version. It is distributed in the hope that it will
+be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. The full text is in [COPYING](COPYING).
 
 ## Data
 
@@ -37,7 +40,7 @@ Use current official charts, the AIP and NOTAMs.
 | Material | Licence |
 |---|---|
 | Fira Sans and Fira Sans Condensed ([fonts/](fonts/)) | SIL Open Font License 1.1 ([fonts/OFL.txt](fonts/OFL.txt)) |
-| Symbols ([airmap/render/symbols/](airmap/render/symbols/)) | Original drawings made for this project; covered by the code licence |
+| Symbols ([airmap/render/symbols/](airmap/render/symbols/)) | Original drawings made for this project; GPL-3.0-or-later, as the code |
 
 The software runs on QGIS, GDAL, PROJ, osmium-tool, Shapely, pyproj, PyYAML and PyMuPDF, each
 under its own licence.

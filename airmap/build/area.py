@@ -12,6 +12,31 @@ def tm_proj(lat, lon):
             f"+ellps=WGS84 +towgs84=0,0,0 +units=m +no_defs +type=crs")
 
 
+# Page sizes (mm, landscape) and the space round the map: the printer's margin
+# (Phase 0), a column for the upright check line, and the strip of notes below.
+PAPER_MM = {"a4": (297.0, 210.0), "a3": (420.0, 297.0)}
+MARGIN_MM, CHECK_COLUMN_MM = 6.0, 8.0
+STRIP_MM = {False: 32.0, True: 44.0}  # landscape, portrait
+
+
+def page_mm(paper, portrait):
+    w, h = PAPER_MM[paper]
+    return (h, w) if portrait else (w, h)
+
+
+def map_mm(paper, portrait):
+    """(width, height) of the map on the page."""
+    w, h = page_mm(paper, portrait)
+    return w - 2 * MARGIN_MM - CHECK_COLUMN_MM, h - 2 * MARGIN_MM - STRIP_MM[portrait]
+
+
+def sheet_area(name, centre, paper="a4", portrait=False, title=None):
+    """The ground covered by a sheet's map at 1:250,000."""
+    w, h = map_mm(paper, portrait)
+    half = SCALE / 1000 / 2
+    return Area(name, centre[0], centre[1], w * half, h * half, title or name)
+
+
 @dataclass
 class Area:
     id: str

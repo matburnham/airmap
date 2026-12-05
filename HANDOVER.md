@@ -1,11 +1,12 @@
 # Handover: where to pick up
 
-Written 2026-12-05, after round 6. [PLAN.md](PLAN.md) is the full record; this file says what to do next. Earlier handovers, with the organiser's round 5 points in full, are in git (`git log -p HANDOVER.md`).
+Written 2026-12-05, after the organiser's round 6 comments. [PLAN.md](PLAN.md) is the full record; this file says what to do next. Earlier handovers are in git (`git log -p HANDOVER.md`).
 
 ## Where we are
 
-- Phases 0–2 are done. Phase 3 (cartography): **round 6 is built, committed and awaiting the organiser's review.** Decisions and results are in PLAN 7.5.
-- Tests: 127 pass. A4 sheets and QGIS projects are in `build/chart/`.
+- Phases 0–2 done. Phase 3 (cartography): round 6 reviewed as reasonable. **Phase 4 started:** a first `airmap sheet` command; example `build/sheet/solent.pdf` awaits the organiser.
+- Tests: 130 pass. Review sheets and QGIS projects are in `build/chart/`.
+- Code licence: GPL-3.0-or-later.
 - Nothing has been pushed to `origin`.
 
 ## Round 6 against the organiser's round 5 points
@@ -28,10 +29,11 @@ Written 2026-12-05, after round 6. [PLAN.md](PLAN.md) is the full record; this f
 
 ## Next
 
-1. **Organiser's review of round 6**, and the choices in [docs/DECISIONS.md](docs/DECISIONS.md): where style lives, which rules the organiser tunes, code licence.
-2. **Sheet command for any point in GB** (agreed next milestone): `airmap sheet --centre ... --paper ...`, building the ground map for the sheet's extent, with graticule and marginalia (scale, check lines, AIRAC date, data versions, attributions, "not for navigation", warnings). Part of PLAN 7 Phase 4.
-3. Label placement: after docs/OPUS_TASK.md task A.
-4. Tidy before or with Phase 4: remove candidates A to C and the two older sheet programs; names that describe purpose.
+1. **Organiser's review of the full A4 sheet**, and printing it: measure both check lines.
+2. **Settings file** for style (docs/DECISIONS.md): awaiting go-ahead and which rules go in it.
+3. Full sheet: names inside airspace with no edge on the sheet (point 14); labels and VRP boxes cut at the edges; check an A3; `portrait_test` was only looked at on screen; rest of PLAN 7 Phase 4 (rebuild on a new AIRAC cycle).
+4. Label placement: after docs/OPUS_TASK.md task A.
+5. Tidy: remove candidates A to C and the two older sheet programs; names that describe purpose.
 
 ## QGIS
 

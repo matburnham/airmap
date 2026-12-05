@@ -85,16 +85,16 @@ def _priority(a):
     return (a["lower_ft"] or 0, CLASS_ORDER.index(cls) if cls in CLASS_ORDER else 9)
 
 
-# Terminal areas are known by their initials (LTMA, MTMA, STMA): "<Place> TMA" is
-# abbreviated; control areas and zones keep their names, as on the chart.
-TERMINAL_AREA = re.compile(r"^(\w)\w+ TMA$")
+# Only the London TMA is abbreviated (organiser, round 1 and again after round 6);
+# every other name is printed as published.
+ABBREVIATIONS = {"LONDON TMA": "LTMA"}
 
 
 def short_name(name):
     """Label prefix: the name without the sector number ('SOLENT CTA 2' -> 'SOLENT CTA'),
-    and terminal areas abbreviated ('LONDON TMA 3' -> 'LTMA')."""
+    with the London TMA abbreviated ('LONDON TMA 3' -> 'LTMA')."""
     base = re.sub(r"\s+\d+[A-Z]?$", "", name.strip())
-    return TERMINAL_AREA.sub(r"\1TMA", base)
+    return ABBREVIATIONS.get(base, base)
 
 
 def cas_regions(cas):
