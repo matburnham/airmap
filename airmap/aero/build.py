@@ -8,7 +8,8 @@ Layers
   obstacle     NATS obstacles (cranes excluded); `wind_farm` areas; `cable` spans
   vrp          NATS VRPs with name box positions; vrp_leader joins far boxes
   cas_band, cas_region, cas_label_line, cas_label_point, sfc_tint, prd_band,
-  matz_union   chart-ready airspace geometry (bands.py)
+  matz_union, atz_union
+               chart-ready airspace geometry (bands.py)
 
 The report checks counts against PLAN 8 and lists every case needing review:
 multi-class airspace, coast fixes, hidden ATZs, NOTAM classification, aerodrome
@@ -143,6 +144,28 @@ def _agl(a):
     return any(l is not None and l.ref == "SFC" and l.value != 0 for l in (a.lower, a.upper))
 
 
+def within_cas(poly, top_ft, cas):
+    """True when controlled airspace covers the whole of poly continuously from the
+    surface to top_ft (organiser, after the first full sheet: Southampton, under its
+    CTR and Solent CTA 2, has no ATZ marked). cas: [(attrs, polygon)]. Between each
+    pair of successive limits the volumes spanning that slice must cover poly, so a
+    gap under a raised base leaves it uncovered."""
+    spans = [("SFC" == a["lower"], 0 if a["lower"] == "SFC" else a["lower_ft"] or 0,
+              a["upper_ft"] or 0, p) for a, p in cas]
+    if not any(surface for surface, *_ in spans):
+        return False
+    inner = poly.buffer(-1e-5)         # about 1 m: separately drawn edges differ
+    spans = [s for s in spans if s[3].intersects(inner)]
+    levels = sorted({0, top_ft} | {h for _, lo, hi, _ in spans for h in (lo, hi)
+                                   if 0 < h < top_ft})
+    for floor, ceiling in zip(levels, levels[1:]):
+        cover = [p for surface, lo, hi, p in spans
+                 if lo <= floor and hi >= ceiling and (surface or floor > 0)]
+        if not cover or not inner.within(unary_union(cover)):
+            return False
+    return len(levels) > 1
+
+
 def airspace_layer(report, issues=None):
     """Airspace rows for the chart. Without an `issues` collector anything not
     understood raises; with one it is drawn if possible and recorded (airmap.issues)."""
@@ -207,13 +230,10 @@ def airspace_layer(report, issues=None):
             all_cas.append((attrs, poly))
         if lyr == S.ATZ:
             atz.append([attrs, poly])
-    # ATZs wholly within controlled airspace are not shown (2.4): laterally inside the
-    # union of surface-based CAS whose upper limit is at or above the ATZ top.
+    # ATZs wholly within controlled airspace are not shown (2.4).
     hidden = []
     for attrs, poly in atz:
-        top = attrs["upper_ft"] or 0
-        cover = [p for a, p in all_cas if a["lower"] == "SFC" and (a["upper_ft"] or 0) >= top]
-        if cover and poly.buffer(-1e-5).within(unary_union(cover)):
+        if within_cas(poly, attrs["upper_ft"] or 0, all_cas):
             attrs["atz_hidden"] = True
             hidden.append(attrs["name"])
     report["airspace"] = {

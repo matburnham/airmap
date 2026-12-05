@@ -43,3 +43,16 @@ squares:
     centre: [50.600, -2.420]
     size_km: 26
     looks_at: Coastal danger areas with coast-following boundaries, cliffs, foreshore, harbour
+  - id: southampton
+    title: Southampton Water and Lee-on-Solent
+    map: 52803
+    centre: [50.870, -1.300]
+    size_km: 26
+    looks_at: CTR with no ATZ inside it, joined ATZs (Lee-on-Solent, Fleetlands),
+      intricate estuaries (Beaulieu, Hamble)
+  - id: bournemouth
+    title: Bournemouth and Poole Harbour
+    map: 52803
+    centre: [50.740, -1.920]
+    size_km: 26
+    looks_at: CTR with no ATZ inside it, large harbour with islands and creeks

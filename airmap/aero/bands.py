@@ -327,6 +327,17 @@ def sfc_tint(regions, atz_visible):
     return _clean(unary_union(parts)) if parts else Polygon()
 
 
+def merged_outline(areas):
+    """Areas (EPSG:27700) that overlap or touch as one, so that a single outline runs
+    round them (organiser, after the first full sheet: Lee-on-Solent and Fleetlands
+    ATZs drew two sets of dots across their join). Slits up to twice SNAP_M between
+    separately drawn edges are closed."""
+    if not areas:
+        return []
+    return _polys(_clean(unary_union([p.buffer(SNAP_M, join_style="mitre") for p in areas])
+                         .buffer(-SNAP_M, join_style="mitre")))
+
+
 def inside_band(p, mm=PRD_MM):
     return _clean(p.difference(p.buffer(-mm * M_PER_MM, join_style="mitre")))
 
@@ -375,6 +386,7 @@ def build(airspace_rows, matz_rows):
     prd = prd_bands([p for k, p in prd_areas if k == "danger" or p.area > FULL_HATCH_M2],
                     solid)
     matz = unary_union([to_m(p).buffer(1.0) for _, p in matz_rows]).buffer(-1.0)
+    atz_one = merged_outline(atz)
     governed = {a["label"] for a, _ in regions}
     no_region = sorted({a["name"] for a, _ in cas if a["label"] not in governed})
     label_schema = {"label": str, "name": str, "cls": str, "limits": str}
@@ -392,6 +404,8 @@ def build(airspace_rows, matz_rows):
         "prd_band": ("Polygon", [(a, to_ll(g)) for a, g in prd], {"nested": int}),
         "matz_union": ("Polygon", [({"n": len(_polys(matz))}, to_ll(p)) for p in _polys(matz)],
                        {"n": int}),
+        "atz_union": ("Polygon", [({"n": len(atz_one)}, to_ll(p)) for p in atz_one],
+                      {"n": int}),
     }
     report = {"cas_regions": len(regions), "level_change_km": round(level.length / 1000),
               "cas_label_lines": len(lines), "cas_label_points": len(points),

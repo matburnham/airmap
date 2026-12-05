@@ -173,3 +173,12 @@ def test_solid_areas_are_hatched_all_over():
     small = box(0, 0, 4000, 4000)
     band = unary_union([g for _, g in B.prd_bands([], [small])])
     assert abs(band.area - small.area) < 1e4
+
+
+def test_overlapping_and_touching_atzs_share_one_outline():
+    """Lee-on-Solent and Fleetlands: no dots from either across the join."""
+    one = B.merged_outline([box(0, 0, 5000, 5000), box(3000, 0, 8000, 5000)])
+    assert len(one) == 1 and abs(one[0].area - 8000 * 5000) < 1e4
+    assert len(B.merged_outline([box(0, 0, 5000, 5000), box(5010, 0, 8000, 5000)])) == 1
+    assert len(B.merged_outline([box(0, 0, 5000, 5000), box(6000, 0, 8000, 5000)])) == 2
+    assert B.merged_outline([]) == []
