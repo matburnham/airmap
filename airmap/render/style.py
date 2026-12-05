@@ -503,7 +503,9 @@ def style(lyr, name):
         ob = name.obstacleSettings()  # the VRP features (with box footprint) repel names
         ob.setFactor(2.0)
         name.setObstacleSettings(ob)
-        tag = at(pal("'VRP'", text_format(VRP["size"], C["aero"], bold=True, family=FONT_C,
+        # A box that holds only "VRP" (the aerodrome beside it carries the name)
+        # needs no tag.
+        tag = at(pal("CASE WHEN \"label\" <> 'VRP' THEN 'VRP' END", text_format(VRP["size"], C["aero"], bold=True, family=FONT_C,
                                           halo=0.35),
                      Qgis.LabelPlacement.OverPoint, quadrant=Qgis.LabelQuadrantPosition.Over,
                      z=2, overlap=True, obstacle=False), '"top"')

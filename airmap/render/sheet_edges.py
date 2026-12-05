@@ -27,8 +27,8 @@ STEP_MM = 3.0                   # spacing of the places tried
 PLACE_CHAR_MM = 1.4             # width of a character of a town or village name
 
 NAME_SCHEMA = {"label": str, "name": str, "cls": str, "limits": str, "stacked": bool}
-VRP_SCHEMA = {"name": str, "aerodrome": str, "label": str, "dx": float, "top": float,
-              "w": float, "h": float}
+VRP_SCHEMA = {"name": str, "aerodrome": str, "named": bool, "label": str, "dx": float,
+              "top": float, "w": float, "h": float}
 
 
 def room_for(shape, w, h):
@@ -109,7 +109,8 @@ def fit_vrps(vrps, frame, obstructions, land_near=None):
     others = [box_of(p, a) for i, (a, p) in enumerate(shown) if i not in cut]
     obstructions = {**obstructions, "symbol": obstructions.get("symbol", []) + others}
     again = vrp_place.place([({"name": shown[i][0]["name"],
-                               "aerodrome": shown[i][0]["aerodrome"]}, shown[i][1])
+                               "aerodrome": shown[i][0]["aerodrome"],
+                               "named": shown[i][0].get("named", False)}, shown[i][1])
                              for i in cut], obstructions, land_near, within=frame)
     for i, a in zip(cut, again):
         shown[i] = (a, shown[i][1])

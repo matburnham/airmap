@@ -344,6 +344,31 @@ def outline_pieces(areas):
     return pieces
 
 
+def cas_edges(regions):
+    """The boundaries of CAS regions as [(class, line)], a stretch that two share given
+    once, to the stricter class: a shared edge dotted or dashed twice over would fill
+    its own gaps, and a class A boundary stays solid beside class D."""
+    def rank(r):
+        c = (r[0]["classes"] or "").split(",")[0]
+        return CLASS_ORDER.index(c) if c in CLASS_ORDER else len(CLASS_ORDER)
+    by_class = {}
+    for a, p in sorted(regions, key=rank):
+        by_class.setdefault((a["classes"] or "").split(",")[0], []).append(p)
+    out, drawn = [], None
+    for cls, areas in by_class.items():      # strictest first
+        line = unary_union([p.boundary for p in areas])
+        if drawn is not None:
+            line = line.difference(drawn)
+        parts = _lines(line)
+        if not parts:
+            continue
+        merged = linemerge(MultiLineString(parts))
+        out += [(cls, l) for l in _lines(merged) if l.length > 4 * SNAP_M]
+        taken = merged.buffer(2 * SNAP_M, quad_segs=2)
+        drawn = taken if drawn is None else drawn.union(taken)
+    return out
+
+
 def split_at(line, points, reach):
     """line cut at the places nearest to those of `points` within reach of it."""
     cuts = sorted(line.project(p) for p in points if line.distance(p) <= reach)
@@ -454,6 +479,8 @@ def build(airspace_rows, matz_rows):
                                      "cls": (a["classes"] or "").split(",")[0]}, to_ll(r))
                                     for a, r in regions],
                        {"label": str, "name": str, "lower": str, "cls": str}),
+        "cas_edge": ("Line", [({"cls": c}, to_ll(l)) for c, l in cas_edges(regions)],
+                     {"cls": str}),
         "cas_label_line": ("Line", [(a, to_ll(l)) for a, l in lines], label_schema),
         "cas_label_point": ("Point", [(a, to_ll(p)) for a, p in points], label_schema),
         "sfc_tint": ("Polygon", [({}, to_ll(tint))], {}),

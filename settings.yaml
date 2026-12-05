@@ -168,6 +168,7 @@ air:
     label_strip_mm: 2.0            # half the width of the strip names keep out of
     label_every_mm: 110
     edge_mm: 0.3                   # darker line on the boundary (organiser, round 1)
+    dash_mm: [2.5, 1.2]            # class D boundaries: dash, gap (class A solid)
   atz:
     dots_mm: [1.44, 2.9]           # size, spacing (organiser, rounds 1 and 4); needs aero-build
   matz:
@@ -213,7 +214,7 @@ air:
     disused_label_pt: 6.0
     label_gap_mm: 1.2
     wrap_chars: 9
-    circle_mm: 5.4                 # no runway known; doubled (organiser, round 8)
+    circle_mm: 4.05                # no runway known (organiser: doubled, then less 25%)
     circle_edge_mm: 0.35
     circle_fill_alpha: 70
   heliport:
@@ -221,7 +222,7 @@ air:
     edge_mm: 0.3
     letter_mm: 2.6
   disused:
-    circle_mm: 6.0                 # doubled (organiser, round 8)
+    circle_mm: 4.5                 # doubled, then less 25% (organiser)
     edge_mm: 0.3
   site:                            # glider, microlight, parachute, hang-glider sites
     label_pt: 8.0

@@ -27,3 +27,12 @@ def test_leader_only_for_a_box_far_from_its_marker():
     assert V.leader(p, near) is None
     far = V.leader(p, {**near, "dx": 12.0})
     assert round(far.coords[-1][0]) == 7 * 250
+
+
+def test_a_vrp_at_an_aerodrome_of_its_name_does_not_repeat_it():
+    near = [("Beaulieu", Point(250, 0)), ("Ascot Racecourse", Point(0, 0))]
+    assert V.at_own_aerodrome("BEAULIEU (DISUSED AD)", Point(0, 0), near)
+    assert not V.at_own_aerodrome("ASCOT", Point(0, 0), near)
+    assert not V.at_own_aerodrome("BEAULIEU", Point(5000, 0), near)
+    got, = V.place([({"name": "BEAULIEU (DISUSED AD)", "named": True}, Point(0, 0))], {})
+    assert got["label"] == "VRP"

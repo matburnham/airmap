@@ -194,3 +194,14 @@ def test_overlapping_atzs_keep_both_outlines_without_overlapping_dots():
     assert any(abs(d.x - 5000) < 1 and 2500 < d.y < 4500 for d in dots)
     assert min(p.distance(q) for p, q in combinations(dots, 2)) >= 540.0
     assert B.dot_positions(B.outline_pieces([]), 725.0, 540.0) == []
+
+
+def test_a_shared_boundary_is_drawn_once_in_the_stricter_class():
+    cas = [vol("D 1500'+", box(0, 0, 10000, 10000)),
+           vol("A 2500'+", box(10000, 0, 20000, 10000), lower="2500", lower_ft=2500)]
+    _, regions = B.cas_regions(cas)
+    length = {}
+    for cls, line in B.cas_edges(regions):
+        length[cls] = length.get(cls, 0) + line.length
+    assert abs(length["A"] - 40000) < 500
+    assert abs(length["D"] - 30000) < 500

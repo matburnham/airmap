@@ -7,7 +7,7 @@ Layers
   aerodrome    AIXM + aerosite CSV (6.4); runway lines in `runway`
   obstacle     NATS obstacles (cranes excluded); `wind_farm` areas; `cable` spans
   vrp          NATS VRPs with name box positions; vrp_leader joins far boxes
-  cas_band, cas_region, cas_label_line, cas_label_point, sfc_tint, prd_band,
+  cas_band, cas_region, cas_edge, cas_label_line, cas_label_point, sfc_tint, prd_band,
   matz_union, atz_dot
                chart-ready airspace geometry (bands.py)
 
@@ -342,7 +342,10 @@ def run(log=print):
 
     vrps = _vrps()
     symbols = [g for _, g in srows] + [Point(a.lon, a.lat) for a in ads]
+    named = [(a.name, bands.to_m(Point(a.lon, a.lat))) for a in ads]
     metric = [(a, bands.to_m(g)) for a, g in vrps]
+    metric = [({**a, "named": vrp_place.at_own_aerodrome(a["name"], p, named)}, p)
+              for a, p in metric]
     placed = vrp_place.place(metric, vrp_place.obstructions(air, layers, symbols, obs),
                              _land_near)
     leaders = [({"name": a["name"]}, bands.to_ll(l)) for a, (_, p) in zip(placed, metric)
@@ -350,8 +353,8 @@ def run(log=print):
     write(gpkg, "vrp_leader", "Line", 4326, leaders, {"name": str})
     vrps = [(a, g) for a, (_, g) in zip(placed, vrps)]
     write(gpkg, "vrp", "Point", 4326, vrps,
-          {"name": str, "aerodrome": str, "label": str, "dx": float, "top": float,
-           "w": float, "h": float})
+          {"name": str, "aerodrome": str, "named": bool, "label": str, "dx": float,
+           "top": float, "w": float, "h": float})
     report["vrp"] = len(vrps)
 
     report["checks"] = _checks(report)

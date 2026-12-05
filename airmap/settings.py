@@ -136,6 +136,7 @@ DECLARED = {
     "air.cas.label_strip_mm": _num(0.5, 6.0),
     "air.cas.label_every_mm": _num(30.0, 500.0),
     "air.cas.edge_mm": LINE,
+    "air.cas.dash_mm": _nums(2, 0.2, 20.0),
     "air.atz.dots_mm": _nums(2, 0.3, 10.0),
     "air.matz.dots_mm": _nums(2, 0.3, 10.0),
     "air.matz.label_pt": PT,

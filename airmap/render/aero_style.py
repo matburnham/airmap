@@ -5,7 +5,7 @@ airmap/aero/bands.py. PDF rules (PLAN 5.7): colour alpha only; no layer opacity,
 blend modes or effects. Symbols are original artwork; conventions follow the legend:
 
   CAS        translucent class-coloured wide band inside the extremity, narrow band at
-             level changes; label "NAME [class] limits" along the band
+             level changes; boundary line solid, dashed for class D; label "NAME [class] limits" along the band
   SFC tint   surface-based CAS and ATZs
   ATZ        magenta dotted outline; dots placed by the build, so they never overlap
   MATZ       blue-violet dotted outline of the amalgamated zones, faint fill
@@ -219,10 +219,16 @@ def style(lyr, name):
     elif name == "cas_band":
         lyr.setRenderer(_rule_symbols([(c, f"\"cls\" = '{c}'", [_fill(col)])
                                        for c, col in BAND.items()]))
-    elif name == "cas_region":
-        lyr.setRenderer(_rule_symbols([
-            # Darker line on the boundary itself (organiser, round 1).
-            (c, f"\"cls\" = '{c}'", [_nofill(TEXT[c], get("air.cas.edge_mm"))]) for c in BAND]))
+    elif name == "cas_edge":
+        # Darker line on the boundary itself (organiser, round 1): class D dashed, class
+        # A solid (organiser, after the first print). C is drawn as D; E stays solid.
+        def edge(c):
+            if c in ("C", "D"):
+                return _dashed(TEXT[c], get("air.cas.edge_mm"), *get("air.cas.dash_mm"))
+            line = QgsSimpleLineSymbolLayer(TEXT[c], get("air.cas.edge_mm"))
+            return line
+        lyr.setRenderer(S.rules([(c, f"\"cls\" = '{c}'", QgsLineSymbol([edge(c)]))
+                                 for c in BAND]))
     elif name == "cas_label_line":
         lyr.setRenderer(S.single(QgsLineSymbol([S.line(QColor(0, 0, 0, 0), 0.0)])))
         s = S.pal(cas_label_expr(), _tf(LABEL_PT["cas"], TEXT["D"], html=True),
@@ -404,6 +410,10 @@ def style(lyr, name):
                   priority="CASE WHEN \"category\" = 'disused' THEN 5 ELSE 9 END")
         gap = get("air.aerodrome.label_gap_mm")
         s.dist = gap
+        # Every aerodrome shown is named, disused ones too (organiser): where there is
+        # no room the name overlaps.
+        s.placementSettings().setOverlapHandling(
+            Qgis.LabelOverlapHandling.AllowOverlapIfRequired)
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         dd = s.dataDefinedProperties()
         # The gap is measured from the point: beside a circle, the name clears it.
@@ -477,7 +487,7 @@ def style(lyr, name):
 
 
 # Draw order, bottom first. Label-only layers last so their labels win placement ties.
-ORDER = ["sfc_tint", "matz_union", "cas_band", "cas_region", "prd_band", "airspace", "atz_dot",
+ORDER = ["sfc_tint", "matz_union", "cas_band", "cas_edge", "prd_band", "airspace", "atz_dot",
          "matz",
          "wind_farm", "cable", "field", "runway", "site_ring", "aerodrome", "site", "obstacle",
          "cas_label_line", "cas_label_point"]
