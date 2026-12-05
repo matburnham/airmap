@@ -402,9 +402,19 @@ def style(lyr, name):
                   _tf(LABEL_PT["aerodrome"], AC["civil"]),
                   Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                   priority="CASE WHEN \"category\" = 'disused' THEN 5 ELSE 9 END")
-        s.dist = get("air.aerodrome.label_gap_mm")
+        gap = get("air.aerodrome.label_gap_mm")
+        s.dist = gap
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         dd = s.dataDefinedProperties()
+        # The gap is measured from the point: beside a circle, the name clears it.
+        minor = max(gap, get("air.aerodrome.circle_mm") / 2
+                    + get("air.aerodrome.circle_edge_mm"))
+        disused = max(gap, get("air.disused.circle_mm") / 2 + get("air.disused.edge_mm"))
+        dd.setProperty(QgsPalLayerSettings.Property.LabelDistance, QgsProperty.fromExpression(
+            f"CASE WHEN \"has_runways\" THEN {gap} "
+            f"WHEN \"category\" = 'disused' THEN {disused} "
+            f"WHEN \"category\" = 'heliport' OR \"has_field\" THEN {gap} "
+            f"ELSE {minor} END"))
         dd.setProperty(QgsPalLayerSettings.Property.Size, QgsProperty.fromExpression(
             f"CASE WHEN \"category\" = 'disused' THEN {LABEL_PT['disused']} "
             f"ELSE {LABEL_PT['aerodrome']} END"))

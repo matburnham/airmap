@@ -213,7 +213,7 @@ air:
     disused_label_pt: 6.0
     label_gap_mm: 1.2
     wrap_chars: 9
-    circle_mm: 2.6                 # no runway known (organiser, round 4)
+    circle_mm: 5.4                 # no runway known; doubled (organiser, round 8)
     circle_edge_mm: 0.35
     circle_fill_alpha: 70
   heliport:
@@ -221,7 +221,7 @@ air:
     edge_mm: 0.3
     letter_mm: 2.6
   disused:
-    circle_mm: 3.0
+    circle_mm: 6.0                 # doubled (organiser, round 8)
     edge_mm: 0.3
   site:                            # glider, microlight, parachute, hang-glider sites
     label_pt: 8.0
