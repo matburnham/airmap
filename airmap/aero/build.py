@@ -4,6 +4,7 @@ Layers
   airspace     drawn AIXM airspace within the chart limit (2.4), GB only
   matz         ENR 2.2 MATZ parts (core, stub) with limits
   site         ENR 5.5 glider, microlight, parachute, hang-glider sites; T/U marks
+  site_ring    1 NM circles round glider and hang-glider sites
   aerodrome    AIXM + aerosite CSV (6.4); runway lines in `runway`
   obstacle     NATS obstacles (cranes excluded); `wind_farm` areas; `cable` spans
   vrp          NATS VRPs with name box positions; vrp_leader joins far boxes
@@ -22,7 +23,7 @@ import time
 from collections import Counter
 from datetime import datetime, timezone
 
-from pyproj import Transformer
+from pyproj import Geod, Transformer
 from shapely.geometry import Point, Polygon
 from shapely.ops import transform, unary_union
 
@@ -32,10 +33,12 @@ from airmap.aero import select as S
 from airmap.build import obstacles
 from airmap.build.candidates import ZS
 from airmap.build.gio import read, write
+from airmap.dimensions import SITE_RING_RADIUS_M
 from airmap.issues import Issues, flag, line as issue_line
 from airmap.paths import BUILD, MANIFEST, SRC
 
 OUT = BUILD / "aero"
+GEOD = Geod(ellps="WGS84")
 TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 FT_PER_FL = 100  # standard atmosphere; used only to compare limits
 
@@ -255,6 +258,20 @@ def airspace_layer(report, issues=None):
     return [(a, p) for a, p in rows]
 
 
+def site_rings(rows):
+    """The 1 NM circle round each glider and hang-glider site, as ground geometry:
+    right at any latitude and in any projection or viewer."""
+    n = 144
+    azimuths = [i * 360 / n for i in range(n)]
+    out = []
+    for a, p in rows:
+        if a["kind"] not in ("glider", "hang_glider"):
+            continue
+        lon, lat, _ = GEOD.fwd([p.x] * n, [p.y] * n, azimuths, [SITE_RING_RADIUS_M] * n)
+        out.append(({"kind": a["kind"], "name": a["name"]}, Polygon(zip(lon, lat))))
+    return out
+
+
 def run(log=print):
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -298,6 +315,9 @@ def run(log=print):
                        "drawn_in_gb": dict(Counter(r[0]["kind"] for r in srows)),
                        "outside_gb": [f"{s.name} ({gb.region(s.lon, s.lat)})" for s in keep
                                       if not gb.in_gb(s.lon, s.lat)]}
+
+    write(gpkg, "site_ring", "Polygon", 4326, site_rings(srows),
+          {"kind": str, "name": str})
 
     ads, adrep = AD.combine()
     ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]

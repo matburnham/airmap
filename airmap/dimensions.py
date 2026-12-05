@@ -9,6 +9,12 @@ from airmap.settings import get, group
 
 M_PER_MM = SCALE / 1000.0     # 250 m of ground per paper millimetre
 
+# Circle round glider and hang/para gliding winch sites: 1 NM radius on the ground,
+# 14.8 mm across at 1:250,000. Measured on the chart scan (Limerstone Down and Upavon:
+# 14.6 mm, 2026-12-04). Pilots avoid the circle, so its size matters.
+SITE_RING_RADIUS_M = 1852.0
+SITE_RING_MM = SITE_RING_RADIUS_M * 2 / M_PER_MM
+
 # VRPs: circle-cross marker, name box and the "VRP" tag on its top edge.
 VRP_MARKER_MM = get("air.vrp.marker_mm")
 VRP_PT = get("air.vrp.name_pt")

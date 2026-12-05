@@ -69,7 +69,7 @@ def chart_layers(P, names=True, vrp_source=AERO):
     from (a sheet fits its own to its edges)."""
     aero = []
     for name in A.ORDER:
-        lyr = P.vec(AERO, "site" if name == "site_ring" else name, f"aero {name}")
+        lyr = P.vec(AERO, name, f"aero {name}")
         A.style(lyr, name)
         aero.append(lyr)
     marks = []

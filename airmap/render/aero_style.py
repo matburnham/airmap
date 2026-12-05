@@ -24,7 +24,7 @@ from qgis.core import (Qgis, QgsFillSymbol, QgsFontMarkerSymbolLayer, QgsSimpleL
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 
-from airmap.dimensions import CAS_PT
+from airmap.dimensions import CAS_PT, SITE_RING_MM
 from airmap.render import style as S
 from airmap.settings import get, group
 
@@ -128,20 +128,6 @@ def _invisible():
     m.setColor(QColor(0, 0, 0, 0))
     m.setStrokeStyle(Qt.PenStyle.NoPen)
     return m
-
-
-# Circle round glider and hang/para gliding winch sites: 1 NM radius, 14.8 mm at
-# 1:250,000. Measured on the chart scan (Limerstone Down and Upavon: 14.6 mm, 2026-12-04).
-# Pilots avoid the circle, so its size matters. No fill.
-SITE_RING_MM = 1852 * 2 / 250
-
-
-def _ring(color):
-    c = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, SITE_RING_MM)
-    c.setColor(QColor(0, 0, 0, 0))
-    c.setStrokeColor(color)
-    c.setStrokeWidth(get("air.site.ring_width_mm"))
-    return c
 
 
 def _letter_circle(letter, color, size=get("air.site.microlight_circle_mm"),
@@ -439,9 +425,8 @@ def style(lyr, name):
     elif name == "site_ring":
         # A separate, unlabelled layer: as part of the site symbol the whole circle
         # would repel the village names inside it.
-        lyr.setRenderer(_rule_symbols([
-            ("gliding", "\"kind\" IN ('glider','hang_glider')", [_ring(AC["civil"])])],
-            fill=False))
+        lyr.setRenderer(S.single(QgsFillSymbol(
+            [_nofill(AC["civil"], get("air.site.ring_width_mm"))])))
     elif name == "site":
         col = AC["civil"]
         def letter(ch, size):
