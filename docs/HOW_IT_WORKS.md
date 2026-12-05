@@ -34,7 +34,7 @@ beside ours, 26 km squares at 1:250,000) and a QGIS project for each.
                       → build/chart/review_<square>.pdf and <square>.qgs
 ```
 
-Everything runs in a Docker container (QGIS 3.44, GDAL, fixed fonts), so a build does not depend
+Everything runs in a Docker container (QGIS 4.4, GDAL, fixed fonts), so a build does not depend
 on what is installed on the computer.
 
 | Step | Command |

@@ -1,6 +1,6 @@
-# airmap toolchain: QGIS LTR (PyQGIS, GDAL, PROJ) + PDF checking tools + bundled fonts.
+# airmap toolchain: QGIS (PyQGIS, GDAL, PROJ) + PDF checking tools + bundled fonts.
 # Base pinned by digest so renders are reproducible.
-FROM qgis/qgis:3.44.16@sha256:9747181506ed024cd805532a2bb301abfb45a2b1a681902e259d5a9f9baaf66f
+FROM qgis/qgis:4.4.0@sha256:193cda86c4eb89d39c3dc7adcdeb60500908eb9baa87b3939e20ed04707cc514
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

@@ -5,7 +5,7 @@ Each run of the review sheets also writes a QGIS project per square,
 
 ## Install (once)
 
-1. Install QGIS Desktop, 3.40 or later (the build uses 3.44; 3.32 is too old):
+1. Install QGIS Desktop 4.4, the version the build uses (3.32 is too old):
    `sudo apt install qgis`, or `flatpak install flathub org.qgis.qgis`. If several
    versions are installed, check which one opens (**Help > About**).
 2. Install the chart fonts on the computer that runs QGIS, or it substitutes others and
@@ -30,10 +30,10 @@ Each run of the review sheets also writes a QGIS project per square,
 - **The map window places labels itself**, for whatever area and size it is showing, so
   names move, appear or vanish. To see exactly what is printed, open **Project > Layouts >
   review sheet**: it is the page in the PDF (rendered here from a saved project, it
-  matches pixel for pixel in the build's QGIS 3.44).
+  matched pixel for pixel when checked in QGIS 3.44; not rechecked in 4.4).
 - **Fonts:** without the Fira fonts (Install, step 2) text is substituted, with other
   widths and so other placement.
-- **QGIS version:** a version other than 3.44 may place labels differently.
+- **QGIS version:** a version other than 4.4 may place labels differently.
 - **Scale:** at other than 1:250,000 there is more or less room per label, so the map
   window may show or drop different names.
 

@@ -72,10 +72,10 @@ def _case(attr, table, default):
             + f" ELSE '{default}' END")
 
 
-def _fill(color, outline=None, width=0.0, style=Qt.SolidLine):
+def _fill(color, outline=None, width=0.0, style=Qt.PenStyle.SolidLine):
     sl = QgsSimpleFillSymbolLayer(color)
     if outline is None:
-        sl.setStrokeStyle(Qt.NoPen)
+        sl.setStrokeStyle(Qt.PenStyle.NoPen)
     else:
         sl.setStrokeColor(outline)
         sl.setStrokeWidth(width)
@@ -83,7 +83,7 @@ def _fill(color, outline=None, width=0.0, style=Qt.SolidLine):
     return sl
 
 
-def _nofill(outline, width, style=Qt.SolidLine):
+def _nofill(outline, width, style=Qt.PenStyle.SolidLine):
     return _fill(QColor(0, 0, 0, 0), outline, width, style)
 
 
@@ -100,14 +100,14 @@ def _dashed(color, width, dash=3.0, gap=1.5):
     line.setUseCustomDashPattern(True)
     line.setCustomDashVector([dash, gap])
     line.setCustomDashPatternUnit(Qgis.RenderUnit.Millimeters)
-    line.setPenCapStyle(Qt.FlatCap)
+    line.setPenCapStyle(Qt.PenCapStyle.FlatCap)
     return line
 
 
 def _dots(color, size=0.55, interval=1.1):
     m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, size)
     m.setColor(color)
-    m.setStrokeStyle(Qt.NoPen)
+    m.setStrokeStyle(Qt.PenStyle.NoPen)
     ml = QgsMarkerLineSymbolLayer(True, interval)
     ml.setSubSymbol(QgsMarkerSymbol([m]))
     return ml
@@ -118,7 +118,7 @@ def _scallops(color, size=2.2):
     unrotated semicircles sit outside)."""
     m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.SemiCircle, size)
     m.setColor(color)
-    m.setStrokeStyle(Qt.NoPen)
+    m.setStrokeStyle(Qt.PenStyle.NoPen)
     m.setAngle(180)
     ml = QgsMarkerLineSymbolLayer(True, size)
     ml.setSubSymbol(QgsMarkerSymbol([m]))
@@ -130,14 +130,14 @@ def _hatch(color, spacing=1.0, width=0.28, angle=45):
     h.setLineAngle(angle)
     h.setDistance(spacing)
     h.setDistanceUnit(Qgis.RenderUnit.Millimeters)
-    h.setSubSymbol(QgsLineSymbol([S.line(color, width, cap=Qt.FlatCap)]))
+    h.setSubSymbol(QgsLineSymbol([S.line(color, width, cap=Qt.PenCapStyle.FlatCap)]))
     return h
 
 
 def _invisible():
     m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 0.1)
     m.setColor(QColor(0, 0, 0, 0))
-    m.setStrokeStyle(Qt.NoPen)
+    m.setStrokeStyle(Qt.PenStyle.NoPen)
     return m
 
 
@@ -253,7 +253,7 @@ def style(lyr, name):
         p = AC["prd"]
         lyr.setRenderer(S.single(QgsFillSymbol([_hatch(rgba(p.red(), p.green(), p.blue(), 170))])))
     elif name == "airspace":
-        dash = Qt.DashLine
+        dash = Qt.PenStyle.DashLine
         lyr.setRenderer(_rule_symbols([
             ("P/R/D NOTAM", "\"layer\" IN ('danger','restricted','prohibited') AND \"notam_only\"",
              [_dashed(AC["prd"], PRD_NOTAM_MM)]),
@@ -319,8 +319,8 @@ def style(lyr, name):
         # On a filled field the runway is white (round 4), thin, edged in the colour
         # of the aerodrome (round 6).
         def edged(col):
-            sym = QgsLineSymbol([S.line(col, RUNWAY_MM + 2 * RUNWAY_EDGE_MM, cap=Qt.FlatCap),
-                                 S.line(QColor(255, 255, 255), RUNWAY_MM, cap=Qt.FlatCap)])
+            sym = QgsLineSymbol([S.line(col, RUNWAY_MM + 2 * RUNWAY_EDGE_MM, cap=Qt.PenCapStyle.FlatCap),
+                                 S.line(QColor(255, 255, 255), RUNWAY_MM, cap=Qt.PenCapStyle.FlatCap)])
             sym.symbolLayer(0).setRenderingPass(0)
             sym.symbolLayer(1).setRenderingPass(1)
             return sym
@@ -333,7 +333,7 @@ def style(lyr, name):
                 ("government", "\"category\" = 'military'", AC["gov"]),
                 ("disused", "\"category\" = 'disused'", AC["disused"])]:
             items.append((label, f"{expr} AND NOT \"on_field\"",
-                          QgsLineSymbol([S.line(col, 1.0, cap=Qt.FlatCap)])))
+                          QgsLineSymbol([S.line(col, 1.0, cap=Qt.PenCapStyle.FlatCap)])))
         renderer = S.rules(items)
         renderer.setUsingSymbolLevels(True)   # no edge across a crossing runway
         lyr.setRenderer(renderer)
@@ -362,7 +362,7 @@ def style(lyr, name):
         dis.setColor(QColor(255, 255, 255, 0))
         dis.setStrokeColor(AC["disused"])
         dis.setStrokeWidth(0.3)
-        dis.setStrokeStyle(Qt.DashLine)
+        dis.setStrokeStyle(Qt.PenStyle.DashLine)
         lyr.setRenderer(_rule_symbols([
             ("heliport", "\"category\" = 'heliport'", [heli, hf]),
             ("minor civil", "\"category\" IN ('licensed','unlicensed') AND NOT \"has_runways\" AND NOT \"has_field\"",

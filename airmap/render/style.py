@@ -73,14 +73,14 @@ VRP = {"marker": VRP_MARKER_MM, "stroke": 0.25, "size": VRP_PT, "pad": VRP_PAD_M
 def fill(color, outline=None, width=0.0):
     sl = QgsSimpleFillSymbolLayer(color)
     if outline is None:
-        sl.setStrokeStyle(Qt.NoPen)
+        sl.setStrokeStyle(Qt.PenStyle.NoPen)
     else:
         sl.setStrokeColor(outline)
         sl.setStrokeWidth(width)
     return QgsFillSymbol([sl])
 
 
-def line(color, width, style=Qt.SolidLine, cap=Qt.RoundCap):
+def line(color, width, style=Qt.PenStyle.SolidLine, cap=Qt.PenCapStyle.RoundCap):
     sl = QgsSimpleLineSymbolLayer(color, width)
     sl.setPenStyle(style)
     sl.setPenCapStyle(cap)
@@ -118,7 +118,7 @@ def dashes(color, width, dash, gap):
     sl.setUseCustomDashPattern(True)
     sl.setCustomDashVector([dash, gap])
     sl.setCustomDashPatternUnit(Qgis.RenderUnit.Millimeters)
-    sl.setPenCapStyle(Qt.FlatCap)
+    sl.setPenCapStyle(Qt.PenCapStyle.FlatCap)
     return sl
 
 
@@ -129,7 +129,7 @@ def ticks(interval=6.0, length=1.3, width=0.3):
     h.setOffsetAlongLine(interval / 2)
     h.setHashLength(length)
     h.setHashLengthUnit(Qgis.RenderUnit.Millimeters)
-    h.setSubSymbol(QgsLineSymbol([line(C["rail"], width, cap=Qt.FlatCap)]))
+    h.setSubSymbol(QgsLineSymbol([line(C["rail"], width, cap=Qt.PenCapStyle.FlatCap)]))
     return h
 
 
@@ -280,7 +280,7 @@ def style(lyr, name):
             # Dismantled railway: dashed black, a key feature for pilots (round 3).
             ("disused", "\"kind\" = 'disused'", QgsLineSymbol([dashes(C["rail"], 0.45, 2.2, 1.2)])),
             ("tunnel", "\"kind\" = 'tunnel'",
-             QgsLineSymbol([line(C["rail"], 0.3, Qt.DashLine, Qt.FlatCap)]))]))
+             QgsLineSymbol([line(C["rail"], 0.3, Qt.PenStyle.DashLine, Qt.PenCapStyle.FlatCap)]))]))
     elif name == "station":
         dot = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 1.5)
         dot.setColor(C["station"])
@@ -430,7 +430,7 @@ def style(lyr, name):
         lyr.setRenderer(rules([
             ("runway", "\"cls\" = 'runway'", QgsLineSymbol([line(QColor(120, 40, 160), 0.5)]))]))
     elif name == "vrp_leader":
-        lyr.setRenderer(single(QgsLineSymbol([line(C["aero"], 0.25, cap=Qt.FlatCap)])))
+        lyr.setRenderer(single(QgsLineSymbol([line(C["aero"], 0.25, cap=Qt.PenCapStyle.FlatCap)])))
     elif name == "vrp":
         # CAA legend: white-filled circle with cross; name boxed, centred and wrapped;
         # "VRP" on the box's top edge. The build places each box (dx, top, w, h in mm,
@@ -447,7 +447,7 @@ def style(lyr, name):
         foot = QgsEllipseSymbolLayer()
         foot.setShape(QgsEllipseSymbolLayer.Shape.Rectangle)
         foot.setFillColor(QColor(255, 0, 0, VRP["debug_alpha"]))
-        foot.setStrokeStyle(Qt.NoPen)
+        foot.setStrokeStyle(Qt.PenStyle.NoPen)
         for prop, expr in [(QgsSymbolLayer.Property.Width, '"w"'),
                            (QgsSymbolLayer.Property.Height, f'"h" + {TAG_MM}'),
                            (QgsSymbolLayer.Property.Offset,
@@ -558,7 +558,7 @@ def aero_style(lyr, name, overlay=False):
         sl.setStrokeColor(mag if overlay else col)
         sl.setStrokeWidth(w)
         if dash:
-            sl.setStrokeStyle(Qt.DashLine)
+            sl.setStrokeStyle(Qt.PenStyle.DashLine)
         return QgsFillSymbol([sl])
     if name == "airspace":
         lyr.setRenderer(rules([
@@ -618,6 +618,6 @@ def aero_style(lyr, name, overlay=False):
         lyr.setRenderer(single(outline(C["obstacle"], 0.2, dash=True)))
     elif name == "cable":
         lyr.setRenderer(single(QgsLineSymbol([line(mag if overlay else AERO["cable"], 0.3,
-                                                   Qt.DashLine)])))
+                                                   Qt.PenStyle.DashLine)])))
     else:
         raise KeyError(name)

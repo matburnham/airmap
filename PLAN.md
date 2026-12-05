@@ -219,7 +219,7 @@ Approximate map area at 1:250,000, assuming 6 mm print margins and a 20 mm margi
 
 ### 5.5 Environment
 
-Host has Docker 29.10.0; no GDAL, QGIS or pip. The toolchain runs in `airmap-toolchain` built from [docker/Dockerfile](docker/Dockerfile): `qgis/qgis:3.44.16` (LTR, Ubuntu 26.04, GDAL 3.12.2, pyproj 3.7.2), pinned by digest, plus `poppler-utils`, PyMuPDF, `osmium-tool`, shapely and the bundled fonts (3.3 GB image). Build: `docker build -t airmap-toolchain:1 -f docker/Dockerfile .` `poppler-utils` in an Alpine container worked for `pdftotext`. 7 GB RAM: read large caches in place and build national outputs by region.
+Host has Docker 29.10.0; no GDAL, QGIS or pip. The toolchain runs in `airmap-toolchain` built from [docker/Dockerfile](docker/Dockerfile): `qgis/qgis:4.4.0` (since round 6; Phase 0 used 3.44.16 LTR), pinned by digest, plus `poppler-utils`, PyMuPDF, `osmium-tool`, shapely and the bundled fonts (3.3 GB image). Build: `docker build -t airmap-toolchain:2 -f docker/Dockerfile .` `poppler-utils` in an Alpine container worked for `pdftotext`. 7 GB RAM: read large caches in place and build national outputs by region.
 
 **Disk:** 35 GB free. The QGIS image, VectorMap District, Open Roads, Terrain 50, Open Names, the OSM extract and outputs will take most of it. Delete the Zoomstack zip after unpacking (4.3 GB) and build `chart.gpkg` with only the layers and columns needed.
 
@@ -394,7 +394,7 @@ Findings to carry forward:
 ### 7.2 Phase 1 progress (2026-12-03)
 
 **Done:**
-- `airmap` package; run everything through [bin/airmap](bin/airmap) (toolchain image `airmap-toolchain:1`, which adds `osmium-tool` and shapely). `bin/airmap --sh "..."` runs any command in the container. Tests: `bin/airmap --sh "python3 -m pytest -q tests"`.
+- `airmap` package; run everything through [bin/airmap](bin/airmap) (toolchain image `airmap-toolchain:2`, which adds `osmium-tool` and shapely). `bin/airmap --sh "..."` runs any command in the container. Tests: `bin/airmap --sh "python3 -m pytest -q tests"`.
 - **Fetch** (`bin/airmap fetch [--only nats|os|osm] [--cache DIR]`), recorded in `data/manifest.json`:
   - NATS: AIXM, obstacles, VRP chosen as effective on the build date (`_CORRn` handled), `.sha256` verified; aerosite CSV discovered from the resources page; AIP HTML ENR 2.2/5.5/5.1 for the effective AIRAC folder (computed from the 28-day cycle; there is no listing). Obstacles are now the 2026-11-26 file.
   - OS: Downloads API, md5 checked, unpacked into `data/src/os/<product>/`, zip deleted (Terrain 50 grid kept zipped, read through `/vsizip/`). A cached copy with a different md5 is used and marked `stale_cache` (the cached Zoomstack is the 2026-04 release; OS lists a newer one). Unpacked files beside a cached zip are hard-linked, not re-unpacked.
@@ -630,7 +630,8 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Roads: private ("Restricted Local Access") named roads of 900 m or more count inside built-up areas too.
 - Burghfield 650 is no longer on a current chart (7.3 check 4 closed).
 - **Next milestone after round 6** (organiser): a command that makes a sheet for any point in GB (Phase 4).
-- Open: style and rule location, and code licence (docs/DECISIONS.md); QGIS 4.4; rock ledges seaward of the foreshore; general label movement (docs/OPUS_TASK.md).
+- **Build moved to QGIS 4.4.0** (Qt 6.10), the organiser's version. Only change needed: fully qualified Qt enum names. Against 3.44.16 on the same data: aeronautical report identical, 127 tests pass, PDFs still vector with embedded Fira fonts, 0.4–3% of map pixels differ (small label shifts). 4.4 is not a long-term release.
+- Open: style and rule location, and code licence (docs/DECISIONS.md); rock ledges seaward of the foreshore; general label movement (docs/OPUS_TASK.md).
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 

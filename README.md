@@ -20,7 +20,7 @@ does and what is missing.
 ## Use
 
 ```
-docker build -t airmap-toolchain:1 -f docker/Dockerfile .
+docker build -t airmap-toolchain:2 -f docker/Dockerfile .
 bin/airmap fetch                                           # download source data
 bin/airmap reference                                       # CAA chart squares, for comparison
 bin/airmap aero-build                                      # airspace, sites, obstacles (all GB)

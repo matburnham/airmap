@@ -15,7 +15,7 @@ off symbols) are now together in `airmap/dimensions.py`.
 | See the effect | Rebuild | Rebuild | Immediately on screen |
 | One place for a size used by both build and drawing | Yes (`dimensions.py`) | Yes | No: the build would have to read it back out of QML, or hold a copy |
 | Reviewing a change in git | Clear | Clearest | Poor: long machine-written XML |
-| QGIS versions (build 3.44, yours 4.4) | One version to satisfy | One version to satisfy | Files saved in 4.4 may not load as intended in 3.44 |
+| QGIS versions | One version to satisfy | One version to satisfy | Files are tied to the version that saved them |
 | Rules that vary by feature (label wording, priorities, band geometry) | Natural | Stay in Python | Expressions buried in XML; band geometry stays in Python anyway |
 | Work to get there | Small: move constants into named tables | Medium: choose the settings, read and check them | Large: write out every layer, rewrite the loading, then compare all sheets |
 | Main risk | You cannot easily change it | The file only offers what was put in it | Two sources of truth in practice |

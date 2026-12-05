@@ -4,7 +4,7 @@
 # repository are mounted read-only at the same path.
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-IMAGE=${AIRMAP_IMAGE:-airmap-toolchain:1}
+IMAGE=${AIRMAP_IMAGE:-airmap-toolchain:2}
 MOUNTS=""
 prev=""
 for arg in "$@"; do

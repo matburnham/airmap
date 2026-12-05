@@ -29,14 +29,13 @@ Written 2026-12-05, after round 6. [PLAN.md](PLAN.md) is the full record; this f
 ## Next
 
 1. **Organiser's review of round 6**, and the choices in [docs/DECISIONS.md](docs/DECISIONS.md): where style lives, which rules the organiser tunes, code licence.
-2. **QGIS 4.4** (below).
-3. **Sheet command for any point in GB** (agreed next milestone): `airmap sheet --centre ... --paper ...`, building the ground map for the sheet's extent, with graticule and marginalia (scale, check lines, AIRAC date, data versions, attributions, "not for navigation", warnings). Part of PLAN 7 Phase 4.
-4. Label placement: after docs/OPUS_TASK.md task A.
-5. Tidy before or with Phase 4: remove candidates A to C and the two older sheet programs; names that describe purpose.
+2. **Sheet command for any point in GB** (agreed next milestone): `airmap sheet --centre ... --paper ...`, building the ground map for the sheet's extent, with graticule and marginalia (scale, check lines, AIRAC date, data versions, attributions, "not for navigation", warnings). Part of PLAN 7 Phase 4.
+3. Label placement: after docs/OPUS_TASK.md task A.
+4. Tidy before or with Phase 4: remove candidates A to C and the two older sheet programs; names that describe purpose.
 
-## QGIS 4.4
+## QGIS
 
-The organiser runs 4.4 on Windows. Official images `qgis/qgis:4.4.0` (and `-trixie`, `-resolute`) exist. A trial image is built with the same Dockerfile and only the `FROM` line changed (`build/scratch/Dockerfile.q4`, tag `airmap-toolchain:q4`; run with `AIRMAP_IMAGE=airmap-toolchain:q4 bin/airmap ...`). QGIS 4 uses Qt 6, so PyQt enum names and removed APIs in `airmap/render/` are the likely breakages. Run the tests and compare all six PDFs before switching, and pin by digest. The reference scale was checked in 3.44 only. `build/chart/iow_west-tmp.qgs.qgz` is the organiser's copy (3.32.3): do not overwrite or delete.
+The build is on QGIS 4.4.0 (`airmap-toolchain:2`), the organiser's version (PLAN 7.5). The old image `airmap-toolchain:1` (3.44.16) is still on this machine. To check: ask the organiser to compare **Project > Layouts > review sheet** in their QGIS with the PDF, with the Fira fonts installed; screenshots of any difference. The reference scale (symbols scaling with zoom) was checked in 3.44 only. `build/chart/iow_west-tmp.qgs.qgz` is the organiser's copy (3.32.3): do not overwrite or delete.
 
 ## Still open from earlier rounds
 
