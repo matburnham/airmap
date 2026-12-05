@@ -44,23 +44,27 @@ def test_portland_follows_the_coast(coastal):
     assert poly.is_valid and chord.length > 0
 
 
-def test_hand_traces_replace_unresolvable_chords(coastal):
-    """Raasay/Rona (two islands) and Cape Wrath SE (round Loch Eriboll) cannot be
-    walked automatically; their reviewed hand traces are used and give valid areas."""
+def test_islands_and_inlets_follow_the_coast_generically(coastal):
+    """Raasay/Rona (two islands: walk one, cross Caol Rona, walk the other) and Cape
+    Wrath SE (literally round Loch Eriboll) follow the coast with no hand tracing, and
+    are listed for checking against the chart."""
     raasay = [c for _, _, r in coastal["RAASAY"] for c in r if "Rona" in c["note"]]
-    assert raasay and all(c["status"] == "hand trace (override)" for c in raasay)
-    assert all(c["coast_m"] > c["chord_m"] for c in raasay)
+    (case,) = raasay
+    assert case["status"] == "coast" and "crosses" in case["check"]
+    assert 33000 < case["coast_m"] < 37000
     (a, poly, r), = coastal["CAPE WRATH (SOUTH EAST)"]
-    assert r[0]["status"] == "hand trace (override)" and r[0]["coast_m"] > 50000
+    assert r[0]["status"] == "coast" and "longer" in r[0]["check"]
+    assert 90000 < r[0]["coast_m"] < 100000
     assert all(p.is_valid for _, p, _ in coastal["RAASAY"]) and poly.is_valid
 
 
-def test_without_override_the_chord_is_kept_and_reported(monkeypatch):
-    monkeypatch.setattr(coast, "OVERRIDES", {})
-    (a,) = [a for a in aixm.parse() if a.name == "CAPE WRATH (SOUTH EAST)"]
-    fx = coast.CoastFixer(a.name)
-    aixm.polygon(a, fx)
-    assert fx.report[0]["status"].startswith("chord kept")
+def test_east_coast_picks_the_east_side_of_an_island():
+    island = coast.Point(0, 0).buffer(1000)
+    p, q = coast.Point(0, -1000), coast.Point(0, 1000)
+    frame = coast.box(-5000, -5000, 5000, 5000)
+    for word, sign in (("east", 1), ("west", -1)):
+        path, hop = coast.coast_path(island, p, q, frame, word)
+        assert hop == 0 and path.centroid.x * sign > 500
 
 
 def _coastal(a):
@@ -77,7 +81,6 @@ def test_other_along_notes_are_reported():
 
 
 def test_no_land_near_the_vertices_is_reported(monkeypatch):
-    monkeypatch.setattr(coast, "OVERRIDES", {})
     monkeypatch.setattr(coast, "read", lambda *a, **k: [])
     (a,) = [a for a in aixm.parse() if a.name.strip() == "PORTLAND" and _coastal(a)]
     fx = coast.CoastFixer(a.name)

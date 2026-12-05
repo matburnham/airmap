@@ -21,6 +21,7 @@ from shapely.affinity import rotate, translate
 from shapely.geometry import Point, Polygon, box
 from shapely.ops import transform, unary_union
 
+from airmap.issues import flag
 from airmap.paths import CACHE, ROOT
 
 NM = 1852.0
@@ -92,11 +93,51 @@ def _limits(text):
     return int(up.group(1)), 0 if lo.group(1).upper() == "SFC" else int(lo.group(1))
 
 
-def parse(path=None):
+def _row(c, m, overrides, issues):
+    """One table row (its cells, position match) -> Matz."""
+    name = c[0][:m.start()].strip(" /")
+    lat, lon = _dms(m.group(1), m.group(2), 2), _dms(m.group(3), m.group(4), 3)
+    remark = c[7] if c[7] not in ("—", "-") else ""
+    ov = overrides.get(name)
+    if ov is not None and not remark.startswith(ov["remark_starts"]):
+        flag(issues, Enr22Error(f"{name}: remark changed; review "
+                                "reference/matz_overrides.yaml"), "ENR 2.2", name,
+             "drawn with the previously reviewed exception: SHAPE MAY BE WRONG")
+    if ov is None and "non-standard" in remark.lower():
+        # A shape described only in the remark would otherwise be drawn standard.
+        flag(issues, Enr22Error(f"{name}: non-standard remark not reviewed; "
+                                "add it to reference/matz_overrides.yaml"), "ENR 2.2", name,
+             "drawn as a standard MATZ: SHAPE MAY BE WRONG")
+    if "rectangle" in (ov or {}):
+        return Matz(name, lat, lon, int(c[1]), ov["core_radius"], ov["limits"]["upper"],
+                    ov["limits"]["core_lower"], [], remark, ov)
+    rad = re.search(r"Radius:\s*(\d+(?:\.\d+)?)\s*NM", c[2])
+    if not rad:
+        raise Enr22Error(f"{name}: core radius not found in {c[2]!r}")
+    up, lo = _limits(c[2])
+    stubs = []
+    for cell in (c[3], c[4]):
+        if cell in ("—", "-", ""):
+            continue
+        try:
+            sm = STUB.match(cell)
+            if not sm:
+                raise Enr22Error(f"{name}: stub not understood: {cell!r}")
+            su, sl = _limits(cell)
+        except Enr22Error as e:
+            flag(issues, e, "ENR 2.2", name, "STUB NOT DRAWN")
+            continue
+        stubs.append(Stub(float(sm.group(1)), float(sm.group(2)), su, sl))
+    return Matz(name, lat, lon, int(c[1]), float(rad.group(1)), up, lo, stubs, remark, ov)
+
+
+def parse(path=None, issues=None):
     s = Path(path or source()).read_text(encoding="utf-8")
     k = s.find("MATZ Participating Aerodromes")
     if k < 0:
-        raise Enr22Error("para 2.4 table not found")
+        flag(issues, Enr22Error("para 2.4 table not found"), "ENR 2.2", "MATZ table",
+             "NO MATZ IS DRAWN")
+        return []
     rows = re.findall(r"<tr\b.*?</tr>", s[k:s.find("</table>", k)], re.S)
     overrides = yaml.safe_load(OVERRIDES.read_text())
     out = []
@@ -105,41 +146,18 @@ def parse(path=None):
         if len(c) < 8 or not POS.search(c[0]):
             continue  # header and column-number rows
         m = POS.search(c[0])
-        name = c[0][:m.start()].strip(" /")
-        lat, lon = _dms(m.group(1), m.group(2), 2), _dms(m.group(3), m.group(4), 3)
-        remark = c[7] if c[7] not in ("—", "-") else ""
-        ov = overrides.get(name)
-        if ov is not None and not remark.startswith(ov["remark_starts"]):
-            raise Enr22Error(f"{name}: remark changed; review reference/matz_overrides.yaml")
-        if ov is None and "non-standard" in remark.lower():
-            # A shape described only in the remark would otherwise be drawn standard.
-            raise Enr22Error(f"{name}: non-standard remark not reviewed; "
-                             "add it to reference/matz_overrides.yaml")
-        if "rectangle" in (ov or {}):
-            z = Matz(name, lat, lon, int(c[1]), ov["core_radius"], ov["limits"]["upper"],
-                     ov["limits"]["core_lower"], [], remark, ov)
-            out.append(z)
-            continue
-        rad = re.search(r"Radius:\s*(\d+(?:\.\d+)?)\s*NM", c[2])
-        if not rad:
-            raise Enr22Error(f"{name}: core radius not found in {c[2]!r}")
-        up, lo = _limits(c[2])
-        stubs = []
-        for cell in (c[3], c[4]):
-            if cell in ("—", "-", ""):
-                continue
-            sm = STUB.match(cell)
-            if not sm:
-                raise Enr22Error(f"{name}: stub not understood: {cell!r}")
-            su, sl = _limits(cell)
-            stubs.append(Stub(float(sm.group(1)), float(sm.group(2)), su, sl))
-        out.append(Matz(name, lat, lon, int(c[1]), float(rad.group(1)), up, lo, stubs,
-                        remark, ov))
+        try:
+            out.append(_row(c, m, overrides, issues))
+        except ValueError as e:
+            flag(issues, e, "ENR 2.2", c[0][:m.start()].strip(" /"), "MATZ NOT DRAWN")
     if len(out) != EXPECTED_ROWS:
-        raise Enr22Error(f"{len(out)} MATZ rows, expected {EXPECTED_ROWS}: review the table")
+        flag(issues, Enr22Error(f"{len(out)} MATZ rows, expected {EXPECTED_ROWS}: review "
+                                "the table"), "ENR 2.2", "MATZ table",
+             "the rows understood are drawn: compare the table")
     missing = set(overrides) - {z.name for z in out}
-    if missing:
-        raise Enr22Error(f"overrides for unknown MATZ: {missing}")
+    for name in sorted(missing):
+        flag(issues, Enr22Error(f"overrides for unknown MATZ: {name}"), "ENR 2.2", name,
+             "the reviewed exception is not applied")
     return out
 
 
@@ -178,8 +196,8 @@ def parts(z, all_matz=None):
                 ("stub", lim["outer_lower"], lim["upper"], to_ll(rect.difference(core)))]
     out = []
     core_parts = [core]
-    if ov.get("join_east_with") and all_matz:
-        other = next(m for m in all_matz if m.name == ov["join_east_with"])
+    other = next((m for m in all_matz or () if m.name == ov.get("join_east_with")), None)
+    if other is not None:
         ox, oy = fwd.transform(other.lon, other.lat)
         r1, r2 = z.radius_nm * NM, other.radius_nm * NM
         core_parts.append(Polygon([(0, 0), (r1, 0), (ox + r2, oy), (ox, oy)]))

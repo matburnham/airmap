@@ -44,6 +44,7 @@ AC = {
     "matz_fill": rgba(110, 100, 190, 42),
     "farm": rgba(110, 100, 190, 60),
     "disused": rgba(120, 112, 175),
+    "unknown": rgba(230, 0, 230),      # airspace of a kind the build does not know
 }
 # Band colour (translucent) and label colour per class. C has no legend entry; it is
 # drawn like D until the organiser decides otherwise.
@@ -260,6 +261,9 @@ def style(lyr, name):
             ("TMZ", "\"layer\" = 'tmz'", [_scallops(AC["tmz"])]),
             ("RMZ", "\"layer\" = 'rmz'", [_scallops(AC["rmz"])]),
             ("parachute", "\"layer\" = 'parachute'", [_nofill(AC["civil"], 0.3)]),
+            # A kind of airspace the build does not know (select.py): drawn so that it
+            # cannot be missed, with its name and limits.
+            ("unclassified", "\"layer\" = 'unclassified'", [_dashed(AC["unknown"], 0.9, 4.0, 1.5)]),
             # Hang-glider sites: the AIXM 2 NM circle is not drawn; the chart shows a
             # fixed-size site symbol (site layer, HG_SYMBOL_MM). Organiser, 2026-12-04.
         ]))
@@ -268,13 +272,16 @@ def style(lyr, name):
         expr = ("\"ident\" || '/' || "
                 "CASE WHEN \"ocnl\" THEN format_number(to_int(\"upper_normal\") / 1000.0, 1) "
                 "|| ' OCNL/' ELSE '' END || "
-                "CASE WHEN \"upper\" LIKE 'FL%' OR \"upper\" = 'UNL' THEN \"upper\" ELSE "
-                "format_number(\"upper_ft\" / 1000.0, 1) END")
+                "CASE WHEN \"upper\" LIKE 'FL%' OR \"upper\" IN ('UNL', '?') THEN \"upper\" "
+                "ELSE format_number(\"upper_ft\" / 1000.0, 1) || "
+                "CASE WHEN \"upper\" LIKE '%AGL' THEN ' AGL' ELSE '' END END")
         s = S.pal(f"CASE WHEN \"layer\" IN ('danger','restricted','prohibited') THEN {expr} "
-                  "WHEN \"layer\" IN ('tmz','rmz') THEN upper(\"layer\") END",
+                  "WHEN \"layer\" IN ('tmz','rmz') THEN upper(\"layer\") "
+                  "WHEN \"layer\" = 'unclassified' THEN \"label\" END",
                   _tf(LABEL_PT["prd"], AC["prd"]), Qgis.LabelPlacement.Horizontal,
                   priority="10")
-        _color_by(s, "CASE WHEN \"layer\" = 'tmz' THEN color_rgb(170,25,120) "
+        _color_by(s, "CASE WHEN \"layer\" = 'unclassified' THEN color_rgb(230,0,230) "
+                     "WHEN \"layer\" = 'tmz' THEN color_rgb(170,25,120) "
                      "WHEN \"layer\" = 'rmz' THEN color_rgb(70,62,160) "
                      "ELSE color_rgb(145,41,88) END")
         _labels(lyr, s)

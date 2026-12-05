@@ -31,6 +31,7 @@ from airmap.aero import select as S
 from airmap.build import obstacles
 from airmap.build.candidates import ZS
 from airmap.build.gio import read, write
+from airmap.issues import Issues, flag, line as issue_line
 from airmap.paths import BUILD, MANIFEST, SRC
 
 OUT = BUILD / "aero"
@@ -67,22 +68,25 @@ def vertical_notes(a):
 
 
 def _ft(limit):
-    if limit is None:
+    if limit is None or limit.uom == "?":
         return None
     return int(limit.value * FT_PER_FL if limit.uom == "FL" else limit.value)
 
 
 def _short(limit):
-    """Chart label form: 'SFC', '1500', 'FL55', 'UNL' (FL999)."""
+    """Chart label form: 'SFC', '1500', 'FL55', 'UNL' (FL999); '700AGL' for a height
+    above the surface, '?' for a limit the parser did not understand."""
     if limit is None:
         return ""
+    if limit.uom == "?":
+        return "?"
     if limit.uom == "FL" and limit.value >= 999:
         return "UNL"
     if limit.uom == "FL":
         return f"FL{int(limit.value)}"
     if limit.value == 0:
         return "SFC"
-    return f"{int(limit.value)}"
+    return f"{int(limit.value)}" + ("AGL" if limit.ref == "SFC" else "")
 
 
 UPPER_AIRSPACE_FL = 195  # UK airspace above FL195 is class C
@@ -112,6 +116,8 @@ def _label_classes(a):
 def _feet(text):
     """Chart form of a limit in a CAS label: feet carry an apostrophe ("1500'");
     SFC and flight levels do not."""
+    if text.endswith("AGL"):
+        return text[:-3] + "' AGL"
     return text + "'" if text.isdigit() else text
 
 
@@ -137,29 +143,40 @@ def _agl(a):
     return any(l is not None and l.ref == "SFC" and l.value != 0 for l in (a.lower, a.upper))
 
 
-def airspace_layer(report):
+def airspace_layer(report, issues=None):
+    """Airspace rows for the chart. Without an `issues` collector anything not
+    understood raises; with one it is drawn if possible and recorded (airmap.issues)."""
     rows, all_cas, atz = [], [], []
     multi, coast_cases, outside, above, see_above = [], [], Counter(), Counter(), set()
     repairs, reaching = [], []
-    for a in aixm.parse():
-        lyr = S.layer(a)
+    for a in aixm.parse(issues=issues):
+        lyr = S.layer(a, issues)
         if lyr is None:
             continue
         fx = coast.CoastFixer(a.name)
-        poly = aixm.polygon(a, fx, repairs)
+        try:
+            poly = aixm.polygon(a, fx, repairs, issues)
+        except ValueError as e:
+            flag(issues, e, "AIXM", a.name, "NOT DRAWN: shape not understood")
+            continue
         coast_cases += fx.report
         where = gb.polygon_region(poly)
         if where:
             outside[(lyr, where)] += 1
             continue
-        shown = S.within_chart_limit(a)
+        for c in fx.report:
+            if c["status"].startswith("chord kept") and issues is not None:
+                issues.add("coast", a.name, c["status"],
+                           "drawn with a straight line: SHAPE WRONG there")
+        shown = S.within_chart_limit(a, issues)
         if not shown:
             above[lyr] += 1
             continue
         if lyr not in AGL_OK and _agl(a):
-            # Labels read limits as altitudes (PLAN 2.4): an AGL limit would mislead.
-            raise S.SelectionError(f"{a.name}: limit above ground level "
-                                   f"({a.lower.text}-{a.upper.text}); decide the label")
+            # Labels read limits as altitudes (PLAN 2.4): say AGL, and have it looked at.
+            flag(issues, S.SelectionError(f"{a.name}: limit above ground level "
+                                          f"({a.lower.text}-{a.upper.text})"),
+                 "AIXM", a.name, "drawn with 'AGL' in its label")
         if gb.region(*poly.representative_point().coords[0]):
             reaching.append(f"{a.name.strip()} ({_short(a.lower)}-{_short(a.upper)})")
         h24 = S.see_above_h24(a)
@@ -175,7 +192,9 @@ def airspace_layer(report):
             "lower": _short(a.lower), "upper": _short(a.upper), "lower_ft": _ft(a.lower),
             "upper_ft": _ft(a.upper),
             "upper_plus": lyr == S.CAS and _upper_plus(a),
-            "label": cas_label(a) if lyr == S.CAS else "",
+            "label": (cas_label(a) if lyr == S.CAS else
+                      f"? {a.name.strip()} {_short(a.lower)}-{_short(a.upper)}"
+                      if lyr == S.UNCLASSIFIED else ""),
             "notam_only": lyr in (S.DANGER, S.RESTRICTED, S.PROHIBITED) and S.notam_only(a),
             "coast_fixed": any(c["status"] in ("coast", "override") for c in fx.report),
             "atz_hidden": False, "activities": "|".join(a.activities), "uuid": a.uuid,
@@ -210,7 +229,7 @@ def airspace_layer(report):
                        for a, _ in rows if a["ocnl"]),
         "see_above": sorted(see_above),
         "coast": [{k: v for k, v in c.items() if k in ("airspace", "note", "status",
-                                                         "chord_m", "coast_m")}
+                                                         "chord_m", "coast_m", "check")}
                   for c in coast_cases],
     }
     return [(a, p) for a, p in rows]
@@ -224,12 +243,13 @@ def run(log=print):
         gpkg.unlink()
     report = {"built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "sources": _sources()}
+    issues = Issues()
 
-    air = airspace_layer(report)
+    air = airspace_layer(report, issues)
     write(gpkg, "airspace", "Polygon", 4326, air, AIRSPACE_SCHEMA)
     log(f"airspace: {len(air)} ({time.time() - t0:.0f} s)")
 
-    zones = enr22.parse()
+    zones = enr22.parse(issues=issues)
     mrows = [({"name": z.name, "part": k, "lower_ft": lo, "upper_ft": up,
                "elevation_ft": z.elevation_ft}, p)
              for z in zones for k, lo, up, p in enr22.parts(z, zones)]
@@ -242,7 +262,7 @@ def run(log=print):
         write(gpkg, name, kind, 4326, rows, schema)
     log(f"bands: {report['bands']['cas_regions']} CAS regions ({time.time() - t0:.0f} s)")
 
-    sites = enr55.parse()
+    sites = enr55.parse(issues=issues)
     keep = [s for s in sites if s.kind in ("glider", "microlight", "parachute", "hang_glider")
             or s.training or s.unusual]
     srows = [({"kind": s.kind, "name": s.name, "elevation_ft": s.elevation_ft,
@@ -285,7 +305,7 @@ def run(log=print):
           {"aerodrome": str, "category": str, "source": str, "on_field": bool})
     report["aerodromes"] = {"by_category": dict(Counter(a.category for a in ads)), **adrep}
 
-    obs = list(obstacles.parse())
+    obs = list(obstacles.parse(issues=issues))
     obs = [r for r in obs if gb.in_gb(r[1].x, r[1].y)]
     obs, grouped = obstacle_groups.combine(obs)
     wf = obstacle_groups.wind_farms(obs)
@@ -315,8 +335,18 @@ def run(log=print):
     report["vrp"] = len(vrps)
 
     report["checks"] = _checks(report)
+    report["warnings"] = issues.as_dicts()
     (OUT / "report.json").write_text(json.dumps(report, indent=1, default=str))
     (OUT / "report.md").write_text(_markdown(report))
+    if issues:
+        log(f"\n*** {len(issues)} WARNINGS: the source data holds things the build does "
+            "not fully understand ***")
+        for i in report["warnings"]:
+            log(f"  {issue_line(i)}")
+    differ = [k for k, c in report["checks"].items() if not c["ok"]]
+    if differ:
+        log(f"counts differ from those checked on 2026-11-26: {', '.join(differ)} "
+            "(see the report)")
     log(f"aero build: {gpkg} ({time.time() - t0:.0f} s)")
     return report
 
@@ -359,7 +389,8 @@ def _checks(r):
     for k in ("glider", "microlight", "parachute", "hang_glider"):
         got[k] = r["sites"]["parsed"].get(k, 0)
     # D/R/P counts are of the AIXM selection before the chart limit and GB filter.
-    sel = Counter(S.layer(a) for a in aixm.parse())
+    quiet = Issues()  # already recorded by airspace_layer
+    sel = Counter(S.layer(a, quiet) for a in aixm.parse(issues=quiet))
     got["danger (D)"], got["restricted (R)"], got["prohibited (P)"] = \
         sel[S.DANGER], sel[S.RESTRICTED], sel[S.PROHIBITED]
     return {k: {"expected": v, "got": got[k], "ok": got[k] == v} for k, v in EXPECTED.items()}
@@ -367,6 +398,10 @@ def _checks(r):
 
 def _markdown(r):
     L = [f"# Aeronautical build report", "", f"Built {r['built']}.", ""]
+    w = r.get("warnings", [])
+    L += [f"## Warnings: {len(w)}", ""]
+    L += [f"- {issue_line(i)}" for i in w] or ["None: everything in the sources was understood."]
+    L += [""]
     L += ["## Count checks (PLAN 8)", "", "| Item | Expected | Got | |", "|---|---|---|---|"]
     for k, c in r["checks"].items():
         L.append(f"| {k} | {c['expected']} | {c['got']} | {'ok' if c['ok'] else '**FAIL**'} |")
@@ -386,7 +421,8 @@ def _markdown(r):
     L += ["", "### Coast-following boundaries (trap 2)", "",
           "| Airspace | Note | Result | Chord m | Coast m |", "|---|---|---|---|---|"]
     for c in a["coast"]:
-        L.append(f"| {c['airspace']} | {c['note'][:60]} | {c['status']} | "
+        status = c["status"] + (f" (check: {c['check']})" if c.get("check") else "")
+        L.append(f"| {c['airspace']} | {c['note'][:60]} | {status} | "
                  f"{c.get('chord_m', '')} | {c.get('coast_m', '')} |")
     L += ["", f"### NOTAM-only areas (broken boundary): {len(a['notam_only'])}", "",
           ", ".join(a["notam_only"]), "",

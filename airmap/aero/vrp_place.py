@@ -149,7 +149,8 @@ def obstructions(airspace_rows, band_layers, symbol_points, obstacles=()):
     airspace = rows("cas_band") + rows("prd_band")
     airspace += [g.boundary.buffer(edge) for g in rows("cas_region") + rows("matz_union")]
     airspace += [to_m(g).boundary.buffer(edge) for a, g in airspace_rows
-                 if a["layer"] in ("atz", "tmz", "rmz", "danger", "restricted", "prohibited")
+                 if a["layer"] in ("atz", "tmz", "rmz", "danger", "restricted", "prohibited",
+                                   "unclassified")
                  and not a["atz_hidden"]]
     strip = [g.buffer(2.0 * M_PER_MM, quad_segs=2) for g in rows("cas_label_line")]
     symbols = [to_m(Point(g.x, g.y)).buffer(2.0 * M_PER_MM, quad_segs=2) for g in symbol_points]

@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 
 from shapely.geometry import Point
 
+from airmap.issues import flag
 from airmap.paths import SRC
 
 NS = {"aixm": "http://www.aixm.aero/schema/5.1", "gml": "http://www.opengis.net/gml/3.2"}
@@ -33,7 +34,7 @@ def feet(el):
     return v
 
 
-def parse(path=None):
+def parse(path=None, issues=None):
     """Yield (attrs, Point(lon, lat)) for every obstacle drawn on the chart."""
     for _, el in ET.iterparse(path or source(), events=("end",)):
         if el.tag != f"{{{NS['aixm']}}}VerticalStructure":
@@ -43,27 +44,35 @@ def parse(path=None):
         if typ in EXCLUDE:
             el.clear()
             continue
-        pos = ts.find(".//aixm:ElevatedPoint/gml:pos", NS)
-        lat, lon = map(float, pos.text.split()[:2])  # EPSG:4326 lat/lon order
-        elev = feet(ts.find(".//aixm:ElevatedPoint/aixm:elevation", NS))
-        agl = feet(ts.find(".//aixm:part//aixm:verticalExtent", NS))
-        lit = ts.findtext("aixm:lighted", "", NS) == "YES"
-        group = ts.findtext("aixm:group", "", NS) == "YES"
-        note = ts.findtext(".//aixm:note", "", NS)
-        remark = ""
-        if "outputremark:" in note:
-            remark = note.split("outputremark:", 1)[1].split(", group:")[0].strip()
-        if typ == "WINDMILL":
-            cls = "turbine"
-        elif agl >= 1000:
-            cls = "high"
-        elif group:
-            cls = "multiple"
-        else:
-            cls = "single"
-        yield ({"cls": cls, "type": typ, "elev_ft": int(round(elev)), "agl_ft": int(round(agl)),
-                "lit": lit, "remark": remark}, Point(lon, lat))
+        try:
+            yield _obstacle(ts, typ)
+        except (ValueError, AttributeError) as e:
+            flag(issues, e, "obstacles", ts.findtext("aixm:name", "", NS) or "unnamed",
+                 "OBSTACLE NOT DRAWN")
         el.clear()
+
+
+def _obstacle(ts, typ):
+    pos = ts.find(".//aixm:ElevatedPoint/gml:pos", NS)
+    lat, lon = map(float, pos.text.split()[:2])  # EPSG:4326 lat/lon order
+    elev = feet(ts.find(".//aixm:ElevatedPoint/aixm:elevation", NS))
+    agl = feet(ts.find(".//aixm:part//aixm:verticalExtent", NS))
+    lit = ts.findtext("aixm:lighted", "", NS) == "YES"
+    group = ts.findtext("aixm:group", "", NS) == "YES"
+    note = ts.findtext(".//aixm:note", "", NS)
+    remark = ""
+    if "outputremark:" in note:
+        remark = note.split("outputremark:", 1)[1].split(", group:")[0].strip()
+    if typ == "WINDMILL":
+        cls = "turbine"
+    elif agl >= 1000:
+        cls = "high"
+    elif group:
+        cls = "multiple"
+    else:
+        cls = "single"
+    return ({"cls": cls, "type": typ, "elev_ft": int(round(elev)), "agl_ft": int(round(agl)),
+             "lit": lit, "remark": remark}, Point(lon, lat))
 
 
 SCHEMA = {"cls": str, "type": str, "elev_ft": int, "agl_ft": int, "lit": bool, "remark": str}

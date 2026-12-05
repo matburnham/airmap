@@ -1,12 +1,15 @@
 """Which airspaces are drawn (PLAN 2.4, 5.6, 6.1, 6.2).
 
 SELECTION maps (type, localType, activity) to a chart layer, or to None (not drawn,
-with the reason). Any combination not listed fails the build, so a new kind of
-airspace in a later AIRAC cycle is looked at before it is drawn or dropped.
+with the reason). A combination that is not listed, a new kind of airspace in a later
+AIRAC cycle, is drawn as UNCLASSIFIED and reported, so that nothing is dropped without
+being looked at (airmap.issues).
 Seeded from the 2026-11-26 file (every combination present is listed).
 """
 
 import re
+
+from airmap.issues import flag
 
 CAS = "cas"            # controlled airspace: CTA, CTR, TMA (class letter, limits, banding)
 ATZ = "atz"
@@ -17,6 +20,7 @@ RESTRICTED = "restricted"
 DANGER = "danger"
 PARACHUTE = "parachute"
 HANGGLIDING = "hang_glider"
+UNCLASSIFIED = "unclassified"  # not in SELECTION: drawn conspicuously, with a warning
 
 # (type, localType, activities joined by "|") -> (layer or None, reason)
 SELECTION = {
@@ -73,27 +77,35 @@ class SelectionError(KeyError):
     pass
 
 
-def layer(a):
-    """Chart layer for an Airspace, or None. Unknown combinations raise."""
+def layer(a, issues=None):
+    """Chart layer for an Airspace, or None."""
     try:
         return SELECTION[a.key][0]
     except KeyError:
-        raise SelectionError(f"unmapped airspace combination {a.key} ({a.name})") from None
+        flag(issues, SelectionError(f"unmapped airspace combination {a.key} ({a.name})"),
+             "AIXM", a.name, "drawn as an unclassified area, if within the chart limit")
+        return UNCLASSIFIED
 
 
-def within_chart_limit(a):
+def within_chart_limit(a, issues=None):
     """Legend rule (PLAN 2.4): shown if the base is at or below 5000 ft ALT; a base of
-    FL55 is also shown unless a minimum altitude above 5000 ft applies."""
+    FL55 is also shown unless a minimum altitude above 5000 ft applies. When in doubt
+    (and warned) the airspace is shown."""
     lo = a.lower
-    if lo is None:
-        raise SelectionError(f"{a.name}: drawn layer without limits")
+    if lo is None or lo.uom == "?":
+        flag(issues, SelectionError(f"{a.name}: drawn layer without a usable base"),
+             "AIXM", a.name, "drawn: check whether it belongs on the chart")
+        return True
     if lo.uom == "FT":
         return lo.value <= CHART_TOP_FT
     if lo.value < 55:
         return True
     if lo.value == 55:
         if a.minimum is not None and a.minimum.uom != "FT":
-            raise SelectionError(f"{a.name}: minimum limit in {a.minimum.uom}, expected FT")
+            flag(issues, SelectionError(f"{a.name}: minimum limit in {a.minimum.uom}, "
+                                        "expected FT"),
+                 "AIXM", a.name, "drawn: check the FL55 minimum altitude")
+            return True
         return a.minimum is None or a.minimum.value <= CHART_TOP_FT
     return False
 

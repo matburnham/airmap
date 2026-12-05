@@ -55,7 +55,7 @@ def test_lakenheath_mildenhall_joined(zones):
     assert m > 150  # widened stubs and the eastern join
 
 
-def test_changed_remark_fails(tmp_path, monkeypatch):
+def test_changed_remark_is_strict_without_a_collector(tmp_path, monkeypatch):
     ov = yaml.safe_load(enr22.OVERRIDES.read_text())
     ov["Warton"]["remark_starts"] = "Something else"
     f = tmp_path / "ov.yaml"
@@ -67,7 +67,7 @@ def test_changed_remark_fails(tmp_path, monkeypatch):
 
 def test_unreviewed_non_standard_remark_fails(tmp_path, monkeypatch):
     """Middle Wallop's 'Non-standard reference point' is reviewed; without its entry
-    the build fails rather than drawing a standard zone silently."""
+    a strict parse raises rather than drawing a standard zone silently."""
     ov = yaml.safe_load(enr22.OVERRIDES.read_text())
     del ov["Middle Wallop"]
     f = tmp_path / "ov.yaml"

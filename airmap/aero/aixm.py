@@ -11,7 +11,8 @@ EPSG:4326 (lon, lat). Geometry rules, each checked against the 2026-11-26 file:
   sweeps end - start literally, so signs and values beyond +-180 matter (e.g.
   Portland ATZ -91.9 -> 255.2, Lee-on-Solent ATZ 20.6 -> -247.1).
 - CircleByCenterPoint: full circle.
-Radii in [nmi_i], m or [ft_i]. Anything else fails the build.
+Radii in [nmi_i], m or [ft_i]. Anything else is reported (airmap.issues): the airspace
+is drawn if its shape can still be made, and listed as not drawn otherwise.
 
 Vertex notes are kept: "then along the coastline" and similar mark a chord that
 should follow the coast (trap 2, fixed in airmap.aero.coast).
@@ -23,6 +24,7 @@ from dataclasses import dataclass, field
 from pyproj import Geod
 from shapely.geometry import Polygon
 
+from airmap.issues import flag
 from airmap.paths import SRC
 
 NS = {"aixm": "http://www.aixm.aero/schema/5.1", "gml": "http://www.opengis.net/gml/3.2"}
@@ -147,37 +149,58 @@ def _segment(seg):
     raise AixmError(f"unrecognised geometry primitive {tag}")
 
 
-def parse(path=None):
-    """Yield every Airspace in the file."""
+def _checked_limit(vol, which, issues, name):
+    try:
+        return _limit(vol, which)
+    except ValueError as e:
+        flag(issues, e, "AIXM", name, f"drawn if possible; its {which} limit prints as '?'")
+        return Limit(0.0, "?", "?")
+
+
+def _airspace(el, ts, vol, issues, name):
+    notes = [(_text(n, "aixm:purpose"), " ".join((t.text or "").strip()
+              for t in n.iterfind(".//aixm:note", NS)))
+             for n in ts.findall("aixm:annotation/aixm:Note", NS)]
+    if vol.find(".//gml:interior", NS) is not None:
+        flag(issues, AixmError(f"{name}: interior ring"), "AIXM", name,
+             "outline drawn without the hole")
+    segs = [_segment(s) for s in vol.iterfind(
+        "aixm:horizontalProjection//gml:exterior//gml:segments/*", NS)]
+    return Airspace(
+        uuid=_text(el, "gml:identifier"),
+        type=_text(ts, "aixm:type"),
+        local_type=_text(ts, "aixm:localType"),
+        designator=_text(ts, "aixm:designator"),
+        name=_text(ts, "aixm:name"),
+        classes=[c.text for c in ts.iterfind(".//aixm:classification", NS) if c.text],
+        activities=sorted({a.text for a in ts.iterfind(".//aixm:activity", NS) if a.text}),
+        lower=_checked_limit(vol, "lower", issues, name),
+        upper=_checked_limit(vol, "upper", issues, name),
+        minimum=_checked_limit(vol, "minimum", issues, name),
+        notes=notes, segments=segs,
+        activation=[" ".join((t.text or "").strip() for t in n.iterfind(".//aixm:note", NS))
+                    for n in ts.findall("aixm:activation/aixm:AirspaceActivation/"
+                                        "aixm:annotation/aixm:Note", NS)])
+
+
+def parse(path=None, issues=None):
+    """Yield every Airspace in the file (one per volume)."""
     for _, el in ET.iterparse(path or source(), events=("end",)):
         if el.tag != A + "Airspace":
             continue
         ts = el.find("aixm:timeSlice/aixm:AirspaceTimeSlice", NS)
+        name = _text(ts, "aixm:name")
         vols = ts.findall(".//aixm:AirspaceVolume", NS)
         if len(vols) != 1:
-            raise AixmError(f"{_text(ts, 'aixm:name')}: {len(vols)} volumes")
-        vol = vols[0]
-        notes = [(_text(n, "aixm:purpose"), " ".join((t.text or "").strip()
-                  for t in n.iterfind(".//aixm:note", NS)))
-                 for n in ts.findall("aixm:annotation/aixm:Note", NS)]
-        if vol.find(".//gml:interior", NS) is not None:
-            raise AixmError(f"{_text(ts, 'aixm:name')}: interior ring")
-        segs = [_segment(s) for s in vol.iterfind(
-            "aixm:horizontalProjection//gml:exterior//gml:segments/*", NS)]
-        yield Airspace(
-            uuid=_text(el, "gml:identifier"),
-            type=_text(ts, "aixm:type"),
-            local_type=_text(ts, "aixm:localType"),
-            designator=_text(ts, "aixm:designator"),
-            name=_text(ts, "aixm:name"),
-            classes=[c.text for c in ts.iterfind(".//aixm:classification", NS) if c.text],
-            activities=sorted({a.text for a in ts.iterfind(".//aixm:activity", NS) if a.text}),
-            lower=_limit(vol, "lower"), upper=_limit(vol, "upper"),
-            minimum=_limit(vol, "minimum"),
-            notes=notes, segments=segs,
-            activation=[" ".join((t.text or "").strip() for t in n.iterfind(".//aixm:note", NS))
-                        for n in ts.findall("aixm:activation/aixm:AirspaceActivation/"
-                                            "aixm:annotation/aixm:Note", NS)])
+            flag(issues, AixmError(f"{name}: {len(vols)} volumes"), "AIXM", name,
+                 "each volume drawn as a separate airspace" if vols else "NOT DRAWN")
+        for vol in vols:
+            try:
+                a = _airspace(el, ts, vol, issues, name)
+            except (ValueError, AttributeError, KeyError, IndexError) as e:
+                flag(issues, e, "AIXM", name, "NOT DRAWN: shape not understood")
+                continue
+            yield a
         el.clear()
 
 
@@ -215,14 +238,16 @@ def _end_vertex(seg, last):
     return None
 
 
-def _snap(p, v):
+def _snap(p, v, issues=None, name=""):
     _, _, d = GEOD.inv(p[0], p[1], v[0], v[1])
     if d > SNAP_M:
-        raise AixmError(f"arc end {d:.0f} m from its neighbouring vertex")
+        flag(issues, AixmError(f"arc end {d:.0f} m from its neighbouring vertex"),
+             "AIXM", name, "drawn with the arc as computed: SHAPE MAY BE WRONG")
+        return p
     return v
 
 
-def ring(segments, chord=None):
+def ring(segments, chord=None, issues=None, name=""):
     """Exterior ring as (lon, lat) tuples. `chord(i, j, p, q)` may return a list of
     points replacing the straight edge from vertex p to vertex q (coast fix); i and j
     index the segments holding p and q."""
@@ -241,9 +266,9 @@ def ring(segments, chord=None):
             prev = _end_vertex(segments[si - 1], last=True)
             nxt = _end_vertex(segments[(si + 1) % len(segments)], last=False)
             if prev is not None:
-                arc[0] = _snap(arc[0], prev)
+                arc[0] = _snap(arc[0], prev, issues, name)
             if nxt is not None:
-                arc[-1] = _snap(arc[-1], nxt)
+                arc[-1] = _snap(arc[-1], nxt, issues, name)
             pts += [(p, "arcpt", None, si) for p in arc]
         else:
             # The edge from a segment's last vertex to the next segment's first is not
@@ -278,11 +303,11 @@ def ring(segments, chord=None):
     return clean
 
 
-def polygon(a, chord=None, repairs=None):
+def polygon(a, chord=None, repairs=None, issues=None):
     """Shapely polygon for an Airspace. An invalid ring (e.g. a coast walk touching
     the published boundary) is repaired by keeping its largest part; the area lost is
     appended to `repairs` so the build report shows it."""
-    poly = Polygon(ring(a.segments, chord))
+    poly = Polygon(ring(a.segments, chord, issues, a.name))
     if not poly.is_valid:
         from shapely.validation import make_valid
         fixed = make_valid(poly)

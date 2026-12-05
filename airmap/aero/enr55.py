@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from airmap.issues import flag
 from airmap.paths import CACHE
 
 PAIR = re.compile(r'<span class="SD"[^>]*>(.*?)</span>\s*<span class="sdParams"[^>]*>(.*?)</span>',
@@ -72,10 +73,19 @@ class Site:
         return self.elevation_ft + agl
 
     @property
+    def needs_winch_label(self):
+        # Winch sites need elevation and upper limit to give the cable altitude;
+        # aerotow-only (T) glider sites are notified without an upper limit.
+        return self.winch or self.kind == "hang_glider"
+
+    @property
     def winch_label(self):
-        """'/n.n' thousands of ft, rounded up (Brighstone 2550 -> '/2.6')."""
+        """'/n.n' thousands of ft, rounded up (Brighstone 2550 -> '/2.6'); '/?' for a
+        cable whose altitude cannot be worked out."""
         t = self.winch_top_ft
-        return None if t is None else f"/{math.ceil(t / 100) / 10:.1f}"
+        if t is None:
+            return "/?" if self.needs_winch_label else None
+        return f"/{math.ceil(t / 100) / 10:.1f}"
 
 
 def source():
@@ -98,7 +108,7 @@ def _kind(name):
     raise Enr55Error(f"site kind not recognised: {name!r}")
 
 
-def parse(path=None):
+def parse(path=None, issues=None):
     s = Path(path or source()).read_text(encoding="utf-8")
     t0 = s.find("<table")
     rows = re.findall(r"<tr\b.*?</tr>", s[t0:s.find("</table>", t0)], re.S)
@@ -120,9 +130,14 @@ def parse(path=None):
         lon_s = f.get("GEO_LONG") or f.get("GEO_LONG_ARC")
         m1 = re.fullmatch(r"(\d{6}(?:\.\d+)?)([NS])", lat_s or "")
         m2 = re.fullmatch(r"(\d{7}(?:\.\d+)?)([EW])", lon_s or "")
-        if not (m1 and m2):
-            raise Enr55Error(f"{name}: position not understood ({lat_s!r}, {lon_s!r})")
-        site = Site(_kind(name), name, _dms(m2.group(1), m2.group(2), 3),
+        try:
+            if not (m1 and m2):
+                raise Enr55Error(f"{name}: position not understood ({lat_s!r}, {lon_s!r})")
+            kind = _kind(name)
+        except Enr55Error as e:
+            flag(issues, e, "ENR 5.5", name, "SITE NOT DRAWN")
+            continue
+        site = Site(kind, name, _dms(m2.group(1), m2.group(2), 3),
                     _dms(m1.group(1), m1.group(2), 2))
         marks = set(re.findall(r"\(([^)]*)\)", name))
         site.winch = bool(marks & {"W", "W AND T", "W & T"})
@@ -143,16 +158,19 @@ def parse(path=None):
         out.append(site)
     counts = {k: sum(1 for s in out if s.kind == k) for k in EXPECTED}
     if counts != EXPECTED:
-        raise Enr55Error(f"site counts {counts}, expected {EXPECTED}: review ENR 5.5")
+        flag(issues, Enr55Error(f"site counts {counts}, expected {EXPECTED}: review ENR 5.5"),
+             "ENR 5.5", "site table", "the sites understood are drawn: compare the table")
     # Winch sites need both to give the cable altitude; aerotow-only (T) glider sites
     # are notified without an upper limit.
-    missing = [s.name for s in out if (s.winch or s.kind == "hang_glider")
-               and (s.elevation_ft is None or s.upper is None)]
-    if missing:
-        raise Enr55Error(f"winch sites without elevation or upper limit: {missing}")
-    # ... and the upper limit must be in feet above the site, or there is no label.
-    unlabelled = [s.name for s in out if (s.winch or s.kind == "hang_glider")
-                  and s.winch_top_ft is None]
-    if unlabelled:
-        raise Enr55Error(f"winch sites whose upper limit is not FT AGL: {unlabelled}")
+    for s in out:
+        if not s.needs_winch_label:
+            continue
+        if s.elevation_ft is None or s.upper is None:
+            problem = f"winch sites without elevation or upper limit: {s.name}"
+        elif s.winch_top_ft is None:
+            problem = f"winch sites whose upper limit is not FT AGL: {s.name}"
+        else:
+            continue
+        flag(issues, Enr55Error(problem), "ENR 5.5", s.name,
+             "drawn with the cable altitude as '/?'")
     return out

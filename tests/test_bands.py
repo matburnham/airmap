@@ -96,6 +96,9 @@ def test_label_line_runs_along_the_wide_band():
 def test_short_names():
     assert B.short_name("SOLENT CTA 2") == "SOLENT CTA"
     assert B.short_name("LONDON TMA 14") == "LTMA"
+    assert B.short_name("MANCHESTER TMA 1") == "MTMA"
+    assert B.short_name("SCOTTISH TMA") == "STMA"
+    assert B.short_name("CHANNEL ISLANDS TMA NORTH") == "CHANNEL ISLANDS TMA NORTH"
     assert B.short_name("BRISTOL CTR") == "BRISTOL CTR"
 
 

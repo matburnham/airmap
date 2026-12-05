@@ -6,11 +6,14 @@
 A4 landscape, both panels at 1:250,000. Local review only: the PDF embeds the chart scan (PLAN 9).
 Rebuild: bin/airmap --sh "python3 -m airmap.render.chart_sheet [squares]"
 """
+import json
 import sys
+import textwrap
 
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem,
                        QgsLayoutExporter, QgsLayoutSize, QgsPrintLayout, QgsProject,
                        QgsRectangle, QgsReferencedRectangle, QgsUnitTypes)
+from qgis.PyQt.QtGui import QColor
 
 from airmap.build.area import SCALE, Area
 from airmap.paths import BUILD
@@ -41,6 +44,24 @@ Changed since round 4
 
 Lighting is as in the NATS obstacle data.
 """
+
+
+WARNINGS_SHOWN = 8
+
+
+def warning_text():
+    """The build's warnings (airmap.issues), to be printed on the sheet: a sheet must
+    not look complete when the build did not understand all of its sources."""
+    report = BUILD / "aero" / "report.json"
+    found = json.loads(report.read_text()).get("warnings", []) if report.exists() else []
+    if not found:
+        return ""
+    out = [f"WARNING: {len(found)} items in the source data were not fully understood.",
+           "Check them against the AIP before using this sheet."]
+    out += [textwrap.fill(f"- {i['item']}: {i['effect']}", 55) for i in found[:WARNINGS_SHOWN]]
+    if len(found) > WARNINGS_SHOWN:
+        out.append(f"...and {len(found) - WARNINGS_SHOWN} more: build/aero/report.md")
+    return "\n".join(out) + "\n\n"
 
 
 def chart_layers(P, names=True):
@@ -96,8 +117,9 @@ def page(sq):
     ours = chart_layers(P)
     CS.add_map(layout, crs, area, ours, xs[1], y1, size, "Ours")
     nx = xs[1] + size + CS.GAP
-    CS.add_label(layout, NOTES, nx, y1, PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M,
-                 S.text_format(6))
+    warned = warning_text()
+    CS.add_label(layout, warned + NOTES, nx, y1, PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M,
+                 S.text_format(6, QColor(200, 0, 0) if warned else None, bold=bool(warned)))
     y2 = y1 + size + CS.CAP_H + CS.GAP
     listing = AS.square_listing(area)
     half = (len(listing) + 1) // 2
