@@ -22,9 +22,10 @@ WIND_LINK_M = 1000.0
 WIND_MIN = 3
 MAJOR_WIND_MIN = 10
 CABLE_MAX_M = 2500.0
-# Masts and other structures closer than this are drawn as one multiple-obstacle symbol:
-# their symbols (up to 4.4 mm wide, 250 m per mm) would overlap.
-GROUP_LINK_M = 500.0
+# Masts and other structures within this distance of a higher one are drawn with it as
+# one multiple-obstacle symbol (round 6: 6 mm on paper, about the width of the height
+# figures; was 500 m).
+GROUP_REACH_M = 1500.0
 
 TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
@@ -81,22 +82,32 @@ def wind_farms(rows):
 
 def combine(rows):
     """Merge neighbouring obstacles into one multiple-obstacle point (legend: grouped
-    obstacles). Turbines (wind farms) and transmission-line points (cables) are left
-    alone. The group takes the position, elevation and height of its highest member
-    (AMSL), is lit if any member is lit, and keeps the class 'high' if any member is
-    1000 ft AGL or more. Returns (rows, [description of each group])."""
+    obstacles). Taken highest first, each obstacle takes in every remaining one within
+    GROUP_REACH_M, so the printed height is always the highest and a string of masts
+    does not chain into one symbol far from its members. Turbines (wind farms) and
+    transmission-line points (cables) are left alone. The group stands at its highest
+    member (AMSL) with that member's height, is lit if any member is lit, and keeps the
+    class 'high' if any member is 1000 ft AGL or more. Returns (rows, [description of
+    each group])."""
     def eligible(a):
         return a["cls"] != "turbine" and a["type"] != "TRANSMISSION_LINE"
     mine = [r for r in rows if eligible(r[0])]
     out = [r for r in rows if not eligible(r[0])]
     notes = []
     pts = _metric(mine) if mine else []
-    for g in (_clusters(pts, GROUP_LINK_M) if pts else []):
-        if len(g) == 1:
-            out.append(mine[g[0]])
+    tree = STRtree(pts) if pts else None
+    taken = set()
+    for i in sorted(range(len(mine)), key=lambda i: (-mine[i][0]["elev_ft"], i)):
+        if i in taken:
             continue
-        members = [mine[i] for i in g]
-        top, point = max(members, key=lambda r: r[0]["elev_ft"])
+        near = [int(j) for j in tree.query(pts[i].buffer(GROUP_REACH_M * 1.01))
+                if j not in taken and j != i and pts[j].distance(pts[i]) <= GROUP_REACH_M]
+        taken.update([i, *near])
+        if not near:
+            out.append(mine[i])
+            continue
+        members = [mine[i]] + [mine[j] for j in sorted(near)]
+        top, point = mine[i]
         high = any(a["cls"] == "high" for a, _ in members)
         lit = any(a["lit"] for a, _ in members)
         out.append(({**top, "cls": "high" if high else "multiple", "lit": lit}, point))

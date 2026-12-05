@@ -19,8 +19,9 @@ from qgis.core import (Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSym
 from qgis.PyQt.QtCore import QSizeF, Qt
 from qgis.PyQt.QtGui import QColor, QFont
 
-from airmap.aero.vrp_place import (FIGURES_GAP_MM, MARKER_MM, OBSTACLE_MM, PAD_X_MM,
-                                  PAD_Y_MM, TAG_MM)
+from airmap.dimensions import (FIGURES_GAP_MM, LANDMARK_MM, OBSTACLE_MM, OBSTACLE_PT,
+                               SEA_MAX_SPACING_PT, SEA_PT, VRP_MARKER_MM, VRP_PAD_MM, VRP_PT,
+                               VRP_TAG_MM as TAG_MM, WATER_NAME_PT)
 
 SYMBOLS = Path(__file__).parent / "symbols"
 FONT = "Fira Sans"
@@ -30,9 +31,12 @@ C = {
     "sea": QColor(196, 224, 240),
     "land": QColor(255, 255, 255),
     "foreshore": QColor(172, 205, 222),  # darker than the sea, to low water (legend)
-    "relief": {200: QColor(255, 251, 222), 400: QColor(254, 244, 196),
-               600: QColor(252, 235, 166), 800: QColor(248, 223, 138),
-               1000: QColor(242, 208, 112), 1400: QColor(228, 184, 84)},
+    # Relief tints as measured on the CAA chart scan over our own bands (round 6; five
+    # squares agree within 2 levels), lifted so that the scan's white is white. The
+    # 1400 ft tint is not on any square with a clean sample: extrapolated.
+    "relief": {200: QColor(255, 255, 242), 400: QColor(255, 251, 221),
+               600: QColor(251, 250, 167), 800: QColor(248, 234, 115),
+               1000: QColor(246, 219, 93), 1400: QColor(238, 198, 70)},
     "contour": QColor(196, 150, 90),
     "wood": QColor(190, 224, 170),
     "urban": QColor(182, 182, 182),      # CAA: built-up areas grey (yellow is relief)
@@ -57,15 +61,13 @@ C = {
 }
 
 
-SEA_SPACING_PT = 7.0   # letter spacing of large water names
 COAST_MM = 0.12        # high water line (organiser, round 4: 0.22 was too thick)
-LANDMARK_MM = 3.2      # lighthouse and windmill symbols
-OBSTACLE_PT = 8.0      # obstacle height figures (organiser, round 4: bigger)
 
 
-# VRP symbol and name box (mm, pt). The box position and size per VRP come from the
-# aero build (airmap/aero/vrp_place.py). debug_alpha > 0 shows the obstacle footprint.
-VRP = {"marker": MARKER_MM, "size": 6, "pad": (PAD_X_MM, PAD_Y_MM), "debug_alpha": 0}
+# VRP symbol and name box. The box position and size per VRP come from the aero build
+# (airmap/aero/vrp_place.py). debug_alpha > 0 shows the obstacle footprint.
+VRP = {"marker": VRP_MARKER_MM, "stroke": 0.25, "size": VRP_PT, "pad": VRP_PAD_MM,
+       "debug_alpha": 0}
 
 
 def fill(color, outline=None, width=0.0):
@@ -332,7 +334,7 @@ def style(lyr, name):
         # Bays, seas and lakes: blue italic, centred where the build put them; shown
         # only where there is room.
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        s = pal('"name"', text_format(6, C["water_name"], italic=True, halo=0.3),
+        s = pal('"name"', text_format(WATER_NAME_PT, C["water_name"], italic=True, halo=0.3),
                 Qgis.LabelPlacement.OverPoint, priority="3")
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
@@ -340,9 +342,9 @@ def style(lyr, name):
     elif name == "sea_name":
         # Large waters (THE SOLENT): blue capitals spread along the water (round 3).
         lyr.setRenderer(single(QgsLineSymbol([line(QColor(0, 0, 0, 0), 0.0)])))
-        tf = text_format(9, C["water_name"], italic=False, halo=0.3)
+        tf = text_format(SEA_PT, C["water_name"], italic=False, halo=0.3)
         f = tf.font()
-        f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, SEA_SPACING_PT)
+        f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, SEA_MAX_SPACING_PT)
         tf.setFont(f)
         s = pal('upper("name")', tf, Qgis.LabelPlacement.Curved, priority="8")
         # The build chooses the spacing from the length of water available.
@@ -419,10 +421,10 @@ def style(lyr, name):
         circ = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, VRP["marker"])
         circ.setColor(QColor(255, 255, 255))
         circ.setStrokeColor(C["aero"])
-        circ.setStrokeWidth(0.35)
+        circ.setStrokeWidth(VRP["stroke"])
         cross = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Cross, VRP["marker"])
         cross.setStrokeColor(C["aero"])
-        cross.setStrokeWidth(0.35)
+        cross.setStrokeWidth(VRP["stroke"])
         # Invisible rectangle covering box and tag: point symbols are label obstacles,
         # so other names keep clear of the box (QGIS ignores label backgrounds there).
         foot = QgsEllipseSymbolLayer()

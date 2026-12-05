@@ -165,3 +165,11 @@ def test_a_circle_is_cut_into_two_reading_directions():
     parts = B.orient(ring)
     assert len(parts) == 2
     assert abs(sum(p.length for p in parts) - ring.length) < 100
+
+
+def test_solid_areas_are_hatched_all_over():
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+    small = box(0, 0, 4000, 4000)
+    band = unary_union([g for _, g in B.prd_bands([], [small])])
+    assert abs(band.area - small.area) < 1e4

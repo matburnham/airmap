@@ -54,3 +54,14 @@ def test_neighbouring_masts_become_one_multiple_symbol():
     assert len(got) == 3 and len(notes) == 1
     (a, p), = group
     assert (a["elev_ft"], a["agl_ft"], a["lit"], p.x) == (1080, 630, True, -1.3704)
+
+
+def test_a_string_of_masts_does_not_chain():
+    from shapely.geometry import Point
+    def mast(elev, lon):
+        return ({"cls": "single", "type": "TOWER", "elev_ft": elev, "agl_ft": 400,
+                 "lit": False}, Point(lon, 51.0))
+    # about 1.2 km between neighbours: the middle one joins the highest, the third stays
+    got, _ = G.combine([mast(900, -1.000), mast(500, -0.983), mast(700, -0.966)])
+    assert sorted((a["elev_ft"], a["cls"]) for a, _ in got) == [(700, "single"),
+                                                                (900, "multiple")]

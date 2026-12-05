@@ -24,6 +24,7 @@ from qgis.core import (Qgis, QgsFillSymbol, QgsFontMarkerSymbolLayer, QgsSimpleL
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 
+from airmap.dimensions import CAS_PT
 from airmap.render import style as S
 
 FONT_C = S.FONT_C
@@ -57,7 +58,7 @@ TEXT = {"A": rgba(150, 20, 90), "C": rgba(60, 52, 150), "D": rgba(60, 52, 150),
 # Organiser, round 2: airspace labels and aerodrome names twice the round 1 size;
 # round 3: airspace labels back to two thirds of that; round 4: aerodrome names two
 # thirds too.
-LABEL_PT = {"cas": 9.33, "prd": 8.67, "aerodrome": 7.9, "site": 8.0, "small": 5.0,
+LABEL_PT = {"cas": CAS_PT, "prd": 8.67, "aerodrome": 7.9, "site": 8.0, "small": 5.0,
             "disused": 6.0, "rmz": 8.0}
 HALO = 0.45
 
@@ -89,6 +90,7 @@ def _nofill(outline, width, style=Qt.SolidLine):
 # Dot size and spacing, mm (organiser, round 1: fewer, larger dots).
 # Round 4: 10% smaller, with a gap about equal to the dot.
 DOTS = {"atz": (1.44, 2.9), "matz": (1.35, 2.7)}
+RUNWAY_MM, RUNWAY_EDGE_MM = 0.45, 0.15
 PRD_LINE_MM, PRD_NOTAM_MM = 0.6, 0.75   # round 4: half as thick again
 
 
@@ -314,16 +316,27 @@ def style(lyr, name):
             QgsProperty.fromExpression("\"farm\" = 0 OR \"farm_top\""))
         _labels(lyr, s)
     elif name == "runway":
-        # On a filled field the runway is white (organiser, round 4).
-        items = [("on field", "\"on_field\"",
-                  QgsLineSymbol([S.line(QColor(255, 255, 255), 0.8, cap=Qt.FlatCap)]))]
+        # On a filled field the runway is white (round 4), thin, edged in the colour
+        # of the aerodrome (round 6).
+        def edged(col):
+            sym = QgsLineSymbol([S.line(col, RUNWAY_MM + 2 * RUNWAY_EDGE_MM, cap=Qt.FlatCap),
+                                 S.line(QColor(255, 255, 255), RUNWAY_MM, cap=Qt.FlatCap)])
+            sym.symbolLayer(0).setRenderingPass(0)
+            sym.symbolLayer(1).setRenderingPass(1)
+            return sym
+        items = [(f"on field {label}", f"\"on_field\" AND {expr}", edged(col))
+                 for label, expr, col in [
+                     ("military", "\"category\" = 'military'", AC["gov"]),
+                     ("other", "\"category\" <> 'military'", AC["civil"])]]
         for label, expr, col in [
                 ("civil", "\"category\" IN ('licensed','unlicensed')", AC["civil"]),
                 ("government", "\"category\" = 'military'", AC["gov"]),
                 ("disused", "\"category\" = 'disused'", AC["disused"])]:
             items.append((label, f"{expr} AND NOT \"on_field\"",
                           QgsLineSymbol([S.line(col, 1.0, cap=Qt.FlatCap)])))
-        lyr.setRenderer(S.rules(items))
+        renderer = S.rules(items)
+        renderer.setUsingSymbolLevels(True)   # no edge across a crossing runway
+        lyr.setRenderer(renderer)
     elif name == "field":
         # Field limits (legend: "field limits with hard runway pattern"), OSM outline.
         items = []

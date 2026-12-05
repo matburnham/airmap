@@ -13,6 +13,7 @@ Recipes are in generalise.py; the numbers here are the Phase 1 starting values.
 from shapely import unary_union
 from shapely.geometry import Point, box
 
+from airmap import dimensions as D
 from airmap.paths import SRC
 from airmap.build import generalise as G
 from airmap.build import waters
@@ -397,8 +398,9 @@ def roundabouts(b):
 # water they name and in the right order along the coast (round 3: Compton Bay had
 # pushed Freshwater Bay below it). Names are wrapped, which makes narrow boxes that fit
 # nearer their own bay. Box estimates for 6 pt italic at 1:250,000.
-NAME_WRAP = 10
-NAME_CHAR_M, NAME_LINE_M, NAME_REACH_M = 260.0, 660.0, 2500.0  # further would mislead
+NAME_WRAP = D.WATER_NAME_WRAP
+NAME_CHAR_M, NAME_LINE_M = D.WATER_CHAR_MM * D.M_PER_MM, D.WATER_LINE_MM * D.M_PER_MM
+NAME_REACH_M = 2500.0              # further would mislead
 NAME_STEP_M = 200.0
 NAME_DRY_FRACTION = (0.0, 0.12)   # share of a box allowed on land, tried in turn
 
@@ -531,8 +533,8 @@ def obstacle_boxes():
     return out
 
 
-# Half the side of the ground a landmark symbol covers (LANDMARK_MM in the style).
-LANDMARK_HALF_M = 1.6 * 250
+# Half the side of the ground a landmark symbol covers.
+LANDMARK_HALF_M = D.LANDMARK_MM / 2 * D.M_PER_MM
 
 
 def landmark_boxes(path):
@@ -566,7 +568,7 @@ def vrp_boxes():
         p = g.geoms[0] if hasattr(g, "geoms") else g
         p = Point(*t.transform(p.x, p.y))
         out.append(V.footprint(p, a["dx"], a["top"], a["w"], a["h"]))
-        out.append(p.buffer(V.MARKER_MM / 2 * 250))
+        out.append(p.buffer(D.VRP_MARKER_MM / 2 * D.M_PER_MM))
     return out
 
 
@@ -662,9 +664,9 @@ def sea_names(b, land, clip):
     return waters.large(rows, clip.difference(land), clip)
 
 
-# Half the width of the strip in which airspace labels run (a 9.33 pt label, about
-# 4 mm high): bay names keep out of it, or the renderer drops them.
-CAS_STRIP_M = 2.0 * 250
+# Bay names keep out of the strip in which airspace labels run, or the renderer
+# drops them.
+CAS_STRIP_M = D.CAS_STRIP_MM * D.M_PER_MM
 
 
 def cas_label_strips(b):

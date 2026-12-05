@@ -31,12 +31,11 @@ from shapely import set_precision
 from shapely.geometry import LineString, MultiLineString, Polygon
 from shapely.ops import linemerge, substring, transform, unary_union
 
-from airmap.build.area import SCALE
+from airmap.dimensions import M_PER_MM
 
 TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 TO_LL = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
 
-M_PER_MM = SCALE / 1000.0        # 250 m of ground per paper millimetre
 WIDE_MM, NARROW_MM, PRD_MM = 3.0, 1.2, 2.5   # CAS bands 20% narrower (organiser, round 4)
 SNAP_M = 20.0                    # closes slits up to 40 m between neighbouring volumes
 MIN_REGION_M2 = 1e4              # region fragments below this are slivers
@@ -333,14 +332,19 @@ def inside_band(p, mm=PRD_MM):
 
 
 NESTED_RATIO = 0.98   # smaller than this fraction of a containing area: nested
+# Prohibited and restricted areas up to this size are hatched all over, as the chart
+# hatches R101 and R104 at Reading (organiser, round 6). 50 km2 is a circle of just
+# over 2 NM radius.
+FULL_HATCH_M2 = 50e6
 
 
-def prd_bands(areas):
+def prd_bands(areas, solid=()):
     """Hatched inside bands of P/R/D areas (EPSG:27700), without the doubled hatching
     where areas meet (organiser, Phase 3 round 1): adjoining and overlapping areas
     share one band along the outside of their union. An area wholly inside a larger
     one keeps its own band, so that it still reads as an area. Every area keeps its
-    own boundary line (airspace layer). Returns [(attrs, Polygon)]."""
+    own boundary line (airspace layer). `solid` areas are hatched all over. Returns
+    [(attrs, Polygon)]."""
     near = [p.buffer(SNAP_M) for p in areas]
     nested = [i for i, p in enumerate(areas)
               if any(i != j and p.area < NESTED_RATIO * q.area and p.within(near[j])
@@ -350,6 +354,7 @@ def prd_bands(areas):
     if outer:
         parts.append(inside_band(unary_union(outer).buffer(-SNAP_M, join_style="mitre")))
     parts += [inside_band(areas[i]) for i in nested]
+    parts += list(solid)
     if not parts:
         return []
     return [({"nested": len(nested)}, g) for g in _polys(_clean(unary_union(parts)))]
@@ -364,8 +369,11 @@ def build(airspace_rows, matz_rows):
     bands, level = cas_bands(union, regions)
     lines, points = cas_label_lines(union, regions)
     tint = sfc_tint(regions, atz)
-    prd = prd_bands([to_m(p) for a, p in airspace_rows
-                     if a["layer"] in ("danger", "restricted", "prohibited")])
+    prd_areas = [(a["layer"], to_m(p)) for a, p in airspace_rows
+                 if a["layer"] in ("danger", "restricted", "prohibited")]
+    solid = [p for k, p in prd_areas if k != "danger" and p.area <= FULL_HATCH_M2]
+    prd = prd_bands([p for k, p in prd_areas if k == "danger" or p.area > FULL_HATCH_M2],
+                    solid)
     matz = unary_union([to_m(p).buffer(1.0) for _, p in matz_rows]).buffer(-1.0)
     governed = {a["label"] for a, _ in regions}
     no_region = sorted({a["name"] for a, _ in cas if a["label"] not in governed})

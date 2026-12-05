@@ -23,7 +23,7 @@ def test_neighbouring_boxes_do_not_overlap():
 
 def test_leader_only_for_a_box_far_from_its_marker():
     p = Point(0, 0)
-    near = {"dx": 8.0, "top": -2.0, "w": 10.0, "h": 5.0}
+    near = {"dx": 6.5, "top": -2.0, "w": 10.0, "h": 5.0}      # 0.7 mm off the marker
     assert V.leader(p, near) is None
     far = V.leader(p, {**near, "dx": 12.0})
     assert round(far.coords[-1][0]) == 7 * 250

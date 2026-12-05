@@ -14,15 +14,17 @@ import numpy as np
 from shapely.geometry import LineString, MultiPoint, box
 from shapely.ops import unary_union
 
+from airmap import dimensions as D
+
 TYPES = ("Bay", "Estuary", "Sea", "Channel", "Tidal Water")
 LARGE_M = 8000.0          # diagonal of the water's extent; smaller waters are ordinary names
 MIN_WIDTH_M = 900.0       # narrower water cannot hold the lettering (3.6 mm at 1:250k)
 SLICE_M = 500.0
 SMOOTH_SLICES = 7
-# 9 pt condensed capitals at 1:250,000: ground length per character without spacing,
-# and per point of extra letter spacing.
-CHAR_M, SPACING_M_PER_PT = 480.0, 88.0
-MAX_SPACING_PT = 7.0
+# Ground length of the lettering, per character and per point of extra spacing.
+CHAR_M = D.SEA_CHAR_MM * D.M_PER_MM
+SPACING_M_PER_PT = D.SEA_MM_PER_SPACING_PT * D.M_PER_MM
+MAX_SPACING_PT = D.SEA_MAX_SPACING_PT
 FILL = 0.85               # share of the line the name may take
 
 

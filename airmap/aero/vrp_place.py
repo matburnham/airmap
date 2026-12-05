@@ -13,22 +13,16 @@ from shapely.geometry import LineString, Point, box
 from shapely.ops import nearest_points, unary_union
 from shapely.strtree import STRtree
 
-from airmap.aero.bands import M_PER_MM
+from airmap.dimensions import (FIGURES_GAP_MM, FIGURES_H_MM, FIGURES_W_MM, M_PER_MM,
+                               OBSTACLE_MM, VRP_CHAR_MM as CHAR_MM, VRP_LINE_MM as LINE_MM,
+                               VRP_MARKER_MM as MARKER_MM, VRP_PAD_MM, VRP_TAG_MM as TAG_MM,
+                               VRP_WRAP as WRAP)
 
-MARKER_MM = 3.2
-WRAP = 11                          # characters per line of the name
-CHAR_MM, LINE_MM = 1.05, 2.2       # 6 pt bold condensed capitals
-PAD_X_MM, PAD_Y_MM = 0.7, 0.4
-TAG_MM = 1.1                       # "VRP" stands this far above the box's top edge
+PAD_X_MM, PAD_Y_MM = VRP_PAD_MM
+
 GAP_MM = 0.7                       # between marker and box
 EXTRA_MM = (0.0, 2.0, 4.0)         # further out only when closer positions clash
 LEADER_MIN_MM = 2.0                # a box this far from its marker is joined to it
-
-# Obstacle symbols and their height figures (mm): symbol width by class (SVGs are
-# twice as high as wide, anchored at the bottom) and the box of the two lines of 8 pt
-# figures, which stand above the symbol (organiser, round 4).
-OBSTACLE_MM = {"turbine": 1.9, "single": 3.2, "multiple": 3.8, "high": 4.4}
-FIGURES_W_MM, FIGURES_H_MM, FIGURES_GAP_MM = 7.0, 5.6, 0.3
 
 # Cost per square millimetre of box covering each kind of thing.
 WEIGHT = {"airspace": 10.0, "vrp": 20.0, "symbol": 8.0, "label_strip": 2.0, "land": 0.15}
