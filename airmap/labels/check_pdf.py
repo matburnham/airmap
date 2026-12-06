@@ -32,6 +32,40 @@ def check(pdf, edges, mw, mh, tol=0.3):
     return n, bad
 
 
+def tier4_overlaps(pdf, edges, mw, mh, tol=0.3, min_mm2=0.3):
+    """Printed text that partly covers a placed label's box without lying inside one: a label
+    QGIS placed (road number, river name, contour figure) over a label the build placed
+    (docs/LABELS.md step 7). Returns [(text, span in mm, box)]."""
+    import pymupdf
+    mm = 25.4 / 72
+    ox, oy = MARGIN_MM + mw / 2, MARGIN_MM + mh / 2
+    # Upright text only: the box of a turned span is much larger than the text
+    spans = [(s["text"].strip(), tuple(v * mm for v in s["bbox"]))
+             for b in pymupdf.open(str(pdf))[0].get_text("dict")["blocks"]
+             for ln in b.get("lines", []) if abs(ln["dir"][1]) < 0.01
+             for s in ln["spans"] if s["text"].strip()]
+    boxes = [(a["kind"], (ox + g.bounds[0] / 250.0, oy - g.bounds[3] / 250.0,
+                          ox + g.bounds[2] / 250.0, oy - g.bounds[1] / 250.0))
+             for a, g in read(edges, "label_box")]
+    out = []
+    for t, b in spans:
+        hit = None
+        inside = False
+        for k, x in boxes:
+            w = min(b[2], x[2]) - max(b[0], x[0])
+            h = min(b[3], x[3]) - max(b[1], x[1])
+            if w <= 0 or h <= 0:
+                continue
+            if b[0] >= x[0] - tol and b[2] <= x[2] + tol and b[1] >= x[1] - tol and b[3] <= x[3] + tol:
+                inside = True
+                break
+            if w * h >= min_mm2:
+                hit = (t, [round(v, 1) for v in b], k)
+        if hit and not inside:
+            out.append(hit)
+    return out
+
+
 if __name__ == "__main__":
     from airmap.render import sheet
     import json
@@ -41,3 +75,7 @@ if __name__ == "__main__":
     print(f"{n} labels, {len(bad)} outside their box")
     for b in bad[:20]:
         print(b)
+    over = tier4_overlaps(sheet.OUT / f"{name}.pdf", sheet.OUT / f"{name}_edges.gpkg", mw, mh)
+    print(f"{len(over)} printed texts partly over a placed label's box")
+    for o in over[:30]:
+        print(o)

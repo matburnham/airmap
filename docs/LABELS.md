@@ -641,10 +641,13 @@ that is dropped or overlaps (airspace names excluded: `unnamed` reports them) in
 the Farnborough sheet's two are airspace. Tests: `tests/test_label_warnings.py`. Not checked: the figure boxes against
 the PDF's text spans (the Solent print shows no label on a figure).
 
-**What is left, for the next session (steps 7 to 11, and what was found):**
-- Step 7: QGIS places road numbers, river names and contour figures round the pinned labels (`label_box` as an obstacle,
-  `PolygonWhole`, factor 2, as `keep_clear`). Today the pinned labels are obstacles as labels, and that already
-  works, but a river name can still be dropped for lack of room (80 dropped on Solent, by design tier 4).
+**Step 7 done by finding it needs no change (2026-12-06).** QGIS already keeps road numbers, river names and contour
+figures off the pinned labels. Making `label_box` an obstacle as well (`PolygonWhole`, factor 2, as `keep_clear`) was tried
+on Solent and made things worse: river names dropped 80 to 163, road numbers 0 to 2 (A3056, M27); reverted. The check is
+`airmap.labels.check_pdf`, which now also lists upright printed text that partly covers a placed label's box (turned text
+is skipped: its PDF box is too large). Solent: one, a junction figure "9" at the edge of an airspace-name box.
+
+**What is left, for the next session (steps 8 onward, and what was found):**
 - Step 9: QGIS Desktop layer group "Labels (placed by the build)" with `label_box` and `label_dropped` off; docs/QGIS.md and
   HOW_IT_WORKS. Move label by hand on a pinned GeoPackage layer: not tried.
 - Step 10: tidy: remove the estimate settings (`char_mm`, `line_mm`, `NAME_CHAR_MM`), `vrp_place` placement and
