@@ -537,3 +537,12 @@ QGIS) on 2026-12-06: Bristol and Isle of Wight as in 1.1. Solent sheet: villages
 aerodromes 11/0, `cas_label_line` 330/5, **site figures 1 placed, 2 dropped ('550 /2.6' and 'T')**,
 water names 14/13, sea names 10/25 (repeats), spot heights 9/3. Farnborough test sheet: villages
 145/35, `cas_label_line` 304/13, `cas_label_point` 0/1.
+
+**Step 1 done.** `airmap/labels/formats.py` (`text_format(key)`: vrp, vrp_tag, water, town, city, village,
+obstacle, cas, prd, aerodrome, site, matz, disused) is used by `style.py` and `aero_style.py`; the
+Solent sheet redrawn is pixel-identical. `airmap/labels/measure.py` (`size_mm(key, text)`).
+**Correction to 4.5 and 1.1:** the spike measured at 1 painter unit per mm, where Qt hints the font to
+whole units and widths are wrong by up to 10%. Measuring at the PDF's resolution (1200 dpi) matches what
+is printed to under 0.3 mm (test with PyMuPDF): "NEEDLES" is 7.60 mm, not 7.12. Still estimates, to go in
+step 10: `sheet_edges.NAME_CHAR_MM`, the `char_mm`/`line_mm` settings. The HTML airspace label measures
+(markup not counted): tested within 3 mm of the plain text; exact check comes with step 6e.

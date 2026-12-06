@@ -25,6 +25,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 
 from airmap.dimensions import CAS_PT, SITE_RING_MM
+from airmap.labels import formats as LF
 from airmap.render import style as S
 from airmap.settings import get, group
 
@@ -147,10 +148,8 @@ def _unknown_letter():
     return f
 
 
-def _tf(size, color, bold=True, italic=False, html=False):
-    tf = S.text_format(size, color, bold=bold, italic=italic, family=FONT_C, halo=HALO)
-    tf.setAllowHtmlFormatting(html)
-    return tf
+def _tf(key, color):
+    return LF.text_format(key, color)
 
 
 def _rule_symbols(items, fill=True):
@@ -255,7 +254,7 @@ def _style(lyr, name):
                                  for c in BAND]))
     elif name == "cas_label_line":
         lyr.setRenderer(S.single(QgsLineSymbol([S.line(QColor(0, 0, 0, 0), 0.0)])))
-        s = S.pal(cas_label_expr(), _tf(LABEL_PT["cas"], TEXT["D"], html=True),
+        s = S.pal(cas_label_expr(), _tf("cas", TEXT["D"]),
                   Qgis.LabelPlacement.Curved, priority="10")
         ls = s.lineSettings()
         ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
@@ -274,7 +273,7 @@ def _style(lyr, name):
         if name == "cas_label_inner":      # on two lines where the sheet says so
             expr = f"CASE WHEN \"stacked\" THEN replace({expr}, ' <span', '<br><span') " \
                    f"ELSE {expr} END"
-        s = S.pal(expr, _tf(LABEL_PT["cas"], TEXT["D"], html=True),
+        s = S.pal(expr, _tf("cas", TEXT["D"]),
                   Qgis.LabelPlacement.OverPoint,
                   priority="10")
         if name == "cas_label_inner":
@@ -324,7 +323,7 @@ def _style(lyr, name):
         s = S.pal(f"CASE WHEN \"layer\" IN ('danger','restricted','prohibited') THEN {expr} "
                   "WHEN \"layer\" IN ('tmz','rmz') THEN upper(\"layer\") "
                   "WHEN \"layer\" = 'unclassified' THEN \"label\" END",
-                  _tf(LABEL_PT["prd"], AC["danger"]), Qgis.LabelPlacement.Horizontal,
+                  _tf("prd", AC["danger"]), Qgis.LabelPlacement.Horizontal,
                   priority="10")
         _color_by(s, f"CASE WHEN \"layer\" = 'unclassified' THEN {S.rgb(AC['unknown'])} "
                      f"WHEN \"layer\" = 'tmz' THEN {S.rgb(AC['tmz_label'])} "
@@ -334,7 +333,7 @@ def _style(lyr, name):
     elif name == "matz":
         # Parts are drawn by matz_union; this layer only carries the label on the core.
         lyr.setRenderer(S.single(QgsFillSymbol([_fill(QColor(0, 0, 0, 0))])))
-        s = S.pal("'MATZ'", _tf(LABEL_PT["matz"], AC["civil"]),
+        s = S.pal("'MATZ'", _tf("matz", AC["civil"]),
                   Qgis.LabelPlacement.Horizontal, priority="6", show="\"part\" = 'core'")
         _labels(lyr, s)
     elif name == "wind_farm":
@@ -459,7 +458,7 @@ def _style(lyr, name):
         s = S.pal(f"CASE WHEN \"category\" = 'disused' THEN upper({nm}) ELSE wordwrap(upper({nm}), {wrap}) || "
                   "coalesce('\\n' || nullif(\"icao\", ''), '') || "
                   "coalesce('\\n' || \"elevation_ft\", '') END",
-                  _tf(LABEL_PT["aerodrome"], AC["civil"]),
+                  _tf("aerodrome", AC["civil"]),
                   Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                   priority="CASE WHEN \"category\" = 'disused' THEN 5 ELSE 9 END")
         gap = get("air.aerodrome.label_gap_mm")
@@ -531,7 +530,7 @@ def _style(lyr, name):
                 "|| \"winch_label\" "
                 "WHEN \"kind\" = 'aerodrome_mark' THEN trim(CASE WHEN \"training\" THEN 'T' "
                 "ELSE '' END || ' ' || CASE WHEN \"unusual\" THEN 'U' ELSE '' END) END")
-        s = S.pal(expr, _tf(LABEL_PT["site"], col), Qgis.LabelPlacement.OverPoint,
+        s = S.pal(expr, _tf("site", col), Qgis.LabelPlacement.OverPoint,
                   priority="9")
         s.placementSettings().setOverlapHandling(Qgis.LabelOverlapHandling.AllowOverlapIfRequired)
         s.quadOffset = Qgis.LabelQuadrantPosition.Over

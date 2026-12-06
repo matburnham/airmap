@@ -19,6 +19,7 @@ from qgis.core import (QgsLabelObstacleSettings, Qgis, QgsFillSymbol, QgsHashedL
 from qgis.PyQt.QtCore import QSizeF, Qt
 from qgis.PyQt.QtGui import QColor, QFont
 
+from airmap.labels import formats as LF
 from airmap.settings import get, group
 from airmap.dimensions import (FIGURES_GAP_MM, LANDMARK_MM, OBSTACLE_MM, OBSTACLE_PT,
                                SEA_MAX_SPACING_PT, SEA_PT, VRP_MARKER_MM, VRP_PAD_MM, VRP_PT,
@@ -369,8 +370,7 @@ def style(lyr, name):
         # Bays, seas and lakes: blue italic, centred where the build put them; shown
         # only where there is room.
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        s = pal('"name"', text_format(WATER_NAME_PT, C["water_name"], italic=True,
-                                      halo=get("ground.water_name.halo_mm")),
+        s = pal('"name"', LF.text_format("water", C["water_name"]),
                 Qgis.LabelPlacement.OverPoint, priority="3")
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
@@ -405,7 +405,7 @@ def style(lyr, name):
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
         city, town, village = (get("ground.place.city_pt"), get("ground.place.town_pt"),
                                get("ground.place.village_pt"))
-        labels(lyr, '"name"', text_format(town, bold=True, halo=get("ground.place.halo_mm")),
+        labels(lyr, '"name"', LF.text_format("town"),
                Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                show='"rank" <= 3 OR "rank" = 5', priority='11 - "rank"')
         # Kept quieter than the aeronautical layer (review 3): city and town bold,
@@ -515,8 +515,7 @@ def style(lyr, name):
                 QgsPalLayerSettings.Property.OffsetXY,
                 QgsProperty.fromExpression(f"to_string(\"dx\") || ',' || to_string({y})"))
             return settings
-        tf = text_format(VRP["size"], C["aero"], bold=True, family=FONT_C)
-        tf.setLineHeight(0.85)
+        tf = LF.text_format("vrp", C["aero"])
         name = at(pal('"label"', boxed(tf, C["aero"], VRP["pad"]), Qgis.LabelPlacement.OverPoint,
                       quadrant=Qgis.LabelQuadrantPosition.Below, z=1, overlap=True),
                   f'"top" + {VRP["pad"][1]}')
@@ -526,8 +525,7 @@ def style(lyr, name):
         name.setObstacleSettings(ob)
         # A box that holds only "VRP" (the aerodrome beside it carries the name)
         # needs no tag.
-        tag = at(pal("CASE WHEN \"label\" <> 'VRP' THEN 'VRP' END", text_format(VRP["size"], C["aero"], bold=True, family=FONT_C,
-                                          halo=0.35),
+        tag = at(pal("CASE WHEN \"label\" <> 'VRP' THEN 'VRP' END", LF.text_format("vrp_tag", C["aero"]),
                      Qgis.LabelPlacement.OverPoint, quadrant=Qgis.LabelQuadrantPosition.Over,
                      z=2, overlap=True, obstacle=False), '"top"')
         rule_labels(lyr, [name, tag])
@@ -545,8 +543,7 @@ def style(lyr, name):
                 items.append((f"{cls}{' lit' if lit else ''}",
                               f"\"cls\" = '{cls}' AND \"lit\" = {lit}", svg(f, size, col)))
         lyr.setRenderer(rules([(a, b, QgsMarkerSymbol([m])) for a, b, m in items]))
-        tf = text_format(OBSTACLE_PT, col, bold=True, italic=True, family=FONT_C,
-                         halo=get("air.obstacle.figures_halo_mm"))
+        tf = LF.text_format("obstacle", col)
         s = pal("\"elev_ft\" || '\\n(' || \"agl_ft\" || ')'", tf,
                 Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                 priority="CASE WHEN \"cls\" = 'high' THEN 9 WHEN \"cls\" = 'turbine' THEN 3 ELSE 7 END")
