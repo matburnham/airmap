@@ -81,7 +81,7 @@ def main(argv=None):
     r.set_defaults(func=cmd_reference)
     cb = sub.add_parser("compare-build", help="Phase 1: build candidate base maps for squares")
     cb.add_argument("squares", nargs="*")
-    cb.add_argument("--cand", action="append", help="A, B or C (default all)")
+    cb.add_argument("--cand", action="append", help="A or D (default all), or L for the landmarks")
     cb.add_argument("--skip-terrain", action="store_true")
     cb.set_defaults(func=cmd_compare_build)
     ab = sub.add_parser("aero-build", help="Phase 2: build/aero/aero.gpkg and report.md")

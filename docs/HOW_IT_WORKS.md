@@ -244,7 +244,7 @@ updating when the cycle changes.
   and only a few areas have been looked at.
 - **Label placement is split** (section 7), so clutter is hard to fix generally. A label the
   build knows nothing about can land on one it placed, and one of them is dropped.
-- **Review history shows in the code:** unused candidates A to C, two older sheet programs, file
+- **Review history shows in the code:** two older sheet programs, file
   names that describe phases rather than purpose. Worth tidying before Phase 4.
 - **Generalisation is simple.** No displacement of roads from railways or coast, as a
   cartographer would do.

@@ -1,8 +1,6 @@
-"""Phase 1 base-map candidates, each producing the same layer schema (PLAN 7, Phase 1).
-
-  A  OS Open Zoomstack (its pre-generalised Regional/National variants)
-  B  OS VectorMap District
-  C  OS Open Roads + Open Rivers + Open Names, with polygons from A
+"""The base map (PLAN 7, Phase 1): candidate A (OS Open Zoomstack, its pre-generalised Regional and
+National variants) with the additions of candidate D, which is what the chart uses. Candidates B (VectorMap
+District alone) and C (Open Roads, Rivers and Names) were compared in Phase 1 and removed; see git history.
 
 Common layers (EPSG:27700):
   land, foreshore, water (polygons); river (name, rank); wood; urban;
@@ -24,7 +22,6 @@ ZS = SRC / "os" / "OpenZoomstack" / "OS_Open_Zoomstack.gpkg"
 VMD_DIR = SRC / "os" / "VectorMapDistrict"
 RIVERS_DIR = SRC / "os" / "OpenRivers"
 ROADS_DIR = SRC / "os" / "OpenRoads"
-RIVERS = SRC / "os" / "OpenRivers" / "Data" / "oprvrs_gb.gpkg"
 NAMES = SRC / "os" / "OpenNames" / "Data" / "opname_gb.gpkg"
 
 SCHEMA = {
@@ -142,65 +139,7 @@ def candidate_a(b, clip):
     return out
 
 
-# ---------------------------------------------------- C: Roads + Rivers + Names
-
-OR_CLASS = {"Motorway": "motorway", "A Road": "a", "B Road": "b",
-            "Classified Unnumbered": "minor"}
-DUAL_FORMS = ("Dual Carriageway", "Collapsed Dual Carriageway")
-
-
-def openroads(b, clip):
-    path = next(ROADS_DIR.rglob("*.gpkg"))
-    rows = []
-    where = "road_classification IN ('Motorway','A Road','B Road','Classified Unnumbered')"
-    for a, g in read(path, "road_link", b, where):
-        cls = OR_CLASS[a["road_classification"]]
-        if cls == "a" and a["primary_route"]:
-            cls = "primary"
-        rows.append(({"cls": cls, "dual": a["form_of_way"] in DUAL_FORMS,
-                      "number": a["road_classification_number"] or "", "name": ""}, g))
-    return roads_from(rows, clip)
-
-
-def openrivers(b, clip, major_km=15, minor_km=4):
-    """Rank named watercourses by their length inside the area (+ tidal rivers)."""
-    by_name, tidal = {}, set()
-    for a, g in read(RIVERS, "watercourse_link", b, "form <> 'lake'"):
-        n = a["watercourse_name"]
-        if not n:
-            continue
-        by_name.setdefault(n, []).append(g)
-        if a["form"] in ("tidalRiver", "canal"):
-            tidal.add(n)
-    out = []
-    for n, gs in by_name.items():
-        km = sum(g.length for g in gs) / 1000
-        rank = 1 if km >= major_km else 2 if (km >= minor_km or n in tidal) else None
-        if rank is None:
-            continue
-        out += [({"name": n, "rank": rank}, l)
-                for l in G.line_recipe(gs, simplify=15, smooth=1, clip=clip)]
-    return out
-
-
-def opennames(b):
-    rank = {"City": 1, "Town": 2, "Village": 3, "Hamlet": 4}
-    return [({"name": a["name1"], "rank": rank[a["local_type"]]}, g)
-            for a, g in read(NAMES, "named_place", b,
-                             "local_type IN ('City','Town','Village','Hamlet')")]
-
-
-def candidate_c(b, clip):
-    out = zs_land(b, clip) | zs_polygons(b, clip)
-    a = candidate_a(b, clip)
-    out.update({k: a[k] for k in ("rail", "station", "etl")})
-    out["road"] = openroads(b, clip)
-    out["river"] = openrivers(b, clip)
-    out["place"] = opennames(b)
-    return out
-
-
-# ---------------------------------------------------------- B: VectorMap District
+# ---------------------------------------------------------- OS VectorMap District (built-up areas)
 
 def vmd_path():
     return next(VMD_DIR.rglob("*.gpkg"))
@@ -242,46 +181,6 @@ def vmd_urban(b, clip, villages=False):
                              for p in parts])
         parts = [q for p in G.polygons(grown) for q in G.polygons(p.intersection(clip))]
     return [({}, p) for p in parts]
-
-
-def candidate_b(b, clip):
-    f = vmd_path()
-    out = {}
-    sea = unary_union([g for _, g in read(f, "tidal_water", b)])
-    out["land"] = [({}, p) for p in G.area_recipe([clip.difference(sea)], simplify=10, clip=clip)]
-    out["foreshore"] = polys(read(f, "foreshore", b), min_area=0.02e6, simplify=15, clip=clip)
-    out["water"] = polys(read(f, "surface_water_area", b), clip=clip, **WATER)
-    out["wood"] = polys(read(f, "woodland", b), clip=clip, **WOOD)
-    out["urban"] = vmd_urban(b, clip)
-    # Rivers: VMD lines are unnamed; keep lines whose nearby water is wide enough is not
-    # possible, so take all and let the length filter thin them.
-    out["river"] = [({"name": "", "rank": 3}, l)
-                    for l in G.line_recipe([g for _, g in read(f, "surface_water_line", b)],
-                                           simplify=15, min_length=400, clip=clip)]
-    cls_map = {"Motorway": "motorway", "Primary Road": "primary", "A Road": "a",
-               "B Road": "b", "Minor Road": "minor"}
-    rows = []
-    for a, g in read(f, "road", b):
-        base, _, form = a["classification"].partition(", ")
-        if base not in cls_map:
-            continue
-        rows.append(({"cls": cls_map[base], "dual": form == "Collapsed Dual Carriageway",
-                      "number": a["road_number"] or "", "name": ""}, g))
-    out["road"] = roads_from(rows, clip)
-    kind = {"Multi Track": "rail", "Single Track": "rail", "Narrow Gauge": "narrow"}
-    out["rail"] = [({"kind": k}, l) for k in sorted(set(kind.values()))
-                   for l in G.line_recipe([g for a, g in read(f, "railway_track", b)
-                                           if kind.get(a["classification"]) == k],
-                                          simplify=15, clip=clip)]
-    out["rail"] += [({"kind": "tunnel"}, l) for l in G.line_recipe(
-        [g for _, g in read(f, "railway_tunnel", b)], simplify=15, clip=clip)]
-    out["station"] = [({"name": ""}, g) for _, g in read(f, "railway_station", b)]
-    out["etl"] = [({}, l) for l in G.line_recipe(
-        [g for _, g in read(f, "electricity_transmission_line", b)], simplify=15, clip=clip)]
-    prank = {"Extra Large": 1, "Large": 2, "Medium": 3, "Small": 4}
-    out["place"] = [({"name": a["distinctive_name"], "rank": prank.get(a["font_height"], 4)}, g)
-                    for a, g in read(f, "named_place", b, "classification = 'Populated Place'")]
-    return out
 
 
 # ------------------------------------------- D: hybrid after the first review

@@ -12,8 +12,7 @@ from airmap.fetch.common import log
 from airmap.reference.mapwarper import load_squares
 
 OUT = BUILD / "compare"
-BUILDERS = {"A": C.candidate_a, "B": C.candidate_b, "C": C.candidate_c,
-            "D": C.candidate_d}
+BUILDERS = {"A": C.candidate_a, "D": C.candidate_d}
 
 
 def register(name, fn):
