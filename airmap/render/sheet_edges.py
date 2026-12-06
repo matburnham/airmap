@@ -13,6 +13,9 @@ from airmap.aero import bands, vrp_place
 from airmap.aero.build import _land_near
 from airmap.build.gio import read, write
 from airmap.dimensions import M_PER_MM
+from airmap.labels import run
+from airmap.labels.write import report, write_json, write_layers
+from airmap.settings import get
 
 # An airspace showing this much of the map, and no run of named edge long enough to
 # carry its name, is named inside (organiser, round 5: edges are preferred).
@@ -194,17 +197,40 @@ def build(area, half_h, keep_clear, aero, places, out):
     room = frame
     for k in keep_clear:
         room = room.difference(k)
-    vrps = [(a, bands.to_m(first(g))) for a, g in read(aero, "vrp", bounds)]
-    vrps = fit_vrps(vrps, transform(sheet_to_m, room.segmentize(5000)), obstructions,
-                    _land_near)
-    write(out, "vrp", "Point", 4326, [(a, bands.to_ll(p)) for a, p in vrps], VRP_SCHEMA)
-    leaders = [({"name": a["name"]}, bands.to_ll(l)) for a, p in vrps
-               if (l := vrp_place.leader(p, a)) is not None]
-    write(out, "vrp_leader", "Line", 4326, leaders, {"name": str})
+    on = get("labels.placed_by_build")
+    rows_ll = list(read(aero, "vrp", bounds))
+    old_boxes = []
+    if "vrp" not in on:
+        vrps = [(a, bands.to_m(first(g))) for a, g in rows_ll]
+        vrps = fit_vrps(vrps, transform(sheet_to_m, room.segmentize(5000)), obstructions,
+                        _land_near)
+        write(out, "vrp", "Point", 4326, [(a, bands.to_ll(p)) for a, p in vrps], VRP_SCHEMA)
+        leaders = [({"name": a["name"]}, bands.to_ll(l)) for a, p in vrps
+                   if (l := vrp_place.leader(p, a)) is not None]
+        write(out, "vrp_leader", "Line", 4326, leaders, {"name": str})
+        old_boxes = [transform(m_to_sheet, box_of(p, a)).bounds for a, p in vrps]
+        old_boxes = [tuple(v / M_PER_MM for v in b) for b in old_boxes]
+    placed = None
+    if on:
+        # The placer chooses where the names of the kinds in `on` go (docs/LABELS.md 6)
+        placed = run.place_page(area, half_h, aero, places, keep_clear, rows_ll,
+                                extra_fixed=old_boxes)
+        if "vrp" in on:
+            write(out, "vrp", "Point", 4326, placed.vrps, VRP_SCHEMA)
+            write(out, "vrp_leader", "Line", 4326, placed.leaders, {"name": str})
+            vrps = [(a, bands.to_m(g)) for a, g in placed.vrps]
+        write_layers(placed.page, placed.labels, out, placed.colours)
+        write_json(str(out).replace("_edges.gpkg", "_labels.json"),
+                   {**report(placed.labels), "map_mm": [2 * placed.page.half_w, 2 * placed.page.half_h]})
     boxes = [box_of(p, v) for v, p in vrps] + obstructions["symbol"]
     symbols = unary_union([transform(m_to_sheet, g) for g in boxes] + list(keep_clear))
     named = [(a["rank"], room_of_name(transform(m_to_sheet, g).centroid, a["name"]))
              for a, g in read(places, "place", area.bounds(27700, pad=10000))]
+    if placed is not None and "town" in on:      # the names where the placer put them
+        named = [(l.attrs["rank"], box(*(v * M_PER_MM for v in l.chosen.box)))
+                 for l in placed.labels if l.kind in ("city", "town", "village") and l.placed]
+        named += [(9, box(*(v * M_PER_MM for v in l.chosen.box)))
+                  for l in placed.labels if l.kind == "aerodrome" and l.placed]
     if not named:
         raise RuntimeError(f"no place names read from {places}")
     # Leave clear every name if there is room, otherwise at least the towns.

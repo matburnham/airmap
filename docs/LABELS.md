@@ -546,3 +546,30 @@ whole units and widths are wrong by up to 10%. Measuring at the PDF's resolution
 is printed to under 0.3 mm (test with PyMuPDF): "NEEDLES" is 7.60 mm, not 7.12. Still estimates, to go in
 step 10: `sheet_edges.NAME_CHAR_MM`, the `char_mm`/`line_mm` settings. The HTML airspace label measures
 (markup not counted): tested within 3 mm of the plain text; exact check comes with step 6e.
+
+**Steps 2 to 5 done; 6a (VRP boxes), 6c (towns and villages) and the aerodrome part of 6d done. Built, not
+reviewed by the organiser.** Built with the setting `labels.placed_by_build: [vrp, town, aerodrome]`; an empty
+list draws as before (QGIS places everything, except the VRP boxes of `fit_vrps`).
+
+- Code: `airmap/labels/` (`page`, `costmap`, `model`, `candidates`, `solve`, `scene`, `kinds`, `run`, `write`,
+  `draw`, `check_pdf`). `sheet_edges.build` runs the placer once per sheet and writes `label_point`,
+  `label_leader`, `label_box` and `label_dropped` (in the sheet's own projection) with the VRP layers to
+  `build/sheet/<name>_edges.gpkg`, and `<name>_labels.json` (counts, dropped names, tier 1 overlaps, map size).
+  Review squares (`chart_sheet`) are untouched: they use the aero build's VRPs and QGIS labels.
+- QGIS draws pinned labels (position, Left/Bottom alignment, colour from the data). `python3 -m
+  airmap.labels.check_pdf <sheet>` reads the PDF back: all printed text lies inside its box to 0.3 mm, but a few
+  names (4 on Solent, 10 on Farnborough) were not found among the PDF's text spans; the audit says QGIS dropped none.
+- Audit after (Solent): pinned labels 156 placed, 0 dropped; `cas_label_line` back to its baseline (330/5) only
+  once the strip weight was raised from 2 to 8 (QGIS airspace names treat pinned labels as obstacles); site
+  figures still 1 placed and 2 dropped (unchanged, step 6d for sites). Dropped by the placer on Solent: three
+  towns (EMSWORTH, SHANKLIN, SANDOWN) and 13 villages (the QGIS baseline dropped 14 villages).
+- Aerodrome names are tier 1 and give way to nothing; a town takes the next free position. Leader lines only for
+  VRPs (organiser).
+- Found while doing it: the sheet's edges could be built for a different map height than the layout used (the
+  warnings list changed between attempts). `render/sheet.py` now repeats until the list is the same (up to 3 builds).
+- Known: the VRP box at WEST MEON CROSS ROADS sits under the QGIS-placed FARNBOROUGH CTA name on the Solent sheet
+  (the airspace names are still QGIS's; 6e removes this). CHRISTCHURCH over the CHRISTCHURCH BAY sea name: 6b/6f.
+- **Not done:** 6b water names, 6d sites, obstacles and landmark words, 6e airspace names, 6f large waters and
+  spot heights, 7 tier 4 around the build's labels, 8 report and warning of tier 1 overlaps on the sheet, 9 QGIS
+  Desktop layer group and docs/QGIS.md, 10 tidy (the estimates, `place_over_water`, `sheet_edges` placement),
+  11 web regions. Graticule figures are not yet hard limits.

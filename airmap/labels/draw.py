@@ -1,0 +1,54 @@
+"""Styles for the layers the placer writes (docs/LABELS.md 5.2). QGIS draws text at the exact
+point, alignment and colour it is given and decides nothing."""
+from qgis.core import (Qgis, QgsLineSymbol, QgsPalLayerSettings, QgsProperty,
+                       QgsVectorLayerSimpleLabeling, QgsMarkerSymbol)
+from qgis.PyQt.QtGui import QColor
+
+from airmap.labels import formats
+from airmap.render import style as S
+
+# Keys whose text sits on several lines, centred
+CENTRED = {"vrp", "water", "aerodrome", "disused", "obstacle", "site"}
+
+
+def _pinned(key, expr_filter):
+    s = S.pal('"text"', formats.text_format(key), Qgis.LabelPlacement.OverPoint, overlap=True)
+    dd = s.dataDefinedProperties()
+    P = QgsPalLayerSettings.Property
+    dd.setProperty(P.PositionX, QgsProperty.fromExpression("$x"))
+    dd.setProperty(P.PositionY, QgsProperty.fromExpression("$y"))
+    dd.setProperty(P.Hali, QgsProperty.fromValue("Left"))
+    dd.setProperty(P.Vali, QgsProperty.fromValue("Bottom"))
+    dd.setProperty(P.Color, QgsProperty.fromField("color"))
+    s.multilineAlign = (Qgis.LabelMultiLineAlignment.Center if key in CENTRED
+                        else Qgis.LabelMultiLineAlignment.Left)
+    s.dataDefinedProperties().setProperty(P.LabelRotation, QgsProperty.fromValue(0))
+    return s
+
+
+def style_points(lyr, keys=tuple(k for k in formats.KEYS if k not in ('vrp', 'vrp_tag', 'cas'))):
+    """One labelling rule for each style key in the layer's `style` field."""
+    from qgis.core import QgsRuleBasedLabeling
+    root = QgsRuleBasedLabeling.Rule(None)
+    for k in keys:
+        r = QgsRuleBasedLabeling.Rule(_pinned(k, None))
+        r.setFilterExpression(f"\"style\" = '{k}'")
+        r.setDescription(k)
+        root.appendChild(r)
+    lyr.setRenderer(S.single(QgsMarkerSymbol.createSimple({"size": "0"})))
+    lyr.setLabeling(QgsRuleBasedLabeling(root))
+    lyr.setLabelsEnabled(True)
+
+
+def style_leaders(lyr):
+    lyr.setRenderer(S.single(QgsLineSymbol([S.line(S.C["aero"], S.VRP["stroke"])])))
+
+
+def style_boxes(lyr, visible=False):
+    from qgis.core import QgsFillSymbol
+    if visible:
+        lyr.setRenderer(S.single(QgsFillSymbol.createSimple(
+            {"color": "255,0,0,30", "outline_color": "255,0,0", "outline_width": "0.1"})))
+    else:
+        lyr.setRenderer(S.single(QgsFillSymbol.createSimple(
+            {"color": "0,0,0,0", "outline_style": "no"})))

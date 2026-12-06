@@ -1,0 +1,73 @@
+"""Write what the placer chose as layers QGIS draws (docs/LABELS.md 5.1), and a report.
+
+Layers are in the sheet's own projection (metres), so a label pinned at a point lands where the
+placer put it, at any longitude.
+"""
+import json
+from collections import Counter
+
+from shapely.geometry import LineString, Point, box
+
+from airmap.dimensions import M_PER_MM
+from airmap.labels import formats
+from airmap.build.gio import write
+
+POINT = {"id": str, "kind": str, "style": str, "text": str, "tier": int, "color": str,
+         "angle": float, "feature": str}
+
+
+def _m(g):
+    from shapely.affinity import scale
+    return scale(g, M_PER_MM, M_PER_MM, origin=(0, 0))
+
+
+def write_layers(page, labels, out, colour=None):
+    """Write label_point, label_leader, label_box and label_dropped to the GeoPackage `out`.
+    colour: {label id: "r,g,b"}. Returns the report as a dict."""
+    colour = colour or {}
+    pts, leaders, boxes, dropped = [], [], [], []
+    srs = page.area.proj
+    for lab in labels:
+        if lab.kind == "vrp" and lab.placed:
+            boxes.append(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*lab.chosen.box))))
+            continue
+        if not lab.placed:
+            dropped.append(({"id": lab.id, "kind": lab.kind, "text": lab.text, "tier": lab.tier,
+                             "reason": lab.dropped}, _m(Point(*lab.anchor))))
+            continue
+        c = lab.chosen
+        halo = formats.halo_mm(lab.style) if lab.style else 0.0
+        # Pinned by the lower left of the text (alignment Left, Bottom); the box holds the halo as well
+        at = Point(c.box[0] + halo + lab.attrs.get("pad_x", 0.0), c.box[1] + halo + lab.attrs.get("pad_y", 0.0))
+        pts.append(({"id": lab.id, "kind": lab.kind, "style": lab.style, "text": lab.text,
+                     "tier": lab.tier, "color": colour.get(lab.id, ""), "angle": 0.0,
+                     "feature": str(lab.attrs.get("name", ""))}, _m(at)))
+        boxes.append(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*c.box))))
+        if c.leader:
+            leaders.append(({"id": lab.id}, _m(LineString([c.leader[:2], c.leader[2:]]))))
+    write(out, "label_point", "Point", srs, pts, POINT)
+    write(out, "label_leader", "Line", srs, leaders, {"id": str})
+    write(out, "label_box", "Polygon", srs, boxes, {"id": str, "kind": str, "tier": int})
+    write(out, "label_dropped", "Point", srs, dropped,
+          {"id": str, "kind": str, "text": str, "tier": int, "reason": str})
+    return report(labels)
+
+
+def report(labels):
+    by = {}
+    for lab in labels:
+        r = by.setdefault(lab.kind, {"placed": 0, "dropped": 0, "overlap": 0, "dropped_text": []})
+        if lab.placed:
+            r["placed"] += 1
+            r["overlap"] += lab.overlap
+        else:
+            r["dropped"] += 1
+            r["dropped_text"].append(lab.text.replace("\n", " "))
+    tier1 = [l for l in labels if l.tier == 1]
+    return {"kinds": by, "tier1_overlaps": sum(l.overlap for l in tier1),
+            "tier1_dropped": [l.text.replace("\n", " ") for l in tier1 if not l.placed]}
+
+
+def write_json(path, rep):
+    with open(path, "w") as f:
+        json.dump(rep, f, indent=1, ensure_ascii=False)

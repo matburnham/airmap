@@ -48,3 +48,12 @@ def text_format(key, color=None):
     if lh:
         tf.setLineHeight(lh)
     return tf
+
+
+def halo_mm(key):
+    """The white edge round text of this key; a box measured by `measure` includes it twice."""
+    return _spec(key)[4]
+
+
+# Colour of each key where it has one; aerodromes and sites are coloured by category.
+COLOUR = {"town": "ink", "city": "ink", "village": "village_name", "water": "water_name"}

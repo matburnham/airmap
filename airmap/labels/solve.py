@@ -55,6 +55,17 @@ def price(labels, fixed, costmap, weights, ok_box):
     for lab in labels:
         keep = [c for c in lab.candidates
                 if ok_box(c.box) and not any(_overlap(c.box, f) for f in fixed)]
+        if not keep and lab.tier == MUST:
+            # Never lose a fact: relax the limits one at a time (the frame first), and say so.
+            for note, test in (("over a symbol", lambda b: ok_box(b)),
+                               ("off the frame", lambda b: not any(_overlap(b, f) for f in fixed)),
+                               ("anywhere", lambda b: True)):
+                keep = [c for c in lab.candidates if test(c.box)]
+                if keep:
+                    for c in keep:
+                        c.note = f"{c.note} {note}".strip()
+                        c.cost += 1000.0
+                    break
         if keep and costmap is not None:
             extra = costmap.cost([c.box for c in keep], weights)
             for c, e in zip(keep, extra):

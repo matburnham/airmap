@@ -158,7 +158,7 @@ def _rule_symbols(items, fill=True):
     return S.rules([(a, b, mk(layers)) for a, b, layers in items])
 
 
-def _labels(lyr, settings, blocking=False):
+def _labels(lyr, settings, blocking=False, draw=True):
     """Simple labelling; with blocking=True every feature (also those whose label is
     empty) is also an obstacle that other labels keep off: QGIS registers no obstacle
     for a feature whose label text is NULL, so labels would cover the glyph."""
@@ -171,7 +171,7 @@ def _labels(lyr, settings, blocking=False):
         block.isExpression = True
         block.dataDefinedProperties().setProperty(QgsPalLayerSettings.Property.Show,
                                                   QgsProperty.fromValue(True))
-        S.rule_labels(lyr, [settings, block])
+        S.rule_labels(lyr, [settings, block] if draw else [block])
     lyr.setLabelsEnabled(True)
 
 
@@ -486,7 +486,7 @@ def _style(lyr, name):
         _color_by(s, f"CASE WHEN \"category\" = 'military' THEN {S.rgb(AC['government'])} "
                      f"WHEN \"category\" = 'disused' THEN {S.rgb(AC['disused'])} "
                      f"ELSE {S.rgb(AC['civil'])} END")
-        _labels(lyr, s, blocking=True)
+        _labels(lyr, s, blocking=True, draw="aerodrome" not in S.PLACED)
     elif name == "site_ring":
         # A separate, unlabelled layer: as part of the site symbol the whole circle
         # would repel the village names inside it. A site of a kind the build does not

@@ -302,7 +302,15 @@ def sheet_layers(P, edges_file):
     S.style(clear, "keep_clear")
     inner = P.vec(edges_file, "cas_label_inner", "airspace names inside")
     A.style(inner, "cas_label_inner")
-    return [clear, inner] + layers, inner
+    placed = []
+    if get("labels.placed_by_build"):
+        from airmap.labels import draw
+        for name, fn in (("label_point", draw.style_points), ("label_leader", draw.style_leaders),
+                         ("label_box", draw.style_boxes)):
+            lyr = P.vec(edges_file, name, name.replace("_", " "))
+            fn(lyr)
+            placed.append(lyr)
+    return placed + [clear, inner] + layers, inner
 
 
 def unnamed_airspace(project, crs, area, mh, layers, edges, inner):
@@ -331,20 +339,22 @@ def render(area, paper="a4", portrait=False):
     app = QgsApplication([], False)
     app.initQgis()
     OUT.mkdir(parents=True, exist_ok=True)
+    S.PLACED = set(get("labels.placed_by_build"))
     project = QgsProject.instance()
     crs = QgsCoordinateReferenceSystem.fromProj(area.proj)
     project.setCrs(crs)
     P = CS.Panels(project, area)
     edges_file = OUT / f"{area.id}_edges.gpkg"
     extra = []
-    for attempt in range(2):      # the second time with room made for what the first found
+    for attempt in range(3):      # again with room made for what was found, until it is the same
         _, _, _, mh, _ = map_room(paper, portrait, area, extra)
         edges_file.unlink(missing_ok=True)
         edges = sheet_edges.build(area, mh * SCALE / 2000, [under_check_line(area, mh)],
                                   CH.AERO, P.d / "D.gpkg", edges_file)
         layers, inner = sheet_layers(P, edges_file)
         found = unnamed_airspace(project, crs, area, mh, layers, edges, inner)
-        if attempt == 0 and found:
+        same = [f["item"] for f in found] == [f["item"] for f in extra]
+        if found and not same and attempt < 2:
             project.removeMapLayers([l.id() for l in layers])
             extra = found
             continue

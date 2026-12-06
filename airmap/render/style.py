@@ -27,6 +27,7 @@ from airmap.dimensions import (FIGURES_GAP_MM, LANDMARK_MM, OBSTACLE_MM, OBSTACL
 
 SYMBOLS = Path(__file__).parent / "symbols"
 FONT = "Fira Sans"
+PLACED = set()      # kinds of label the placer draws; set by a sheet (airmap/render/sheet.py)
 FONT_C = "Fira Sans Condensed"
 
 def _colour(values):
@@ -405,6 +406,8 @@ def style(lyr, name):
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
         city, town, village = (get("ground.place.city_pt"), get("ground.place.town_pt"),
                                get("ground.place.village_pt"))
+        if "town" in PLACED:
+            return      # drawn from the placer's layer (airmap/labels/draw.py)
         labels(lyr, '"name"', LF.text_format("town"),
                Qgis.LabelPlacement.OrderedPositionsAroundPoint,
                show='"rank" <= 3 OR "rank" = 5', priority='11 - "rank"')
