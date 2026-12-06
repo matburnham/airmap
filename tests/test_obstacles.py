@@ -30,3 +30,27 @@ def test_all_at_least_328ft(rows):
 def test_counts(rows):
     c = Counter(a["cls"] for a, _ in rows)
     assert c["turbine"] == 9157 and c["multiple"] > 0 and c["high"] > 0
+
+
+NIL_FILE = """<?xml version="1.0"?>
+<m xmlns:aixm="http://www.aixm.aero/schema/5.1" xmlns:gml="http://www.opengis.net/gml/3.2"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+ <aixm:VerticalStructure><aixm:timeSlice><aixm:VerticalStructureTimeSlice>
+  <aixm:name>NIL MAST</aixm:name><aixm:type>MAST</aixm:type><aixm:lighted>YES</aixm:lighted>
+  <aixm:part><aixm:VerticalStructurePart><aixm:verticalExtent uom="FT">400</aixm:verticalExtent>
+   <aixm:horizontalProjection><aixm:Surface><aixm:ElevatedPoint>
+   <gml:pos>50.8 -1.4</gml:pos><aixm:elevation xsi:nil="true"/></aixm:ElevatedPoint>
+   </aixm:Surface></aixm:horizontalProjection></aixm:VerticalStructurePart></aixm:part>
+ </aixm:VerticalStructureTimeSlice></aixm:timeSlice></aixm:VerticalStructure>
+</m>"""
+
+
+def test_obstacle_with_a_nil_height_is_flagged_not_fatal(tmp_path):
+    from airmap.issues import Issues
+    f = tmp_path / "o.xml"
+    f.write_text(NIL_FILE)
+    issues = Issues()
+    assert list(obstacles.parse(f, issues)) == []
+    (i,) = issues.items
+    assert i.effect == "OBSTACLE NOT DRAWN" and i.item == "NIL MAST"
+    assert i.bbox is not None and i.bbox[0] < -1.4 < i.bbox[2]

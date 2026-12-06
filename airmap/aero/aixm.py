@@ -191,7 +191,7 @@ def _airspace(el, ts, vol, issues, name):
     try:
         segs = [_segment(s) for s in vol.iterfind(
             "aixm:horizontalProjection//gml:exterior//gml:segments/*", NS)]
-    except (ValueError, AttributeError, KeyError, IndexError) as e:
+    except (ValueError, AttributeError, KeyError, IndexError, TypeError) as e:
         flag(issues, e, "AIXM", name, "NOT DRAWN: shape not understood")
         segs = None
     return Airspace(
@@ -230,7 +230,7 @@ def parse(path=None, issues=None):
                      "each volume drawn as a separate airspace")
             try:
                 a = _airspace(el, ts, vol, pending, name)
-            except (ValueError, AttributeError, KeyError, IndexError) as e:
+            except (ValueError, AttributeError, KeyError, IndexError, TypeError) as e:
                 flag(issues, e, "AIXM", name, "NOT DRAWN: shape not understood")
                 continue
             a.problems = pending.items if pending is not None else []

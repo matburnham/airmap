@@ -46,7 +46,7 @@ def parse(path=None, issues=None):
             continue
         try:
             yield _obstacle(ts, typ)
-        except (ValueError, AttributeError) as e:
+        except (ValueError, AttributeError, TypeError) as e:
             flag(issues, e, "obstacles", ts.findtext("aixm:name", "", NS) or "unnamed",
                  "OBSTACLE NOT DRAWN", _where(ts))
         el.clear()
