@@ -108,7 +108,34 @@ def _kind(name):
     for pat, k in KINDS:
         if re.search(pat, name):
             return k
-    raise Enr55Error(f"site kind not recognised: {name!r}")
+    return None
+
+
+# The markers in a site's name that are understood. Others hold place names ("NR
+# ASHBOURNE"), and are not a problem unless they look like a launch method.
+KNOWN_MARKS = {"AD", "W", "T", "W AND T", "W & T", "MIL", "TRAINING UNUSUAL ACT AERODROME"}
+WINCH_WORDS = {"W", "WINCH", "WINCHING", "AUTO", "AUTOTOW"}
+AEROTOW_WORDS = {"T", "TOW", "AEROTOW", "AUTOTOW"}
+LAUNCH_WORDS = WINCH_WORDS | AEROTOW_WORDS
+
+
+def launch_marks(name):
+    """(winch, aerotow, markers that look like a launch method but are not understood).
+    An unfamiliar marker with a launch word is taken to be a winch if it says winch:
+    the cable altitude is then printed, the cautious reading."""
+    winch = aerotow = False
+    unknown = []
+    for mark in re.findall(r"\(([^)]*)\)", name):
+        if mark in KNOWN_MARKS:
+            winch |= mark in ("W", "W AND T", "W & T")
+            aerotow |= mark in ("T", "W AND T", "W & T")
+            continue
+        words = set(re.findall(r"[A-Z]+", mark.upper()))
+        if words & LAUNCH_WORDS:
+            unknown.append(mark)
+            winch |= bool(words & WINCH_WORDS)
+            aerotow |= bool(words & AEROTOW_WORDS)
+    return winch, aerotow, unknown
 
 
 def parse(path=None, issues=None):
@@ -142,18 +169,25 @@ def parse(path=None, issues=None):
         try:
             if not (m1 and m2):
                 raise Enr55Error(f"{name}: position not understood ({lat_s!r}, {lon_s!r})")
-            kind = _kind(name)
         except Enr55Error as e:
             flag(issues, e, "ENR 5.5", name, "SITE NOT DRAWN",
                  around(_dms(m2.group(1), m2.group(2), 3), _dms(m1.group(1), m1.group(2), 2),
                         SITE_REACH_KM) if m1 and m2 else None)
             continue
-        site = Site(kind, name, _dms(m2.group(1), m2.group(2), 3),
-                    _dms(m1.group(1), m1.group(2), 2))
-        marks = set(re.findall(r"\(([^)]*)\)", name))
-        site.winch = bool(marks & {"W", "W AND T", "W & T"})
-        site.aerotow = bool(marks & {"T", "W AND T", "W & T"})
-        site.at_aerodrome = "AD" in marks
+        lon, lat = _dms(m2.group(1), m2.group(2), 3), _dms(m1.group(1), m1.group(2), 2)
+        here = around(lon, lat, SITE_REACH_KM)
+        kind = _kind(name)
+        if kind is None:   # drawn, as a ring and a "?": a site must never vanish
+            kind = "unknown"
+            flag(issues, Enr55Error(f"site kind not recognised: {name!r}"), "ENR 5.5", name,
+                 "drawn as an unknown site", here)
+        site = Site(kind, name, lon, lat)
+        site.winch, site.aerotow, odd = launch_marks(name)
+        for mark in odd:
+            flag(issues, Enr55Error(f"launch marker not understood: ({mark})"), "ENR 5.5",
+                 name, "drawn as a winch site: check" if site.winch
+                 else "drawn without a cable altitude: check", here)
+        site.at_aerodrome = "AD" in set(re.findall(r"\(([^)]*)\)", name))
         site.training = "TRAINING" in name
         site.unusual = "UNUSUAL ACT" in name
         up = f.get("VAL_DIST_VER_UPPER", "-")

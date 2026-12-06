@@ -141,6 +141,12 @@ def _letter_circle(letter, color, size=get("air.site.microlight_circle_mm"),
     return [c, f]
 
 
+def _unknown_letter():
+    f = QgsFontMarkerSymbolLayer(FONT_C, "?", get("air.site.glider_letter_mm"), AC["unknown"])
+    f.setFontStyle("Bold")
+    return f
+
+
 def _tf(size, color, bold=True, italic=False, html=False):
     tf = S.text_format(size, color, bold=bold, italic=italic, family=FONT_C, halo=HALO)
     tf.setAllowHtmlFormatting(html)
@@ -191,7 +197,7 @@ def text_color_expr(table, attr="cls", default=None):
 
 # Layers drawn by rules: a value that matches no rule would not be drawn at all, so each
 # gets an ELSE rule that draws it in the "unknown" colour (SAFETY_FIXES 3).
-RULE_LAYERS = {"cas_band", "cas_edge", "airspace", "obstacle", "aerodrome", "site",
+RULE_LAYERS = {"cas_band", "cas_edge", "airspace", "obstacle", "aerodrome", "site", "site_ring",
                "runway", "field", "wind_farm"}
 
 
@@ -484,9 +490,13 @@ def _style(lyr, name):
         _labels(lyr, s, blocking=True)
     elif name == "site_ring":
         # A separate, unlabelled layer: as part of the site symbol the whole circle
-        # would repel the village names inside it.
-        lyr.setRenderer(S.single(QgsFillSymbol(
-            [_nofill(AC["civil"], get("air.site.ring_width_mm"))])))
+        # would repel the village names inside it. A site of a kind the build does not
+        # know has its ring in the colour of unknown things.
+        lyr.setRenderer(_rule_symbols([
+            ("unknown", "\"kind\" = 'unknown'",
+             [_nofill(AC["unknown"], get("air.site.ring_width_mm"))]),
+            ("known", "\"kind\" <> 'unknown'",
+             [_nofill(AC["civil"], get("air.site.ring_width_mm"))])]))
     elif name == "site":
         col = AC["civil"]
         def letter(ch, size):
@@ -501,6 +511,7 @@ def _style(lyr, name):
             ("hang glider", "\"kind\" = 'hang_glider'",
              [S.svg("hang_glider.svg", get("air.site.hang_glider_mm"), col, False)]),
             ("microlight", "\"kind\" = 'microlight'", _letter_circle("M", col)),
+            ("unknown", "\"kind\" = 'unknown'", [_unknown_letter()]),
             ("parachute", "\"kind\" = 'parachute'",
              [S.svg("parachute.svg", get("air.site.parachute_mm"), col, False)]),
             # Text only (T/U marks): invisible so that it is labelled.
@@ -515,6 +526,7 @@ def _style(lyr, name):
                 # (organiser, round 10: The Park).
                 "WHEN \"kind\" = 'glider' THEN trim(upper(regexp_replace(\"name\", "
                 "'( GLIDER SITE|,).*$', ''))) || coalesce('\\n' || nullif(\"winch_label\", ''), '') "
+                "WHEN \"kind\" = 'unknown' THEN trim(upper(regexp_replace(\"name\", ',.*$', ''))) "
                 "WHEN \"kind\" = 'hang_glider' THEN coalesce(\"elevation_ft\" || '\\n', '') "
                 "|| \"winch_label\" "
                 "WHEN \"kind\" = 'aerodrome_mark' THEN trim(CASE WHEN \"training\" THEN 'T' "
@@ -527,7 +539,7 @@ def _style(lyr, name):
         # Ringed sites carry the label on the bottom of the circle; marks sit beside.
         s.dataDefinedProperties().setProperty(
             QgsPalLayerSettings.Property.OffsetXY, QgsProperty.fromExpression(
-                f"CASE WHEN \"kind\" IN ('glider','hang_glider') THEN '0,{SITE_RING_MM / 2:.2f}' "
+                f"CASE WHEN \"kind\" IN ('glider','hang_glider','unknown') THEN '0,{SITE_RING_MM / 2:.2f}' "
                 "ELSE '3,2' END"))
         _labels(lyr, s, blocking=True)
     else:

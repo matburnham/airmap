@@ -92,7 +92,9 @@ printing: a sheet can now be made with an item missing or the wrong shape.**
 | An arc that does not join up | Drawn as published; "shape may be wrong" |
 | A changed non-standard MATZ remark | The old exception is applied; check it |
 | A new non-standard MATZ | Drawn with the standard shape |
-| An unknown sporting site type, or a bad obstacle record | **Not drawn** |
+| A sporting site of a kind not known | Drawn as a magenta ring with a "?" and its name |
+| A launch marker not known, e.g. "(WINCH)" or "(W/T)" | Drawn as a winch site, with its cable altitude, and warned; other bracketed text (place names) is left alone |
+| A bad obstacle record, or a MATZ or site table row that cannot be read | **Not drawn**, and named |
 | A "follow the coast" boundary that cannot be traced | Straight line kept |
 | A height above ground | Printed as "700' AGL" |
 

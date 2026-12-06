@@ -317,7 +317,7 @@ def site_rings(rows):
     azimuths = [i * 360 / n for i in range(n)]
     out = []
     for a, p in rows:
-        if a["kind"] not in ("glider", "hang_glider"):
+        if a["kind"] not in ("glider", "hang_glider", "unknown"):
             continue
         lon, lat, _ = GEOD.fwd([p.x] * n, [p.y] * n, azimuths, [SITE_RING_RADIUS_M] * n)
         out.append(({"kind": a["kind"], "name": a["name"]}, Polygon(zip(lon, lat))))
@@ -364,7 +364,8 @@ def run(log=print):
     extent = sanity.Extent("ENR 5.5", issues)
     sites = [s for s in sites if extent.ok(s.name, (s.lon, s.lat))]
     extent.finish()
-    keep = [s for s in sites if s.kind in ("glider", "microlight", "parachute", "hang_glider")
+    keep = [s for s in sites if s.kind in ("glider", "microlight", "parachute", "hang_glider",
+                                            "unknown")
             or s.training or s.unusual]
     srows = [({"kind": s.kind, "name": s.name, "elevation_ft": s.elevation_ft,
                "winch": s.winch, "aerotow": s.aerotow, "at_aerodrome": s.at_aerodrome,

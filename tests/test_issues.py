@@ -139,13 +139,13 @@ def test_unreviewed_non_standard_matz_warns(tmp_path, monkeypatch):
     assert len(zones) == 27 and issues.items[0].item == "Middle Wallop"
 
 
-def test_unknown_site_kind_is_listed_not_drawn(tmp_path):
+def test_unknown_site_kind_is_listed_and_drawn(tmp_path):
     page = enr55.source().read_text(encoding="utf-8")
     f = tmp_path / "enr55.html"
     f.write_text(page.replace("MICROLIGHT", "GYROCOPTER", 1), encoding="utf-8")
     issues = Issues()
     enr55.parse(f, issues)
-    assert [i.effect for i in issues.items][0] == "SITE NOT DRAWN"
+    assert [i.effect for i in issues.items][0] == "drawn as an unknown site"
     assert any("site counts" in i.problem for i in issues.items)
 
 
@@ -206,3 +206,32 @@ def test_site_row_with_a_position_but_no_name_is_flagged(tmp_path):
     enr55.parse(page, issues)
     assert any(i.effect == "SITE NOT DRAWN" and i.item.startswith("unnamed row") and
                i.bbox is None for i in issues.items)
+
+
+def _sites_page(tmp_path, old, new):
+    s = enr55.source().read_text(encoding="utf-8")
+    assert old in s
+    page = tmp_path / "enr55.html"
+    page.write_text(s.replace(old, new, 1), encoding="utf-8")
+    issues = Issues()
+    return enr55.parse(page, issues), issues
+
+
+@pytest.mark.parametrize("marker", ["(WINCH)", "(W/T)", "(AUTOTOW)"])
+def test_unfamiliar_launch_marker_is_drawn_as_a_winch_site_with_a_warning(tmp_path, marker):
+    sites, issues = _sites_page(tmp_path, "(W AND T)", marker)
+    assert any(s.winch and s.needs_winch_label for s in sites if marker in s.name)
+    assert any("launch marker not understood" in i.problem and "winch" in i.effect
+               for i in issues.items)
+
+
+def test_place_name_in_brackets_is_no_warning():
+    assert enr55.launch_marks("ASHBOURNE GLIDER SITE (NR ASHBOURNE)") == (False, False, [])
+    assert enr55.launch_marks("X GLIDER SITE (GLEBE FARM) (W)")[0] is True
+    assert enr55.launch_marks("X GLIDER SITE (W AND T)") == (True, True, [])
+
+
+def test_site_of_unknown_kind_is_kept(tmp_path):
+    sites, issues = _sites_page(tmp_path, "GLIDER SITE", "GLIDING SITE")
+    assert any(s.kind == "unknown" for s in sites)
+    assert any(i.effect == "drawn as an unknown site" for i in issues.items)
