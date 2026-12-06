@@ -39,7 +39,7 @@ Start with any review. Otherwise, in the order below unless the organiser says d
 - Web map: fix anything from deployment first. Then national coverage: ground map in blocks with good joins; label-safe joins between tile blocks (today only an area of up to 20 × 48 zoom-12 tiles is seamless, `airmap/web/tilemath.py`); a sea background for empty blocks; airspace named inside, as `sheet_edges` does; water-name placement moved out of the aero-dependent ground build, so that an AIRAC change redraws tiles only.
 - Later, not now (organiser): 1:500,000 chart switched by zoom; airspace overlay for other maps (probably OS 1:50,000).
 - Phase 4 exit (PLAN 7, 8): rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
-- Label placement design: [docs/OPUS_TASK.md](docs/OPUS_TASK.md) task A (task B, the safety review, before anything is published). Not run.
+- Label placement design: done, [docs/LABELS.md](docs/LABELS.md) (task A). Recommends one placer in the build for every meaningful label, QGIS drawing them pinned; steps 0 to 11 in its section 8. Waiting for the organiser's answers (its section 9) before step 0. Task B (the safety review) still not run, and comes before anything is published.
 - Sheet labels: graticule figures can cover a name; an inside airspace name may print over a village name in tight airspace; aerodrome names are now allowed to overlap.
 - Open from round 5: rock ledges off Brook; unnamed dock roads at Portishead; Colwell Bay's name; Terrain 50 summits where VectorMap has no spot height.
 - Tidy: remove candidates A to C and the two older sheet programs (candidate D builds on A).

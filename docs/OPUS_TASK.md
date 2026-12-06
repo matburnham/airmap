@@ -19,6 +19,9 @@ unchecked airspace.
 
 ## Prompt for A
 
+**Run 2026-12-06:** result in [LABELS.md](LABELS.md).
+
+
 > Read PLAN.md, HANDOVER.md and docs/HOW_IT_WORKS.md. Do not change code. Design how labels are
 > placed on the 1:250,000 chart, writing the result to docs/LABELS.md.
 >

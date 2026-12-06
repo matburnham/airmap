@@ -695,6 +695,8 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Disused aerodrome names in upper case.
 - Sandown's circle recorded in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) to fix later: the organiser will collect similar sites.
 
+**Label placement design (2026-12-06):** [docs/LABELS.md](docs/LABELS.md), proposed, not agreed. One placer per sheet in the build for every label that carries meaning (tiers, candidate positions, a cost map in paper mm, text measured with QGIS's own renderer); QGIS draws them pinned and places only road numbers, river names and contour figures. Spike: QGIS drops 7 of 8 water names on the Bristol square and Thorness Bay on the IoW square; Colwell Bay is dropped by the build's bay placer; character-count estimates are off by 10% or more for some names.
+
 **Web map built for a region (2026-12-05/06).** Organiser: go ahead with the fixes; the CX33 runs Dokploy, with Traefik in front of the containers; a docker-compose file is wanted.
 - The 1 NM site circle is ground geometry (`site_ring` in the aero build). The Solent sheet changed by 262 pixels at 150 dpi, all within the area holding sites.
 - `airmap tiles` ([airmap/web/](airmap/web/)): builds the ground map of a box, draws zoom 12 at a resolution set by latitude, averages zooms 8 to 11 from it, writes MBTiles, PMTiles and a viewer page carrying the notices. Solent region (-2.2,50.5,-0.7,51.2): ground map about 6 min, tiles under 15 s, 392 tiles, 6.6 MB.
