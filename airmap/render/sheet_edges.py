@@ -19,10 +19,11 @@ VRP_SCHEMA = {"name": str, "aerodrome": str, "named": bool, "label": str, "dx": 
               "top": float, "w": float, "h": float}
 
 
-def build(area, half_h, keep_clear, aero, places, out):
+def build(area, half_h, keep_clear, aero, places, out, graticule=True):
     """Place the labels of a sheet and write them, the VRPs and keep_clear to the GeoPackage
     `out`. half_h: half the height of the map shown, metres; keep_clear: polygons on the map
-    (sheet metres) that names and boxes must not go under; places: the ground map's GeoPackage."""
+    (sheet metres) that names and boxes must not go under; places: the ground map's GeoPackage;
+    graticule: whether the layout prints graticule figures that labels must keep off."""
     on = get("labels.placed_by_build")
     missing = [k for k in REQUIRED if k not in on]
     if missing:
@@ -30,7 +31,8 @@ def build(area, half_h, keep_clear, aero, places, out):
                            f"a sheet's {', '.join(missing)} are placed by the build only")
     to_ll = Transformer.from_crs(area.proj, "EPSG:4326", always_xy=True).transform
     rows_ll = list(read(aero, "vrp", area.bounds(4326, pad=10000)))
-    placed = run.place_page(area, half_h, aero, places, keep_clear, rows_ll)
+    placed = run.place_page(area, half_h, aero, places, keep_clear, rows_ll,
+                            graticule_figures=graticule)
     write(out, "vrp", "Point", 4326, placed.vrps, VRP_SCHEMA)
     write(out, "vrp_leader", "Line", 4326, placed.leaders, {"name": str})
     write_layers(placed.page, placed.labels, out, placed.colours)

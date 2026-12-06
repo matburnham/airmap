@@ -52,7 +52,8 @@ class Placed:
         return [l.chosen.box for l in self.labels if l.placed and l.kind in kinds]
 
 
-def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None, extra_fixed=()):
+def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None, extra_fixed=(),
+               graticule_figures=True):
     """Place every kind of label named in settings `labels.placed_by_build` (or `on`) on a
     sheet, in one solve. The VRP rows are those of the aero build's `vrp` layer."""
     from airmap.aero.vrp_place import wrap
@@ -64,7 +65,8 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
     r = VRP_MARKER_MM / 2
     fixed = scene.hard_boxes() + keep_clear_boxes(keep_clear_m) + list(extra_fixed)
     fixed += [(p.x - r, p.y - r, p.x + r, p.y + r) for _, p in pts]
-    fixed += graticule.boxes(page)       # printed by the layout after the map
+    if graticule_figures:
+        fixed += graticule.boxes(page)       # printed by the layout after the map
     if "vrp" in on:
         labels += kinds.vrp_labels(page, pts)
     if "town" in on:

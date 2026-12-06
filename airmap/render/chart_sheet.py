@@ -94,10 +94,12 @@ def warning_blocks(found, others, chars, full=False):
     return [textwrap.fill(t, chars, subsequent_indent="  ") for t in out]
 
 
-def warning_text(area=None):
+def warning_text(area=None, extra=()):
     """The build's warnings that concern a review sheet, to be printed on it: a sheet
-    must not look complete when the build did not understand all of its sources."""
+    must not look complete when the build did not understand all of its sources. extra:
+    warnings found on this square, as the placer's."""
     found, others = concerning(warnings_found(), sheet_bounds(area) if area else None)
+    found = found + list(extra)
     return "\n".join(warning_blocks(found, others, 55)) + ("\n\n" if found or others else "")
 
 
@@ -132,6 +134,22 @@ def chart_layers(P, names=True, vrp_source=AERO):
     return ours
 
 
+def placed_layers(P, area):
+    """Our chart with the names placed by the build (as a sheet's), top first, and the problems
+    the placer found: tier 1 labels dropped or overlapping, airspace without a name. With an
+    empty `labels.placed_by_build` it is chart_layers and QGIS places the names."""
+    from airmap.settings import get
+    if not get("labels.placed_by_build"):
+        return chart_layers(P), []
+    from airmap.render import sheet, sheet_edges
+    S.PLACED = set(get("labels.placed_by_build"))
+    edges_file = OUT / f"{area.id}_edges.gpkg"
+    edges_file.unlink(missing_ok=True)
+    edges = sheet_edges.build(area, area.half_h, [], AERO, P.d / "D.gpkg", edges_file,
+                              graticule=False)
+    return sheet.sheet_layers(P, edges_file), sheet.unnamed_airspace(edges)
+
+
 def page(sq):
     area = Area.from_square(sq)
     project = QgsProject.instance()
@@ -152,10 +170,10 @@ def page(sq):
     xs = [CS.M + i * (size + CS.GAP) for i in range(2)]
     CS.add_map(layout, crs, area, [chart] if chart else [], xs[0], y1, size,
                "CAA 1:250k chart (© CAA, reference only)")
-    ours = chart_layers(P)
-    CS.add_map(layout, crs, area, ours, xs[1], y1, size, "Ours")
+    ours, problems = placed_layers(P, area)
+    CS.add_map(layout, crs, area, [l for l in ours if l.name() != "label dropped"], xs[1], y1, size, "Ours")
     nx = xs[1] + size + CS.GAP
-    warned = warning_text(area)
+    warned = warning_text(area, problems)
     CS.add_label(layout, warned + NOTES, nx, y1, PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M,
                  S.text_format(6, QColor(200, 0, 0) if warned else None, bold=bool(warned)))
     y2 = y1 + size + CS.CAP_H + CS.GAP
@@ -166,6 +184,9 @@ def page(sq):
         CS.add_label(layout, "\n".join(chunk), CS.M + i * (w + CS.GAP), y2, w,
                      PAGE_H - y2 - CS.M, S.text_format(5.5, family=S.FONT_C))
     fill_layer_tree(project, area, ours, chart)
+    if any(l.name() == "label point" for l in ours):
+        from airmap.labels import draw
+        draw.group_layers(project)
     return layout
 
 

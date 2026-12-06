@@ -191,7 +191,8 @@ def draw(area, bbox):
         S.PLACED = set(get("labels.placed_by_build"))
         edges_file = P.d / "web_labels_edges.gpkg"
         edges_file.unlink(missing_ok=True)
-        edges = sheet_edges.build(area, area.half_h, [], CH.AERO, P.d / "D.gpkg", edges_file)
+        edges = sheet_edges.build(area, area.half_h, [], CH.AERO, P.d / "D.gpkg", edges_file,
+                                  graticule=False)
         for f in edges.label_problems:
             log(f"tiles: {f['item']}: {f['problem']}")
         layers = sheet.sheet_layers(P, edges_file)

@@ -668,11 +668,21 @@ squares (`chart_sheet`, QGIS labels, the aero build's VRP boxes) still use them:
 placer for candidates and wrapping), `place_over_water`, the `char_mm`/`line_mm` settings, and the `placed_by_build`
 switch itself (it also decides which labels the styles draw). They go when the review squares use the placer.
 
-**What is left, for the next session (national tiles, review squares on the placer, and what was found):**
+**Review squares on the placer, 2026-12-06. Built, not reviewed.** `chart_sheet.placed_layers` runs the sheet placer for a
+square (no graticule figures, no check line) and draws its labels pinned, with the group "Labels (placed by the build)" in
+the saved `.qgs`. The ground maps of all eight squares were rebuilt (`compare-build --cand D --cand L --skip-terrain`, they
+lacked `water_anchor`), and all eight PDFs and `build/chart/<square>_labels.json` redrawn. The placer's problems are
+printed in red on the review page: Bristol lists four overlapping obstacle figures (the cluster near Avonmouth) and the
+unnamed thin strips BRISTOL CTA 2 and 3; the other seven squares report none. The scan stays the only raster in the PDF.
+With `labels.placed_by_build` empty a review square is drawn with QGIS labels as before (a sheet no longer can).
+Not done of step 10: `place_over_water` and the aero build's own VRP box placement (`vrp_place.place`) are now used only by
+that empty-list fallback; they can go when the organiser says the fallback is not wanted.
+
+**What is left, for the next session (national tiles, and what was found):**
 - Step 9: QGIS Desktop layer group "Labels (placed by the build)" with `label_box` and `label_dropped` off; docs/QGIS.md and
   HOW_IT_WORKS. Move label by hand on a pinned GeoPackage layer: not tried.
 - Step 10: tidy: remove the estimate settings (`char_mm`, `line_mm`, `NAME_CHAR_MM`), `vrp_place` placement and
   `fit_vrps`, `place_over_water`, `sheet_edges.inner_names/above_names/unnamed`, `render/label_check.py`, and the
   `labels.placed_by_build` switch if the organiser agrees the old path can go.
-- Step 11 (national): placement blocks for areas over `labels.web_most_mm`, holding earlier blocks' labels fixed. Review squares (`chart_sheet`) still use QGIS labels.
+- Step 11 (national): placement blocks for areas over `labels.web_most_mm`, holding earlier blocks' labels fixed.
 - Timing: the placer takes about 3 s on Solent and 8 s on Farnborough (A4), well inside the 60 s budget; A3 not tried.
