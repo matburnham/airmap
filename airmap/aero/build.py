@@ -153,8 +153,9 @@ def within_cas(poly, top_ft, cas):
     CTR and Solent CTA 2, has no ATZ marked). cas: [(attrs, polygon)]. Between each
     pair of successive limits the volumes spanning that slice must cover poly, so a
     gap under a raised base leaves it uncovered."""
-    spans = [("SFC" == a["lower"], 0 if a["lower"] == "SFC" else a["lower_ft"] or 0,
-              a["upper_ft"] or 0, p) for a, p in cas]
+    spans = [("SFC" == a["lower"], 0 if a["lower"] == "SFC" else a["lower_ft"],
+              a["upper_ft"], p) for a, p in cas
+             if a["upper_ft"] is not None and (a["lower"] == "SFC" or a["lower_ft"] is not None)]
     if not any(surface for surface, *_ in spans):
         return False
     inner = poly.buffer(-1e-5)         # about 1 m: separately drawn edges differ
@@ -167,6 +168,31 @@ def within_cas(poly, top_ft, cas):
         if not cover or not inner.within(unary_union(cover)):
             return False
     return len(levels) > 1
+
+
+CHART_CLASSES = {"A", "C", "D", "E"}  # the classes the chart styles draw (aero_style)
+
+
+def _cas_or_unknown(a, issues):
+    """CAS layer for a volume the build understands; UNCLASSIFIED (drawn as an unknown
+    area, outside the banding and the ATZ test) when a limit or the class is not
+    understood. An unknown base must never stand in for the surface, and a class with
+    no style rule would be left undrawn (SAFETY_FIXES 1 and 3)."""
+    if any(l is not None and l.uom == "?" for l in (a.lower, a.upper)) or a.lower is None \
+            or a.upper is None:
+        flag(issues, S.SelectionError(f"{a.name}: limits not understood "
+                                      f"({_short(a.lower)}-{_short(a.upper)})"),
+             "AIXM", a.name, "drawn as an unknown area over the airspace below it; "
+                             "its limits are not known")
+        return S.UNCLASSIFIED
+    classes = _label_classes(a)
+    if not classes or not set(classes) <= CHART_CLASSES:
+        flag(issues, S.SelectionError(f"{a.name}: class {','.join(classes) or 'none'} "
+                                      "not expected for controlled airspace"),
+             "AIXM", a.name, "drawn as an unknown area over the airspace below it; "
+                             "its class is not known")
+        return S.UNCLASSIFIED
+    return S.CAS
 
 
 def airspace_layer(report, issues=None):
@@ -198,6 +224,8 @@ def airspace_layer(report, issues=None):
         if not shown:
             above[lyr] += 1
             continue
+        if lyr == S.CAS:
+            lyr = _cas_or_unknown(a, issues)
         if lyr not in AGL_OK and _agl(a):
             # Labels read limits as altitudes (PLAN 2.4): say AGL, and have it looked at.
             flag(issues, S.SelectionError(f"{a.name}: limit above ground level "

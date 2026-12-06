@@ -41,8 +41,38 @@ def test_limit_above_ground_is_labelled_agl_and_reported(monkeypatch, solent):
 
 def test_unknown_limit_unit_is_drawn_with_a_query(monkeypatch, solent):
     rows, issues = _layer(monkeypatch, _with(solent, lower=aixm.Limit(0, "?", "?")))
-    assert rows[0][0]["label"] == "D ?-5500'"
+    assert rows[0][0]["layer"] == S.UNCLASSIFIED      # never stands in for the surface
+    assert rows[0][0]["label"] == "? SOLENT CTA 2 ?-5500"
+    assert any("not known" in i.effect for i in issues.items)   # (one line per item: fix 4)
+
+
+def test_unknown_base_does_not_hide_an_atz(monkeypatch, solent):
+    atz = next(a for a in aixm.parse() if a.name.strip() == "SOUTHAMPTON ATZ")
+    rows, issues = _layer(monkeypatch, _with(solent, lower=aixm.Limit(0, "?", "?")), atz)
+    by = {a["name"]: a for a, _ in rows}
+    assert by["SOLENT CTA 2"]["layer"] == S.UNCLASSIFIED
+    assert not by["SOUTHAMPTON ATZ"]["atz_hidden"]
+    assert any("not understood" in i.problem for i in issues.items)
+
+
+@pytest.mark.parametrize("classes", [["G"], [], ["B"]])
+def test_unexpected_cas_class_is_drawn_as_unknown(monkeypatch, classes):
+    ctr = next(a for a in aixm.parse() if a.name.strip() == "SOUTHAMPTON CTR")
+    atz = next(a for a in aixm.parse() if a.name.strip() == "SOUTHAMPTON ATZ")
+    rows, issues = _layer(monkeypatch, _with(ctr, classes=classes), atz)
+    by = {a["name"]: a for a, _ in rows}
+    assert by["SOUTHAMPTON CTR"]["layer"] == S.UNCLASSIFIED
+    assert not by["SOUTHAMPTON ATZ"]["atz_hidden"]
     assert len(issues) == 1
+
+
+def test_within_cas_ignores_spans_without_limits():
+    from shapely.geometry import box
+    p = box(0, 0, 1, 1)
+    bad = {"lower": "?", "lower_ft": None, "upper_ft": 3000}
+    assert not B.within_cas(p, 2000, [(bad, box(-1, -1, 2, 2))])
+    assert not B.within_cas(p, 2000, [({"lower": "SFC", "lower_ft": 0, "upper_ft": None},
+                                       box(-1, -1, 2, 2))])
 
 
 def test_strict_without_a_collector(monkeypatch, solent):

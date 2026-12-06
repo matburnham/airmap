@@ -83,6 +83,9 @@ def _clean(g):
 
 def _priority(a):
     cls = (a["classes"] or "G").split(",")[0]
+    if a["lower_ft"] is None and a["lower"] != "SFC":
+        raise ValueError(f"{a['name']}: controlled airspace with no usable base reached "
+                         "the banding (it should have been drawn as unclassified)")
     return (a["lower_ft"] or 0, CLASS_ORDER.index(cls) if cls in CLASS_ORDER else 9)
 
 
