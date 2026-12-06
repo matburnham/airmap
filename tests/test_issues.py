@@ -153,3 +153,56 @@ def test_winch_site_without_an_altitude_shows_a_query():
     site = enr55.Site("glider", "X GLIDER SITE (W)", 0, 0, winch=True)
     assert site.winch_label == "/?"
     assert enr55.Site("glider", "Y GLIDER SITE (T)", 0, 0, aerotow=True).winch_label is None
+
+
+def _matz_page(tmp_path, change):
+    import re
+    s = enr22.source().read_text(encoding="utf-8")
+    page = tmp_path / "enr22.html"
+    page.write_text(change(s), encoding="utf-8")
+    issues = Issues()
+    return enr22.parse(page, issues), issues
+
+
+def _first_matz_row(s):
+    k = s.find("MATZ Participating Aerodromes")
+    rows = __import__("re").findall(r"<tr\b.*?</tr>", s[k:s.find("</table>", k)],
+                                    __import__("re").S)
+    return next(r for r in rows if enr22.POS.search(" ".join(enr22._cells(r)[:1])))
+
+
+def test_matz_row_with_a_changed_position_format_is_named(tmp_path):
+    import re
+
+    def damage(s):
+        row = _first_matz_row(s)
+        return s.replace(row, re.sub(r"(\d{6}(?:\.\d+)?)([NS])", r"\1 \2", row, count=1))
+    zones, issues = _matz_page(tmp_path, damage)
+    assert len(zones) == 26
+    named = [i for i in issues.items if i.effect == "MATZ NOT DRAWN"]
+    assert len(named) == 1 and "Barkston Heath" in named[0].item
+
+
+def test_new_matz_row_does_not_hide_an_unreadable_one(tmp_path):
+    import re
+
+    def damage(s):
+        row = _first_matz_row(s)
+        bad = re.sub(r"(\d{6}(?:\.\d+)?)([NS])", r"\1 \2", row, count=1)
+        return s.replace(row, bad + row.replace("Barkston Heath", "Newfield"))   # a 27th row
+    zones, issues = _matz_page(tmp_path, damage)
+    assert len(zones) == 27                      # the count matches: nothing else would warn
+    assert any(i.effect == "MATZ NOT DRAWN" and "Barkston Heath" in i.item
+               for i in issues.items)
+
+
+def test_site_row_with_a_position_but_no_name_is_flagged(tmp_path):
+    s = enr55.source().read_text(encoding="utf-8")
+    row = __import__("re").findall(r"<tr\b.*?</tr>", s, __import__("re").S)
+    victim = next(r for r in row if "TXT_NAME" in r and "GLIDER SITE" in r)
+    page = tmp_path / "enr55.html"
+    page.write_text(s.replace(victim, victim.replace("TXT_NAME", "TXT_NOM")), encoding="utf-8")
+    issues = Issues()
+    enr55.parse(page, issues)
+    assert any(i.effect == "SITE NOT DRAWN" and i.item.startswith("unnamed row") and
+               i.bbox is None for i in issues.items)

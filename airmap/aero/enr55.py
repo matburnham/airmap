@@ -127,6 +127,12 @@ def parse(path=None, issues=None):
             else:
                 f.setdefault(key, v)
         if "TXT_NAME" not in f:
+            if f:   # fields but no name: a site whose name this code cannot find
+                flag(issues, Enr55Error("row has no name: " + ", ".join(
+                    f"{k} {v}" for k, v in f.items())), "ENR 5.5",
+                     "unnamed row at " + (f.get("GEO_LAT") or f.get("GEO_LAT_ARC") or "?")
+                     + " " + (f.get("GEO_LONG") or f.get("GEO_LONG_ARC") or "?"),
+                     "SITE NOT DRAWN")
             continue
         name = re.sub(r"\s+", " ", f["TXT_NAME"])
         lat_s = f.get("GEO_LAT") or f.get("GEO_LAT_ARC")

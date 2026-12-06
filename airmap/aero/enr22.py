@@ -143,6 +143,11 @@ def _row(c, m, overrides, issues):
     return Matz(name, lat, lon, int(c[1]), float(rad.group(1)), up, lo, stubs, remark, ov)
 
 
+def _is_header(row, cells):
+    """A header row has <th> cells; the numbering row holds only column numbers."""
+    return "<th" in row or all(not c or c.isdigit() for c in cells)
+
+
 def parse(path=None, issues=None):
     s = Path(path or source()).read_text(encoding="utf-8")
     k = s.find("MATZ Participating Aerodromes")
@@ -155,9 +160,16 @@ def parse(path=None, issues=None):
     out = []
     for r in rows:
         c = _cells(r)
-        if len(c) < 8 or not POS.search(c[0]):
-            continue  # header and column-number rows
-        m = POS.search(c[0])
+        if _is_header(r, c):
+            continue
+        m = POS.search(c[0]) if c else None
+        if len(c) < 8 or not m:
+            # Not a header, so a MATZ whose row this code cannot read (a changed position
+            # format, a merged cell): never skip it silently.
+            flag(issues, Enr22Error("row not understood: "
+                                    f"{len(c)} cells, position {'found' if m else 'not found'}"),
+                 "ENR 2.2", (c[0][:40] if c and c[0] else "unnamed row"), "MATZ NOT DRAWN")
+            continue
         try:
             out.append(_row(c, m, overrides, issues))
         except ValueError as e:
