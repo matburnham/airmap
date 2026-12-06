@@ -1,8 +1,10 @@
+> Archived 2026-12-06: both tasks were run (A: docs/LABELS.md; B: findings in PLAN 7.5, second run done by the organiser). Kept as the record of what was asked.
+
 # One task for Opus
 
 ## Is Opus needed?
 
-**Not for tidying the style.** Once the choice in [DECISIONS.md](DECISIONS.md) is made, that is
+**Not for tidying the style.** Once the choice in [DECISIONS.md](../DECISIONS.md) is made, that is
 mechanical work that the usual model can do and check by comparing sheets before and after.
 
 **Worth one run for two things** where judgement matters more than typing. Neither writes a
@@ -19,7 +21,7 @@ unchecked airspace.
 
 ## Prompt for A
 
-**Run 2026-12-06:** result in [LABELS.md](LABELS.md).
+**Run 2026-12-06:** result in [LABELS.md](../LABELS.md).
 
 
 > Read PLAN.md, HANDOVER.md and docs/HOW_IT_WORKS.md. Do not change code. Design how labels are

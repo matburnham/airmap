@@ -1,3 +1,5 @@
+> Archived 2026-12-06: all nine fixes built, task B run again afterwards. Results in PLAN 7.5 "Safety fixes". Kept as the record of what each fix was meant to do.
+
 # Safety fixes from the review of rounds 6 to 13
 
 Status: all nine fixes built 2026-12-06, one commit each; results in PLAN.md 7.5 ("Safety fixes"). Task B is to be run again before anything is published. The review (docs/OPUS_TASK.md task B) looked for
