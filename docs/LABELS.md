@@ -647,11 +647,32 @@ on Solent and made things worse: river names dropped 80 to 163, road numbers 0 t
 `airmap.labels.check_pdf`, which now also lists upright printed text that partly covers a placed label's box (turned text
 is skipped: its PDF box is too large). Solent: one, a junction figure "9" at the edge of an airspace-name box.
 
-**What is left, for the next session (steps 8 onward, and what was found):**
+**Step 9 done (2026-12-06).** The saved sheet project has the group "Labels (placed by the build)" (`draw.group_layers`):
+`label point`, `label line`, `label leader` on; `label box` and `label dropped` (new, red text, never printed) off. Checked by
+reading the saved `.qgs`; the PDF text holds no dropped names. docs/QGIS.md and HOW_IT_WORKS section 7 updated. Dragging
+a label by hand is still not tried.
+
+**Step 11 done in its simple form (2026-12-06). Built, not reviewed.** `airmap tiles` calls `sheet_edges.build` for the
+whole area (no keep-clear zone), so the names of the area are placed once and drawn pinned: no join between render blocks
+can cut one (blocks only cut the pictures). Solent (392 tiles at zoom 8 to 12) was rebuilt with them: VRP boxes, airspace
+names, aerodromes, spot heights and so on show across tile joins; the tier 1 problems are logged. Limit: an area over
+`labels.web_most_mm` (800 mm, 200 km at 1:250,000) stops with a message, because placing it in one go is slow and big.
+**Not built:** the national case, with placement blocks that hold the labels of earlier blocks fixed. The tile
+step took 6 s for Solent, the ground build 10 min as before.
+
+**Step 10 done in part (2026-12-06).** Gone: `sheet_edges` placement (`fit_vrps`, `inner_names`, `above_names`, `unnamed`,
+`room_for`, `name_missing`, the `NAME_CHAR_MM` estimates), `render/label_check.py`, the `cas_label_inner` layer and style,
+and their tests. A sheet now needs `vrp`, `town` and `airspace` in `labels.placed_by_build` and stops with a message
+otherwise. The Solent sheet is pixel-identical (100 dpi) and its labels json is byte-identical. **Kept, because the review
+squares (`chart_sheet`, QGIS labels, the aero build's VRP boxes) still use them:** `aero/vrp_place.py` (also used by the
+placer for candidates and wrapping), `place_over_water`, the `char_mm`/`line_mm` settings, and the `placed_by_build`
+switch itself (it also decides which labels the styles draw). They go when the review squares use the placer.
+
+**What is left, for the next session (national tiles, review squares on the placer, and what was found):**
 - Step 9: QGIS Desktop layer group "Labels (placed by the build)" with `label_box` and `label_dropped` off; docs/QGIS.md and
   HOW_IT_WORKS. Move label by hand on a pinned GeoPackage layer: not tried.
 - Step 10: tidy: remove the estimate settings (`char_mm`, `line_mm`, `NAME_CHAR_MM`), `vrp_place` placement and
   `fit_vrps`, `place_over_water`, `sheet_edges.inner_names/above_names/unnamed`, `render/label_check.py`, and the
   `labels.placed_by_build` switch if the organiser agrees the old path can go.
-- Step 11: web regions (`web/tiles.py`) do not use the placer yet: only `airmap sheet` sets `style.PLACED` from the setting, so tiles and review squares are drawn with the QGIS labels as before (checked by grep, not by building tiles).
+- Step 11 (national): placement blocks for areas over `labels.web_most_mm`, holding earlier blocks' labels fixed. Review squares (`chart_sheet`) still use QGIS labels.
 - Timing: the placer takes about 3 s on Solent and 8 s on Farnborough (A4), well inside the 60 s budget; A3 not tried.

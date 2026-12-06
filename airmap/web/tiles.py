@@ -194,7 +194,7 @@ def draw(area, bbox):
         edges = sheet_edges.build(area, area.half_h, [], CH.AERO, P.d / "D.gpkg", edges_file)
         for f in edges.label_problems:
             log(f"tiles: {f['item']}: {f['problem']}")
-        layers, _ = sheet.sheet_layers(P, edges_file)
+        layers = sheet.sheet_layers(P, edges_file)
     else:
         layers = CH.chart_layers(P)
     for lyr in layers:

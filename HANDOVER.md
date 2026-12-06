@@ -6,7 +6,7 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 - Safety fixes 1 to 9 done (see Next work). Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 to 12 built, **not yet reviewed** (rounds 10 to 12 are in PLAN 7.5; Solent sheet rebuilt after each). Phase 4 started: `airmap sheet`.
 - Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built; Solent region tiles in `build/web/solent/`. Tried with the compose file on this machine and a headless browser; **not deployed, not reviewed** (PLAN 7.5).
-- 241 tests pass. QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
+- 234 tests pass. QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
 - `build/aero/` and `build/sheet/solent.pdf` are current with the code; the review squares in `build/chart/` predate the ground-geometry site circle (they should look the same).
 - Commits are local: check `git status -sb` before assuming `origin/main` has them.
 
@@ -23,7 +23,7 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 - Look at the Solent sheet for: roundabout holes (rule is our guess at the OS one), dual carriageway width, extra runways at other aerodromes (74 added nationally; duplicates not checked), ICAO codes, glider-site names in busy areas, "SOLENT CTA" names inside CTRs, label direction on steep lines (only the Solent sheet seen).
 - No tests were added for rounds 10 to 12 (services, minor runways, `mark_dual`, `above_names`, roundabout holes).
-- Tiles (`airmap tiles`) were not rebuilt after these rounds: `build/web/solent/` is stale.
+- Tiles: `build/web/solent/` was rebuilt on 2026-12-06 with the placed labels; not reviewed.
 - Candidate D rebuilds are needed for other review squares too (`compare-build`), for dual carriageways and services.
 
 ## Earlier answers worth keeping
@@ -41,7 +41,7 @@ Start with any review. Otherwise, in the order below unless the organiser says d
 - Web map: fix anything from deployment first. Then national coverage: ground map in blocks with good joins; label-safe joins between tile blocks (today only an area of up to 20 × 48 zoom-12 tiles is seamless, `airmap/web/tilemath.py`); a sea background for empty blocks; airspace named inside, as `sheet_edges` does; water-name placement moved out of the aero-dependent ground build, so that an AIRAC change redraws tiles only.
 - Later, not now (organiser): 1:500,000 chart switched by zoom; airspace overlay for other maps (probably OS 1:50,000).
 - Phase 4 exit (PLAN 7, 8): rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
-- **Label placement** ([docs/LABELS.md](docs/LABELS.md), approved 2026-12-06; progress in its section 11): steps 0 to 5, VRP boxes, towns/villages, aerodrome names and every kind of label except road numbers, river names and contour figures (steps 0 to 6 of the design) is placed by the build (setting `labels.placed_by_build`), not reviewed. Graticule figures are hard limits and tier 1 problems are sheet warnings (step 8, done). Step 7 needed no change (LABELS section 11). Next: steps 9, 10, 11; the list is at the end of its section 11. A ground map built before 2026-12-06 must be rebuilt (it lacks the `water_anchor` layer). Tiles and review squares still use QGIS labels (only `airmap sheet` switches to the placer). Look at the Solent and Farnborough sheets first. Task B (the safety review) still not run, and comes before anything is published.
+- **Label placement** ([docs/LABELS.md](docs/LABELS.md), approved 2026-12-06; progress in its section 11): steps 0 to 5, VRP boxes, towns/villages, aerodrome names and every kind of label except road numbers, river names and contour figures (steps 0 to 6 of the design) is placed by the build (setting `labels.placed_by_build`), not reviewed. Graticule figures are hard limits and tier 1 problems are sheet warnings (step 8, done). Steps 7 to 11 are done in their simple form (LABELS section 11): next are review squares on the placer (then the rest of step 10) and national tiles (placement blocks holding earlier labels fixed); the list is at the end of its section 11. A ground map built before 2026-12-06 must be rebuilt (it lacks the `water_anchor` layer). Tiles now use the placer too (the whole area placed once, up to 200 km); review squares still use QGIS labels. Look at the Solent and Farnborough sheets first. Task B (the safety review) still not run, and comes before anything is published.
 - Sheet labels: POOLE BAY is now dropped on Solent (it only fitted under a graticule figure); an inside airspace name may print over a village name in tight airspace; aerodrome names are now allowed to overlap.
 - Open from round 5: rock ledges off Brook; unnamed dock roads at Portishead; Colwell Bay's name; Terrain 50 summits where VectorMap has no spot height.
 - Tidy: remove candidates A to C and the two older sheet programs (candidate D builds on A).

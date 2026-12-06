@@ -26,7 +26,7 @@ from airmap.paths import BUILD, MANIFEST, SRC
 from airmap.render import aero_style as A
 from airmap.render import chart_sheet as CH
 from airmap.render import compare_sheet as CS
-from airmap.render import label_check, sheet_edges
+from airmap.render import sheet_edges
 from airmap.render import style as S
 from airmap.settings import get
 
@@ -300,8 +300,6 @@ def sheet_layers(P, edges_file):
     layers = CH.chart_layers(P, vrp_source=edges_file)
     clear = P.vec(edges_file, "keep_clear", "under the check line")
     S.style(clear, "keep_clear")
-    inner = P.vec(edges_file, "cas_label_inner", "airspace names inside")
-    A.style(inner, "cas_label_inner")
     placed = []
     if get("labels.placed_by_build"):
         from airmap.labels import draw
@@ -311,32 +309,17 @@ def sheet_layers(P, edges_file):
             lyr = P.vec(edges_file, name, name.replace("_", " "))
             fn(lyr)
             placed.append(lyr)
-    return placed + [clear, inner] + layers, inner
+    return placed + [clear] + layers
 
 
-def unnamed_airspace(project, crs, area, mh, layers, edges, inner):
-    """Draw the map to see which airspace names QGIS placed. Airspace left without one
-    is named inside it, where there is room, and the map drawn again; what is still
-    unnamed is returned as warnings for the sheet (SAFETY_FIXES 8)."""
-    half_h = mh * SCALE / 2000
-    if edges.unnamed is not None:      # the placer named what it could and says what it could not
-        return edges.label_problems + [{"source": "sheet", "item": a["name"].strip(),
-                 "problem": f"its name could not be placed ({a['label']})",
-                 "effect": f"limits not printed on this sheet ({a['label']})", "bbox": None}
-                for a, _ in edges.unnamed]
-
-    def missing():
-        placed = label_check.placed_names(project, layers, crs, area.half_w, half_h)
-        return sheet_edges.unnamed(edges.regions, placed, edges.frame)
-    gaps = missing()
-    if gaps:
-        edges.name_missing(gaps)
-        inner.reload()
-        gaps = missing()
-    return [{"source": "sheet", "item": a["name"].strip(),
-             "problem": f"its name could not be placed ({a['label']})",
-             "effect": f"limits not printed on this sheet ({a['label']})", "bbox": None}
-            for a, _ in gaps]
+def unnamed_airspace(edges):
+    """The warnings for the sheet: tier 1 labels the placer could not keep clear or place, and
+    airspace left without a name (SAFETY_FIXES 8)."""
+    return edges.label_problems + [
+        {"source": "sheet", "item": a["name"].strip(),
+         "problem": f"its name could not be placed ({a['label']})",
+         "effect": f"limits not printed on this sheet ({a['label']})", "bbox": None}
+        for a, _ in edges.unnamed]
 
 
 def render(area, paper="a4", portrait=False):
@@ -357,8 +340,8 @@ def render(area, paper="a4", portrait=False):
         edges_file.unlink(missing_ok=True)
         edges = sheet_edges.build(area, mh * SCALE / 2000, [under_check_line(area, mh)],
                                   CH.AERO, P.d / "D.gpkg", edges_file)
-        layers, inner = sheet_layers(P, edges_file)
-        found = unnamed_airspace(project, crs, area, mh, layers, edges, inner)
+        layers = sheet_layers(P, edges_file)
+        found = unnamed_airspace(edges)
         same = [f["item"] for f in found] == [f["item"] for f in extra]
         if found and not same and attempt < 2:
             project.removeMapLayers([l.id() for l in layers])
