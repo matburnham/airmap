@@ -70,3 +70,56 @@ def test_obstacle_figures_go_above_the_symbol_first_and_a_height_less_obstacle_h
     labs = kinds.obstacle_labels(FakePage(), [(a, Point(0, 0)), ({**a, "agl_ft": None}, Point(30, 0))])
     assert len(labs) == 1 and labs[0].text == "565\n(453)" and labs[0].tier == MUST
     assert labs[0].candidates[0].box[1] > 0
+
+
+class FakeScene:
+    def __init__(self, land):
+        from airmap.labels.costmap import CostMap
+        self.map = CostMap((-60, -60, 60, 60), 0.25)
+        self.map.add_polygons("land", [land])
+
+    def weights(self):
+        return {}
+
+
+class WidePage(FakePage):
+    from shapely.geometry import box as _b
+    read_box = _b(-100, -100, 100, 100)
+
+
+def test_a_bay_name_goes_over_the_water_and_stays_nearer_its_own_bay():
+    from shapely.geometry import box
+    scene = FakeScene(box(-60, -60, 60, 0))            # land below, sea above
+    rows = [({"name": "Colwell Bay", "kind": "bay"}, Point(0, 0.5)),
+            ({"name": "Totland Bay", "kind": "bay"}, Point(14, 0.5))]
+    labs = kinds.water_labels(WidePage(), scene, rows)
+    assert all(l.tier == 2 and l.candidates for l in labs)
+    for lab, own, other in ((labs[0], Point(0, 0.5), Point(14, 0.5)), (labs[1], Point(14, 0.5), Point(0, 0.5))):
+        for c in lab.candidates:
+            from shapely.geometry import box as bx
+            r = bx(*c.box)
+            assert r.distance(own) <= r.distance(other)
+            assert scene.map.area("land", [c.box])[0] <= 0.12 * (c.box[2] - c.box[0]) * (c.box[3] - c.box[1]) + 1e-6
+
+
+def test_a_lake_name_is_tier_three():
+    from shapely.geometry import box
+    labs = kinds.water_labels(WidePage(), FakeScene(box(-60, -60, 60, -50)),
+                              [({"name": "Chew Valley Lake", "kind": "lake"}, Point(0, 0))])
+    assert labs[0].tier == 3
+
+
+def test_a_large_water_slides_along_its_line_as_long_as_its_lettering():
+    from shapely.geometry import LineString
+    line = LineString([(-80, 0), (80, 0)])
+    labs = kinds.sea_labels(WidePage(), [({"name": "The Solent", "spacing": 4.0}, line)])
+    assert len(labs) == 1 and labs[0].tier == 2
+    c0 = labs[0].candidates[0]
+    assert 10 < c0.geom.length <= 0.85 * 160 + 0.01
+    assert len(labs[0].candidates) > 1
+
+
+def test_spot_heights_are_tier_three_east_first():
+    labs = kinds.spot_labels(FakePage(), [({"ft": 482}, Point(0, 0)), ({"ft": None}, Point(30, 0))])
+    assert len(labs) == 1 and labs[0].tier == 3 and labs[0].text == "482"
+    assert labs[0].candidates[0].box[0] > 0

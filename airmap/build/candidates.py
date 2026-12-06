@@ -42,6 +42,7 @@ SCHEMA = {
     "junction": ("Point", {"name": str, "rank": int}),  # motorway junction numbers
     "roundabout": ("Point", {"diameter_m": int, "cls": str, "hole": bool}),
     "water_name": ("Point", {"name": str}),
+    "water_anchor": ("Point", {"name": str, "kind": str}),   # where a water is, for the label placer
     "river_name": ("Line", {"name": str}),
     "sea_name": ("Line", {"name": str, "spacing": float}),
     "cliff": ("Line", {}),
@@ -809,11 +810,15 @@ def candidate_d(b, clip, landmarks=None):
     seas = [g.buffer(NAME_LINE_M) for _, g in out["sea_name"]]
     from airmap.build import landmarks as osm
     out["cliff"] = [({}, l) for l in coastal_cliffs(_osm(b, osm.cliffs), land, clip)]
+    lakes = lake_names(b, out["water"])
     out["water_name"] = (place_over_water(bays, land,
                                           vrp_boxes() + obstacle_boxes() + seas
                                           + landmark_boxes(landmarks),
                                           cas_label_strips(b))
-                         + lake_names(b, out["water"]))
+                         + lakes)
+    # Where each water is, unplaced: the label placer (airmap/labels) chooses its own spot
+    out["water_anchor"] = ([({"name": a["name"], "kind": "bay"}, g) for a, g in bays]
+                           + [({"name": a["name"], "kind": "lake"}, g) for a, g in lakes])
     out["river_name"] = river_names(b, clip)
     out["junction"] = motorway_junctions(b)
     out["roundabout"] = roundabouts(b)

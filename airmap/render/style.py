@@ -254,9 +254,9 @@ def style(lyr, name):
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple(
             {"name": "circle", "size": str(get("ground.spot.dot_mm")),
              "color": text_rgb(C["ink"]), "outline_style": "no"})))
-        labels(lyr, '"ft"', text_format(get("ground.spot.label_pt"), bold=True, family=FONT_C,
-                                        halo=get("ground.spot.label_halo_mm")),
-               Qgis.LabelPlacement.OrderedPositionsAroundPoint)
+        if "spot" not in PLACED:
+            labels(lyr, '"ft"', LF.text_format("spot"),
+                   Qgis.LabelPlacement.OrderedPositionsAroundPoint)
     elif name == "wood":
         lyr.setRenderer(single(fill(C["wood"])))
     elif name == "urban":
@@ -371,6 +371,8 @@ def style(lyr, name):
         # Bays, seas and lakes: blue italic, centred where the build put them; shown
         # only where there is room.
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
+        if "water" in PLACED:
+            return          # drawn from the placer's layers (airmap/labels/draw.py)
         s = pal('"name"', LF.text_format("water", C["water_name"]),
                 Qgis.LabelPlacement.OverPoint, priority="3")
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
@@ -379,6 +381,8 @@ def style(lyr, name):
     elif name == "sea_name":
         # Large waters (THE SOLENT): blue capitals spread along the water (round 3).
         lyr.setRenderer(single(QgsLineSymbol([line(QColor(0, 0, 0, 0), 0.0)])))
+        if "water" in PLACED:
+            return
         tf = text_format(SEA_PT, C["water_name"], italic=False,
                          halo=get("ground.sea_name.halo_mm"))
         f = tf.font()

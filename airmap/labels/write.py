@@ -14,7 +14,8 @@ from airmap.build.gio import write
 
 POINT = {"id": str, "kind": str, "style": str, "text": str, "tier": int, "color": str,
          "angle": float, "feature": str, "name": str, "cls": str, "limits": str, "stacked": bool}
-LINE = {"id": str, "kind": str, "label": str, "name": str, "cls": str, "limits": str, "tier": int}
+LINE = {"id": str, "kind": str, "label": str, "name": str, "cls": str, "limits": str, "tier": int,
+        "spacing": float}
 
 
 def _m(g):
@@ -37,10 +38,11 @@ def write_layers(page, labels, out, colour=None):
                              "reason": lab.dropped}, _m(Point(*lab.anchor))))
             continue
         c = lab.chosen
-        if lab.kind == "cas_edge":
+        if lab.kind in ("cas_edge", "sea"):
             a = lab.attrs
-            lines.append(({"id": lab.id, "kind": lab.kind, "label": a["label"], "name": a["name"],
-                           "cls": a["cls"], "limits": a["limits"], "tier": lab.tier}, _m(c.geom)))
+            lines.append(({"id": lab.id, "kind": lab.kind, "label": a.get("label", ""), "name": a["name"],
+                           "cls": a.get("cls", ""), "limits": a.get("limits", ""), "tier": lab.tier,
+                           "spacing": a.get("spacing", 0.0)}, _m(c.geom)))
             boxes.extend(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*p))) for p in c.parts)
             continue
         halo = formats.halo_mm(lab.style) if lab.style else 0.0

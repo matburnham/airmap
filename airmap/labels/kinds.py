@@ -119,6 +119,7 @@ CAS_BG = "#3c46a0"            # the class box's colour is set when drawing; any 
 EDGE_EVERY_MM = None          # set from settings in edge_labels
 BEND_DEG = 20.0               # most a stretch may turn within one character
 INNER_MIN_MM2 = 600.0          # airspace stacked on a control zone is named inside it from this size
+SEA_ALLOWANCE = 1.15          # curved text of a large water is drawn longer than it measures
 FLOOR_MM2 = 150.0             # airspace showing this much of the page must be named (SAFETY_FIXES 8)
 SMALL_MM2 = 60.0              # smaller regions are named inside only if there is room
 
@@ -129,14 +130,14 @@ def cas_html(name, cls, limits, stacked=False):
     return f"{name}<br>{box} {limits}" if stacked else f"{name} {box} {limits}"
 
 
-def _bend_ok(line, step=1.5):
+def _bend_ok(line, step=1.5, limit=None):
     n = max(2, int(line.length / step))
     pts = [line.interpolate(line.length * i / n) for i in range(n + 1)]
     import math
     head = [math.atan2(b.y - a.y, b.x - a.x) for a, b in zip(pts, pts[1:])]
     for a, b in zip(head, head[1:]):
         d = abs((b - a + math.pi) % (2 * math.pi) - math.pi)
-        if math.degrees(d) > BEND_DEG:
+        if math.degrees(d) > (limit or BEND_DEG):
             return False
     return True
 
@@ -382,4 +383,100 @@ def landmark_labels(page, rows):
                                 extras=(0.0, 1.0, 2.0, 3.0))
         out.append(Label(f"m{i}", "landmark", text, 2, (p.x, p.y), cands, style="landmark",
                          attrs={"name": a["cls"], "cls": a["cls"]}))
+    return out
+
+
+# ---- waters and spot heights (docs/LABELS.md 6b, 6f)
+
+def water_labels(page, scene, rows):
+    """Names of bays, estuaries (tier 2) and lakes (tier 3). rows: [(attrs name, kind; Point mm)],
+    where the water is. A name goes at most `labels.reach.water` from it, over the water (a bay name
+    may have at most the largest share of the tried dry shares on land and its line from the point
+    may cross at most `max_overland_m` of land), nearer its own water than any other's."""
+    from shapely.geometry import box as bx
+    from airmap.build.candidates import wrap_name
+    from airmap.dimensions import M_PER_MM
+    dry_max = max(get("rules.bay_names.dry_share_tried"))
+    over_mm = get("rules.bay_names.max_overland_m") / M_PER_MM
+    w_cost = {**scene.weights(), "land": get("labels.weights.land")}
+    out = []
+    pts = [(a, p) for a, p in rows if page.read_box.contains(p)]
+    for i, (a, p) in enumerate(pts):
+        text = wrap_name(a["name"])
+        w, h = measure.size_mm("water", text)
+        cands = []
+        for c in C.ring((p.x, p.y), (w, h), get("labels.reach.water"), step=0.8, gap=0.0):
+            r = bx(*c.box)
+            cx, cy = (c.box[0] + c.box[2]) / 2, (c.box[1] + c.box[3]) / 2
+            if any(r.distance(q) < r.distance(p) for j, (_, q) in enumerate(pts) if j != i
+                   and abs(q.x - p.x) < 60 and abs(q.y - p.y) < 60):
+                continue
+            if a["kind"] == "bay":
+                if scene.map.area("land", [c.box])[0] > dry_max * w * h:
+                    continue
+                if scene.map.length_on("land", (p.x, p.y), (cx, cy)) > over_mm:
+                    continue
+            cands.append(c)
+        out.append(Label(f"w{i}", "water", text, 2 if a["kind"] == "bay" else 3, (p.x, p.y), cands,
+                         style="water", attrs={"name": a["name"]}, weights=w_cost))
+    return out
+
+
+def _letters(line, text, cw, h):
+    """A box for each letter of `text` spread evenly along `line` (spaced capitals leave gaps that
+    other labels may use)."""
+    n = len(text)
+    out = []
+    for x, y in (line.coords[0], line.coords[-1]):      # the ends too: all of the stretch is on the page
+        out.append((x - 1.0, y - 1.0, x + 1.0, y + 1.0))
+    for i, ch in enumerate(text):
+        if ch == " ":
+            continue
+        p = line.interpolate(line.length * (i + 0.5) / n)
+        r = max(cw, h) / 2
+        out.append((p.x - r, p.y - r, p.x + r, p.y + r))
+    return out
+
+
+def sea_labels(page, rows):
+    """Names of large waters (THE SOLENT), lettered along the water's own line with the spacing the
+    ground build chose to fill 85% of it: the stretch, as long as that, may slide along the line."""
+    from shapely.ops import substring
+    out = []
+    for i, (a, line) in enumerate(rows):
+        if line.geom_type != "LineString" or line.length < 10:
+            continue
+        # as long as the lettering is, measured with its spacing, plus 4%
+        L = measure.sea_width_mm(a["name"], a["spacing"]) * SEA_ALLOWANCE
+        if L > line.length:
+            continue
+        w, h = measure.size_mm("sea", a["name"].upper())
+        cw = measure.size_mm("sea", "W")[0]
+        cands, t = [], 0.0
+        mid = (line.length - L) / 2
+        while t <= line.length - L + 1e-9:
+            st = substring(line, t, t + L)
+            # QGIS drops curved text whose letters turn more than 25 degrees from one to the next
+            bad = 0.0 if _bend_ok(st, max(1.5, L / max(1, len(a["name"]))), 25.0) else 50.0
+            cands.append(Candidate(tuple(st.bounds), 0.02 * abs(t - mid) + bad, None, "",
+                                   _letters(st, a["name"].upper(), cw, h), st))
+            t += 5.0
+        here = line.interpolate(0.5, normalized=True)
+        out.append(Label(f"sea{i}", "sea", a["name"], 2, (here.x, here.y), cands, style="sea",
+                         attrs={"name": a["name"], "spacing": a["spacing"]}))
+    return out
+
+
+def spot_labels(page, rows):
+    """The figure beside each spot height (tier 3): east first, then round the dot."""
+    out = []
+    for i, (a, p) in enumerate(rows):
+        if not page.on_page(p.x, p.y) or a.get("ft") is None:
+            continue
+        text = str(a["ft"])
+        w, h = measure.size_mm("spot", text)
+        cands = C.around_symbol((p.x, p.y), (0.5, 0.5), (w, h), ["E", "N", "W", "S", "NE", "SE", "NW", "SW"],
+                                gap=0.3, extras=(0.0, 1.0, 2.0))
+        out.append(Label(f"h{i}", "spot", text, 3, (p.x, p.y), cands, style="spot",
+                         attrs={"name": text}))
     return out

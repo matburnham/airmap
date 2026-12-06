@@ -204,7 +204,7 @@ DECLARED = {
     "labels.margin_mm": _num(0.0, 50.0),
     **_many("labels.weights", _num(0.0, 100.0),
             "airspace symbol line built_up minor strip land label"),
-    **_many("labels.reach", _num(0.0, 30.0), "symbol town village"),
+    **_many("labels.reach", _num(0.0, 30.0), "symbol town village water"),
     "labels.distance_cost": _num(0.0, 20.0),
     "labels.order_cost": _num(0.0, 5.0),
     "labels.leader_min_mm": _num(0.0, 10.0),

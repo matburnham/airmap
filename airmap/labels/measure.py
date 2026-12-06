@@ -52,3 +52,17 @@ def html_mm(key, html):
     s = m.documentSize(Qgis.TextLayoutMode.Point, Qgis.TextOrientation.Horizontal)
     halo = tf.buffer().size() if tf.buffer().enabled() else 0.0
     return s.width() / SCALE + 2 * halo, s.height() / SCALE + 2 * halo
+
+
+@lru_cache(maxsize=None)
+def sea_width_mm(text, spacing_pt):
+    """Width in mm of the lettering of a large water: capitals with `spacing_pt` of extra space
+    between letters and twice that between words (as the renderer sets it)."""
+    from qgis.core import QgsTextRenderer
+    from qgis.PyQt.QtGui import QFont
+    tf = formats.text_format("sea")
+    f = tf.font()
+    f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing_pt)
+    f.setWordSpacing(spacing_pt * 2)
+    tf.setFont(f)
+    return QgsTextRenderer.textWidth(_context(), tf, [text.upper()]) / SCALE

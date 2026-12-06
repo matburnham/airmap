@@ -249,7 +249,7 @@ air:
 # ---------------------------------------------------------------- label placement
 # The placer in airmap/labels (docs/LABELS.md). Distances are paper millimetres.
 labels:
-  placed_by_build: [vrp, town, aerodrome, airspace, site, obstacle, landmark]            # kinds drawn where the placer put them: vrp, ...
+  placed_by_build: [vrp, town, aerodrome, airspace, site, obstacle, landmark, water, spot]            # kinds drawn where the placer put them: vrp, ...
   cell_mm: 0.25                    # grid of the cost map
   frame_clear_mm: 1.5              # a label keeps this far inside the frame
   margin_mm: 10.0                  # what is read beyond the frame
@@ -266,6 +266,7 @@ labels:
     symbol: 6.0
     town: 6.0
     village: 3.0
+    water: 10.0                    # a bay name; as far as bay_names.reach_m (2.5 km)
   distance_cost: 3.0               # per mm moved further out
   order_cost: 0.2                  # per step down the list of positions
   leader_min_mm: 2.0               # a VRP box this far from its marker is joined to it

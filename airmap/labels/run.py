@@ -78,6 +78,21 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
     if "obstacle" in on:
         rows = [(a, flat(g)[0]) for a, g in page.rows(aero, "obstacle", 4326)]
         labels += kinds.obstacle_labels(page, rows)
+    if "water" in on:
+        try:
+            anchors = page.rows(ground, "water_anchor", 27700)
+        except KeyError as e:
+            raise RuntimeError(f"{ground} was built before the water names were kept for the placer: "
+                               "rebuild the ground map (airmap sheet, or compare-build)") from e
+        rows = [(a, flat(g)[0]) for a, g in anchors]
+        labels += kinds.water_labels(page, scene, rows)
+        rows = [(a, ln) for a, g in page.rows(ground, "sea_name", 27700) for ln in flat(g)]
+        labels += kinds.sea_labels(page, rows)
+    if "spot" in on:
+        t = Path(ground).parent / "terrain.gpkg"
+        if t.exists():
+            rows = [(a, flat(g)[0]) for a, g in page.rows(t, "spot", 27700)]
+            labels += kinds.spot_labels(page, rows)
     if "landmark" in on:
         lm = Path(ground).parent / "landmarks.gpkg"
         if lm.exists():
@@ -93,13 +108,17 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
     from airmap.render import aero_style as A
     from airmap.render import style as S
     for lab in labels:
-        if lab.kind in ("cas_edge", "cas_inner", "cas_stacked"):
+        if lab.kind in ("cas_edge", "cas_inner", "cas_stacked", "sea"):
             continue
         if lab.kind == "zone":
             c = {"tmz": A.AC["tmz_label"], "rmz": A.AC["civil"], "matz": A.AC["civil"],
                  "unclassified": A.AC["unknown"]}.get(lab.attrs["layer"], A.AC["danger"])
         elif lab.kind in formats.COLOUR:
             c = S.C[formats.COLOUR[lab.kind]]
+        elif lab.kind == "sea":
+            c = S.C["water_name"]
+        elif lab.kind == "spot":
+            c = S.C["ink"]
         elif lab.kind in ("site", "site_name"):
             c = A.AC["civil"]
         elif lab.kind == "obstacle":

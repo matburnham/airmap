@@ -22,6 +22,10 @@ def _spec(key):
         return get("ground.place.city_pt"), "", True, False, get("ground.place.halo_mm"), False, None
     if key == "village":
         return get("ground.place.village_pt"), "", False, False, get("ground.place.halo_mm"), False, None
+    if key == "sea":
+        return D.SEA_PT, "", False, False, get("ground.sea_name.halo_mm"), False, None
+    if key == "spot":
+        return get("ground.spot.label_pt"), "c", True, False, get("ground.spot.label_halo_mm"), False, None
     if key == "landmark":
         return (get("ground.landmark.word_pt"), "c", True, False,
                 get("ground.landmark.word_halo_mm"), False, None)
@@ -37,7 +41,7 @@ def _spec(key):
     raise KeyError(key)
 
 
-KEYS = ("landmark", "vrp", "vrp_tag", "water", "town", "city", "village", "obstacle", "cas", "prd",
+KEYS = ("sea", "spot", "landmark", "vrp", "vrp_tag", "water", "town", "city", "village", "obstacle", "cas", "prd",
         "aerodrome", "site", "matz", "disused")
 
 

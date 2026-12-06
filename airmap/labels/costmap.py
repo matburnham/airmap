@@ -90,3 +90,14 @@ class CostMap:
             if w:
                 total += w * self.area(name, b)
         return total
+
+    def length_on(self, name, a, b):
+        """Length in mm of the segment a-b (points of (x, y)) that lies on kind `name`."""
+        if name not in self._img:
+            return 0.0
+        d = float(np.hypot(b[0] - a[0], b[1] - a[1]))
+        n = max(1, int(d / self.cell))
+        t = np.linspace(0, 1, n + 1)
+        cols = np.clip(((a[0] + (b[0] - a[0]) * t - self.x0) / self.cell).astype(int), 0, self.w - 1)
+        rows = np.clip(((self.y1 - (a[1] + (b[1] - a[1]) * t)) / self.cell).astype(int), 0, self.h - 1)
+        return float((self.mask(name)[rows, cols] > 0).mean() * d)

@@ -66,18 +66,33 @@ def style_boxes(lyr, visible=False):
 
 
 def style_lines(lyr):
-    """Airspace names along an edge: curved text on exactly the stretch the placer chose."""
+    """Text along a line, on exactly the stretch the placer chose: airspace names along an edge
+    and the names of large waters (letter spacing from the data)."""
+    from qgis.core import QgsRuleBasedLabeling
     from airmap.render import aero_style as A
     lyr.setRenderer(S.single(QgsLineSymbol([S.line(QColor(0, 0, 0, 0), 0.0)])))
-    s = S.pal(A.cas_label_expr(), formats.text_format("cas"), Qgis.LabelPlacement.Curved,
-              overlap=True)
-    ls = s.lineSettings()
-    ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
-    s.setLineSettings(ls)
-    s.maxCurvedCharAngleIn = 25
-    s.maxCurvedCharAngleOut = -25
-    s.upsidedownLabels = Qgis.UpsideDownLabelHandling.AlwaysAllowUpsideDown
-    s.dataDefinedProperties().setProperty(QgsPalLayerSettings.Property.Color, QgsProperty.fromExpression(
-        A.text_color_expr(A.TEXT)))
-    lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
+    P = QgsPalLayerSettings.Property
+
+    def curved(expr, key, colour):
+        s = S.pal(expr, formats.text_format(key), Qgis.LabelPlacement.Curved, overlap=True)
+        ls = s.lineSettings()
+        ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
+        s.setLineSettings(ls)
+        s.maxCurvedCharAngleIn = 25
+        s.maxCurvedCharAngleOut = -25
+        s.upsidedownLabels = Qgis.UpsideDownLabelHandling.AlwaysAllowUpsideDown
+        s.dataDefinedProperties().setProperty(P.Color, QgsProperty.fromExpression(colour))
+        return s
+
+    cas = curved(A.cas_label_expr(), "cas", A.text_color_expr(A.TEXT))
+    sea = curved('upper("name")', "sea", S.rgb(S.C["water_name"]))
+    dd = sea.dataDefinedProperties()
+    dd.setProperty(P.FontLetterSpacing, QgsProperty.fromExpression('"spacing"'))
+    dd.setProperty(P.FontWordSpacing, QgsProperty.fromExpression('"spacing" * 2'))
+    root = QgsRuleBasedLabeling.Rule(None)
+    for st, kind in ((cas, "cas_edge"), (sea, "sea")):
+        r = QgsRuleBasedLabeling.Rule(st)
+        r.setFilterExpression(f"\"kind\" = '{kind}'")
+        root.appendChild(r)
+    lyr.setLabeling(QgsRuleBasedLabeling(root))
     lyr.setLabelsEnabled(True)

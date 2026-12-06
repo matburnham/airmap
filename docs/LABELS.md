@@ -610,3 +610,44 @@ reads `[vrp, town, aerodrome, airspace, site, obstacle, landmark]`.
   Farnborough: tier 1 overlaps 0; still two airspace regions unnamed (as 6e).
 - Seen: the figures "565 (453)" print over "Southampton Water" (QGIS-placed water name): 6b.
 - Not done in 6d: obstacle figure positions for wind-farm groups were not looked at (no farm on either test sheet).
+
+**Steps 6b and 6f done (bay, estuary, lake and large-water names; spot heights), 2026-12-06. Built, not reviewed.**
+`labels.placed_by_build` is now `[vrp, town, aerodrome, airspace, site, obstacle, landmark, water, spot]`.
+
+- The ground build (`candidates.candidate_d`) writes a new layer `water_anchor` (name, kind bay or lake, the point where
+  the water is) beside the old `water_name`. **A ground map built before this has no such layer: the sheet stops with a
+  message asking for a rebuild** (`airmap sheet`; the Solent and Farnborough maps were rebuilt). The placer no longer
+  needs the aero data to place water names (the old `place_over_water` is kept for sheets without `water`; step 10).
+- Bays and estuaries are tier 2, lakes tier 3 (`kinds.water_labels`): rings round the point out to `labels.reach.water`
+  (10 mm, the old 2.5 km), box at most the larger dry share of `rules.bay_names.dry_share_tried` on land, the line to it
+  crossing at most `max_overland_m` of land, nearer its own water than any other's. The land costs `labels.weights.land`.
+  Colwell Bay, Totland Bay, Alum Bay, Compton Bay and Thorness Bay are on the Solent sheet now; 27 of 42 are placed
+  (15 dropped, all listed in `label_dropped`); before, QGIS dropped 13 of the 35 the ground build placed.
+- Large waters (`kinds.sea_labels`, tier 2): QGIS draws the name on exactly the stretch of the water's line the placer
+  chose, with the build's letter spacing. The stretch is the measured lettering (`measure.sea_width_mm`) times 1.15
+  (`SEA_ALLOWANCE`; at 1.04 QGIS dropped THE SOLENT and POOLE BAY), may slide along the line, and is priced by a box for
+  each letter only, so other names may stand between spaced letters. A stretch that turns more than 25 degrees between
+  letters costs 50 more. THE SOLENT, POOLE BAY and CHRISTCHURCH BAY are all printed.
+- Spot heights (`kinds.spot_labels`, tier 3): the figure east of the dot first, then round it.
+- `label_line` is now styled by rule (`kind`): airspace edge or large water.
+- Seen on Solent: the P of POOLE BAY is under the graticule figure 50°40'N (graticule figures are not yet hard limits).
+- Not done in 6b/6f: contour figures stay with QGIS (tier 4, step 7); rivers likewise.
+
+**What is left, for the next session (steps 7 to 11, and what was found):**
+- Step 7: QGIS places road numbers, river names and contour figures round the pinned labels (`label_box` as an obstacle,
+  `PolygonWhole`, factor 2, as `keep_clear`). Today the pinned labels are obstacles as labels, and that already
+  works, but a river name can still be dropped for lack of room (80 dropped on Solent, by design tier 4).
+- Graticule figures as hard limits (4.7): the layout draws them after everything; work out where each falls from
+  `render/sheet.graticule` and keep labels off them. Seen: POOLE BAY.
+- Step 8: a red sheet warning when a tier 1 label overlaps another (`tier1_overlaps` is in the json, 0 on both sheets),
+  and the dropped tier 1 names (`tier1_dropped`).
+- Step 9: QGIS Desktop layer group "Labels (placed by the build)" with `label_box` and `label_dropped` off; docs/QGIS.md and
+  HOW_IT_WORKS. Move label by hand on a pinned GeoPackage layer: not tried.
+- Step 10: tidy: remove the estimate settings (`char_mm`, `line_mm`, `NAME_CHAR_MM`), `vrp_place` placement and
+  `fit_vrps`, `place_over_water`, `sheet_edges.inner_names/above_names/unnamed`, `render/label_check.py`, and the
+  `labels.placed_by_build` switch if the organiser agrees the old path can go.
+- Step 11: web regions (`web/tiles.py`) do not use the placer yet: tiles are drawn with the QGIS labels as before
+  and **will have no town, water or airspace names if `labels.placed_by_build` is set when the style is built, because
+  those labels are only drawn from the placer's layers**: check `airmap tiles` before using it (build tiles with the setting emptied, or finish step 11).
+- Review squares (`chart_sheet`) are drawn with `S.PLACED` empty, so they keep the old look and QGIS labels.
+- Timing: the placer takes about 3 s on Solent and 8 s on Farnborough (A4), well inside the 60 s budget; A3 not tried.
