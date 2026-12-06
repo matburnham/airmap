@@ -36,6 +36,8 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 Start with any review. Otherwise, in the order below unless the organiser says differently.
 
+- **Safety fixes first** ([docs/SAFETY_FIXES.md](docs/SAFETY_FIXES.md), from task B run on 2026-12-06): an unreadable airspace base removed the Stansted CTR in a test; empty or misplaced sources and unknown CAS classes go unwarned; sheet warnings are national and capped at 8. Nine fixes, in order, with organiser questions marked; publish nothing before they are done.
+
 - Web map: fix anything from deployment first. Then national coverage: ground map in blocks with good joins; label-safe joins between tile blocks (today only an area of up to 20 × 48 zoom-12 tiles is seamless, `airmap/web/tilemath.py`); a sea background for empty blocks; airspace named inside, as `sheet_edges` does; water-name placement moved out of the aero-dependent ground build, so that an AIRAC change redraws tiles only.
 - Later, not now (organiser): 1:500,000 chart switched by zoom; airspace overlay for other maps (probably OS 1:50,000).
 - Phase 4 exit (PLAN 7, 8): rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
