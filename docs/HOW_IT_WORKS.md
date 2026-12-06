@@ -86,7 +86,8 @@ printing: a sheet can now be made with an item missing or the wrong shape.**
 | Unfamiliar thing | What happens |
 |---|---|
 | A new kind of airspace | Drawn, dashed, with a "?" before its name |
-| An unknown height unit | Drawn, with "?" for that height |
+| An unknown height unit, or a controlled-airspace class the chart does not draw (G, B, none) | Drawn as an unknown area (dashed, "?"), over the airspace below it. It never stands in for the surface, so it hides no ATZ and replaces no region |
+| An item outside 16 W to 8 E, 48 to 63 N | **Not drawn** |
 | Geometry that cannot be read | That item is **not drawn** |
 | An arc that does not join up | Drawn as published; "shape may be wrong" |
 | A changed non-standard MATZ remark | The old exception is applied; check it |
@@ -95,7 +96,12 @@ printing: a sheet can now be made with an item missing or the wrong shape.**
 | A "follow the coast" boundary that cannot be traced | Straight line kept |
 | A height above ground | Printed as "700' AGL" |
 
-It still stops when a whole source is unusable (a missing file, a failed download check).
+It still **stops** when a whole source is unusable: a missing file or failed download check; a source
+that parses to nothing, or to under half the count found on 2026-11-26 (a changed namespace or format);
+or one with over 1% of its items outside the box above (swapped latitude and longitude). Any other
+difference from the 2026-11-26 counts is a warning on every sheet, until `airmap/aero/sanity.py`
+(`EXPECTED`) is updated for the new cycle. Every rule-drawn layer also has an ELSE rule that draws a
+value the style does not know in the "unknown" colour, because QGIS would otherwise draw nothing.
 
 | Item | What the code does |
 |---|---|

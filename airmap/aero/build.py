@@ -28,7 +28,7 @@ from shapely.geometry import Point, Polygon
 from shapely.ops import transform, unary_union
 
 from airmap.aero import aerodromes as AD
-from airmap.aero import aixm, bands, coast, enr22, enr55, gb, obstacle_groups, vrp_place
+from airmap.aero import aixm, bands, coast, enr22, enr55, gb, obstacle_groups, sanity, vrp_place
 from airmap.aero import select as S
 from airmap.build import obstacles
 from airmap.build.candidates import ZS
@@ -41,9 +41,6 @@ OUT = BUILD / "aero"
 GEOD = Geod(ellps="WGS84")
 TO_M = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
 FT_PER_FL = 100  # standard atmosphere; used only to compare limits
-
-EXPECTED = {"MATZ": 27, "glider": 81, "microlight": 76, "parachute": 28,
-            "hang_glider": 12, "danger (D)": 219, "restricted (R)": 47, "prohibited (P)": 2}
 
 AIRSPACE_SCHEMA = {
     "layer": str, "type": str, "local_type": str, "name": str, "designator": str,
@@ -173,6 +170,11 @@ def within_cas(poly, top_ft, cas):
 CHART_CLASSES = {"A", "C", "D", "E"}  # the classes the chart styles draw (aero_style)
 
 
+AIRSPACE_COUNTS = {"controlled airspace (CAS)": S.CAS, "ATZ": S.ATZ, "TMZ": S.TMZ,
+                   "RMZ": S.RMZ, "danger (D)": S.DANGER, "restricted (R)": S.RESTRICTED,
+                   "prohibited (P)": S.PROHIBITED}
+
+
 def _cas_or_unknown(a, issues):
     """CAS layer for a volume the build understands; UNCLASSIFIED (drawn as an unknown
     area, outside the banding and the ATZ test) when a limit or the class is not
@@ -201,8 +203,10 @@ def airspace_layer(report, issues=None):
     rows, all_cas, atz = [], [], []
     multi, coast_cases, outside, above, see_above = [], [], Counter(), Counter(), set()
     repairs, reaching = [], []
+    selected, extent = Counter(), sanity.Extent("AIXM", issues)
     for a in aixm.parse(issues=issues):
         lyr = S.layer(a, issues)
+        selected[lyr] += 1
         if lyr is None:
             continue
         fx = coast.CoastFixer(a.name)
@@ -223,6 +227,8 @@ def airspace_layer(report, issues=None):
         shown = S.within_chart_limit(a, issues)
         if not shown:
             above[lyr] += 1
+            continue
+        if not extent.ok(a.name, poly.bounds):
             continue
         if lyr == S.CAS:
             lyr = _cas_or_unknown(a, issues)
@@ -261,6 +267,8 @@ def airspace_layer(report, issues=None):
             all_cas.append((attrs, poly))
         if lyr == S.ATZ:
             atz.append([attrs, poly])
+    extent.finish()
+    report["airspace_selected"] = {str(k): v for k, v in selected.items()}
     # ATZs wholly within controlled airspace are not shown (2.4).
     hidden = []
     for attrs, poly in atz:
@@ -311,10 +319,15 @@ def run(log=print):
     issues = Issues()
 
     air = airspace_layer(report, issues)
+    sel = report["airspace_selected"]
+    got = {key: sel.get(str(lyr), 0) for key, lyr in AIRSPACE_COUNTS.items()}
+    sanity.counts(got, issues)
     write(gpkg, "airspace", "Polygon", 4326, air, AIRSPACE_SCHEMA)
     log(f"airspace: {len(air)} ({time.time() - t0:.0f} s)")
 
     zones = enr22.parse(issues=issues)
+    got["MATZ"] = len(zones)
+    sanity.counts({"MATZ": len(zones)}, issues)
     mrows = [({"name": z.name, "part": k, "lower_ft": lo, "upper_ft": up,
                "elevation_ft": z.elevation_ft}, p)
              for z in zones for k, lo, up, p in enr22.parts(z, zones)]
@@ -328,6 +341,13 @@ def run(log=print):
     log(f"bands: {report['bands']['cas_regions']} CAS regions ({time.time() - t0:.0f} s)")
 
     sites = enr55.parse(issues=issues)
+    kinds = Counter(s.kind for s in sites)
+    site_counts = {k: kinds.get(k, 0) for k in ("glider", "microlight", "parachute", "hang_glider")}
+    got.update(site_counts)
+    sanity.counts(site_counts, issues)
+    extent = sanity.Extent("ENR 5.5", issues)
+    sites = [s for s in sites if extent.ok(s.name, (s.lon, s.lat))]
+    extent.finish()
     keep = [s for s in sites if s.kind in ("glider", "microlight", "parachute", "hang_glider")
             or s.training or s.unusual]
     srows = [({"kind": s.kind, "name": s.name, "elevation_ft": s.elevation_ft,
@@ -348,7 +368,12 @@ def run(log=print):
           {"kind": str, "name": str})
 
     ads, adrep = AD.combine()
+    extent = sanity.Extent("aerodromes", issues)
+    ads = [a for a in ads if extent.ok(a.name, (a.lon, a.lat))]
+    extent.finish()
     ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]
+    got["aerodromes (in GB)"] = len(ads)
+    sanity.counts({"aerodromes (in GB)": len(ads)}, issues)
     osm_lines = AD.osm_runway_lines()
     adrep["osm_runways"] = AD.add_osm_runways(ads, osm_lines)
     adrep["minor_runways"] = AD.add_minor_runways(ads, osm_lines)
@@ -380,6 +405,11 @@ def run(log=print):
     report["aerodromes"] = {"by_category": dict(Counter(a.category for a in ads)), **adrep}
 
     obs = list(obstacles.parse(issues=issues))
+    got["obstacles"] = len(obs)
+    sanity.counts({"obstacles": len(obs)}, issues)
+    extent = sanity.Extent("obstacles", issues)
+    obs = [r for r in obs if extent.ok(r[0]["remark"] or r[0]["type"], (r[1].x, r[1].y))]
+    extent.finish()
     obs = [r for r in obs if gb.in_gb(r[1].x, r[1].y)]
     obs, grouped = obstacle_groups.combine(obs)
     wf = obstacle_groups.wind_farms(obs)
@@ -395,6 +425,8 @@ def run(log=print):
                            "cable_spans": [f"{a['remark']} ({a['span_m']} m)" for a, _ in cb]}
 
     vrps = _vrps()
+    got["VRPs"] = len(vrps)
+    sanity.counts({"VRPs": len(vrps)}, issues)
     symbols = [g for _, g in srows] + [Point(a.lon, a.lat) for a in ads]
     named = [(a.name, bands.to_m(Point(a.lon, a.lat))) for a in ads]
     metric = [(a, bands.to_m(g)) for a, g in vrps]
@@ -411,7 +443,7 @@ def run(log=print):
            "top": float, "w": float, "h": float})
     report["vrp"] = len(vrps)
 
-    report["checks"] = _checks(report)
+    report["checks"] = _checks(got)
     report["warnings"] = issues.as_dicts()
     (OUT / "report.json").write_text(json.dumps(report, indent=1, default=str))
     (OUT / "report.md").write_text(_markdown(report))
@@ -420,10 +452,6 @@ def run(log=print):
             "not fully understand ***")
         for i in report["warnings"]:
             log(f"  {issue_line(i)}")
-    differ = [k for k, c in report["checks"].items() if not c["ok"]]
-    if differ:
-        log(f"counts differ from those checked on 2026-11-26: {', '.join(differ)} "
-            "(see the report)")
     log(f"aero build: {gpkg} ({time.time() - t0:.0f} s)")
     return report
 
@@ -461,16 +489,9 @@ def _sources():
             for k, v in m.items() if k.startswith(("nats", "os_OpenZoomstack"))}
 
 
-def _checks(r):
-    got = {"MATZ": r["matz"]["zones"]}
-    for k in ("glider", "microlight", "parachute", "hang_glider"):
-        got[k] = r["sites"]["parsed"].get(k, 0)
-    # D/R/P counts are of the AIXM selection before the chart limit and GB filter.
-    quiet = Issues()  # already recorded by airspace_layer
-    sel = Counter(S.layer(a, quiet) for a in aixm.parse(issues=quiet))
-    got["danger (D)"], got["restricted (R)"], got["prohibited (P)"] = \
-        sel[S.DANGER], sel[S.RESTRICTED], sel[S.PROHIBITED]
-    return {k: {"expected": v, "got": got[k], "ok": got[k] == v} for k, v in EXPECTED.items()}
+def _checks(got):
+    return {k: {"expected": v, "got": got.get(k), "ok": got.get(k) == v}
+            for k, v in sanity.EXPECTED.items()}
 
 
 def _markdown(r):
