@@ -1,6 +1,6 @@
 # airmap: Build Plan and Handover
 
-**Date:** 2026-12-05 · **Status:** Phase 0 done (printed sheet checked, 7.5). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography): round 8 reviewed in part (7.5). Web map: options and trade-offs written, nothing built ([docs/WEB.md](docs/WEB.md)). Changes after the first print built and awaiting review (7.5). Phase 4 (full sheet) started (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
+**Date:** 2026-12-05 · **Status:** Phase 0 done (printed sheet checked, 7.5). Phase 1 closed (7.2): base map D. Phase 2 (aeronautical data) complete (7.3); second review of the airspace code done (7.4). Phase 3 (cartography): round 8 reviewed in part (7.5). Web map: tiles, viewer and Dokploy compose file built for a region, not yet deployed or reviewed (7.5; [deploy/README.md](deploy/README.md)). Changes after the first print built and awaiting review (7.5). Phase 4 (full sheet) started (7.5; [HANDOVER.md](HANDOVER.md)). Review findings ([PLAN_REVIEW.md](PLAN_REVIEW.md)) are incorporated below.
 **Supersedes** [PROBLEM_DEFN.md](PROBLEM_DEFN.md) wherever they differ. This document is intended to be sufficient on its own.
 
 ## 1. Purpose
@@ -206,7 +206,7 @@ airmap fetch [--airac DATE] [--cache DIR]
 airmap build [--bbox ...]
 airmap sheet --centre LAT,LON
              --paper a4|a3 --orientation portrait|landscape -o sheet.pdf
-airmap tiles                                   # after v1
+airmap tiles --bbox=W,S,E,N --name NAME        # web tiles and viewer of a region
 ```
 
 Never rescale a sheet to fit content.
@@ -220,7 +220,7 @@ Approximate map area at 1:250,000, with 6 mm print margins and the strip of note
 
 ### 5.5 Environment
 
-Host has Docker 29.10.0; no GDAL, QGIS or pip. The toolchain runs in `airmap-toolchain` built from [docker/Dockerfile](docker/Dockerfile): `qgis/qgis:4.4.0` (since round 6; Phase 0 used 3.44.16 LTR), pinned by digest, plus `poppler-utils`, PyMuPDF, `osmium-tool`, shapely and the bundled fonts (3.3 GB image). Build: `docker build -t airmap-toolchain:2 -f docker/Dockerfile .` `poppler-utils` in an Alpine container worked for `pdftotext`. 7 GB RAM: read large caches in place and build national outputs by region.
+Host has Docker 29.10.0; no GDAL, QGIS or pip. The toolchain runs in `airmap-toolchain` built from [docker/Dockerfile](docker/Dockerfile): `qgis/qgis:4.4.0` (since round 6; Phase 0 used 3.44.16 LTR), pinned by digest, plus `poppler-utils`, PyMuPDF, `osmium-tool`, shapely, `pmtiles` and the bundled fonts (about 4.4 GB image). Build: `docker build -t airmap-toolchain:3 -f docker/Dockerfile .` `poppler-utils` in an Alpine container worked for `pdftotext`. 7 GB RAM: read large caches in place and build national outputs by region.
 
 **Disk:** 35 GB free. The QGIS image, VectorMap District, Open Roads, Terrain 50, Open Names, the OSM extract and outputs will take most of it. Delete the Zoomstack zip after unpacking (4.3 GB) and build `chart.gpkg` with only the layers and columns needed.
 
@@ -666,6 +666,14 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Every aerodrome shown is named, disused too (names may overlap where there is no room). A VRP that is an aerodrome of the same name within 1.5 km has a box reading just "VRP".
 - Web map: zoom 12 sufficient for now. Asked for the trade-offs (tiles, raster or vector, single QGIS file, PMTiles, Hetzner CX33 or Cloudflare, data for PDFs, projections): [docs/WEB.md](docs/WEB.md). Its recommendations are not yet decisions. Found: the 1 NM site circle is a fixed paper size and must be drawn on the ground before national tiles.
 - Follow-up (same day): raster tiles agreed ("I think I agree"). About 5 GB on the server for PDFs from national layers is acceptable, smaller preferred. Undecided about PMTiles (recommendation given for a Docker container on the CX33). Later, not now: a 1:500,000 chart switched by zoom, and airspace over other maps (probably OS 1:50,000).
+
+**Web map built for a region (2026-12-05/06).** Organiser: go ahead with the fixes; the CX33 runs Dokploy, with Traefik in front of the containers; a docker-compose file is wanted.
+- The 1 NM site circle is ground geometry (`site_ring` in the aero build). The Solent sheet changed by 262 pixels at 150 dpi, all within the area holding sites.
+- `airmap tiles` ([airmap/web/](airmap/web/)): builds the ground map of a box, draws zoom 12 at a resolution set by latitude, averages zooms 8 to 11 from it, writes MBTiles, PMTiles and a viewer page carrying the notices. Solent region (-2.2,50.5,-0.7,51.2): ground map about 6 min, tiles under 15 s, 392 tiles, 6.6 MB.
+- An area up to 20 zoom-12 rows (about 1.1° of latitude) is drawn in one piece, paper sizes within about 1.5% of true. Tried first with half-degree-or-less bands: labels placed separately in each garbled an airspace name on the join. Larger areas are still cut into bands (and blocks of 48 columns); their joins are unsolved.
+- [deploy/](deploy/): Compose file (nginx and `go-pmtiles`) and instructions for Dokploy. PMTiles taken as agreed on the recommendation (not separately said). Tried locally; **not tried on Dokploy**.
+- The VRP box missing at zoom 12 in the first samples is present (lower zooms are now averaged from 12).
+- Not done: national build with joins; airspace named inside on tiles; water names still placed in the ground build; the safety review before publishing (9, [docs/OPUS_TASK.md](docs/OPUS_TASK.md) task B).
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 

@@ -1,23 +1,23 @@
 # Handover: where to pick up
 
-Written 2026-12-05, after round 9. [PLAN.md](PLAN.md) is the full record (7.5); this file is the plan for the next session. To start one: "Continue with HANDOVER.md", plus any review notes. Earlier handovers are in git (`git log -p HANDOVER.md`).
+Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full record (7.5); this file is the plan for the next session. To start one: "Continue with HANDOVER.md", plus any review notes. Earlier handovers are in git (`git log -p HANDOVER.md`).
 
 ## Where we are
 
 - Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 round 9 built, **not yet reviewed**. Phase 4 started: `airmap sheet`.
-- Round 9: class D boundaries dashed, class A solid; airfield circles 25% smaller; every aerodrome named; a VRP at a same-named aerodrome reads just "VRP".
-- Web map: trade-offs written in [docs/WEB.md](docs/WEB.md); nothing built. Decided: zoom 12 is enough for now; raster tiles ("I think I agree"); about 5 GB on the CX33 for PDFs from national layers is acceptable, smaller preferred. The CX33 already runs other Docker containers.
-- 159 tests pass. QGIS 4.4.0 (`airmap-toolchain:2`). GPL-3.0-or-later.
-- `build/aero/`, `build/sheet/solent.pdf` and the review squares in `build/chart/` are current with the code.
+- Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built; Solent region tiles in `build/web/solent/`. Tried with the compose file on this machine and a headless browser; **not deployed, not reviewed** (PLAN 7.5).
+- 169 tests pass. QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
+- `build/aero/` and `build/sheet/solent.pdf` are current with the code; the review squares in `build/chart/` predate the ground-geometry site circle (they should look the same).
 - Commits are local: check `git status -sb` before assuming `origin/main` has them.
 
 ## For the organiser (nothing below is answered yet)
 
-1. Look at `build/sheet/solent.pdf`: dashed class D edges, circle sizes, the "VRP" boxes at Beaulieu and Stoney Cross. Should class E (Farnborough CTA) stay solid? Should the heliport circle change?
-2. Web map ([docs/WEB.md](docs/WEB.md)): one PMTiles file with a `go-pmtiles` container (recommended), or plain files? Go ahead with the two size fixes, then a large region built in blocks and a minimal viewer?
-   Which reverse proxy or web server the CX33 uses is not known.
-3. From round 8: ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside.
-4. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
+1. Deploy: [deploy/README.md](deploy/README.md). The safety review ([docs/OPUS_TASK.md](docs/OPUS_TASK.md) task B) has not been run, and a public address hands out unchecked airspace.
+2. Look at the web map: text size on your screens and phone; which area it should cover.
+3. Next for the web: a national build with good joins, or something else?
+4. Look at `build/sheet/solent.pdf`: dashed class D edges, circle sizes, the "VRP" boxes at Beaulieu and Stoney Cross. Should class E (Farnborough CTA) stay solid? Should the heliport circle change?
+5. From round 8: ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside.
+6. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
 
 ## Earlier answers worth keeping
 
@@ -29,7 +29,7 @@ Written 2026-12-05, after round 9. [PLAN.md](PLAN.md) is the full record (7.5); 
 
 Start with any review. Otherwise, in the order below unless the organiser says differently.
 
-- Web map, if agreed (order in [docs/WEB.md](docs/WEB.md)): 1 NM site circle as ground geometry (`SITE_RING_MM`, `airmap/render/aero_style.py`; it also sets the site label offset); tiles drawn in latitude bands with their own resolution; move water-name placement out of the aero-dependent ground build; national ground map in blocks with good joins; tile export to MBTiles/PMTiles with a sea background; a missing VRP box at zoom 12. Sample scripts: `build/scratch/tiles/` (`run.sh` raster, `vector.py` vector); block timing `build/scratch/time_block.py KM LAT LON`.
+- Web map: fix anything from deployment first. Then national coverage: ground map in blocks with good joins; label-safe joins between tile blocks (today only an area of up to 20 × 48 zoom-12 tiles is seamless, `airmap/web/tilemath.py`); a sea background for empty blocks; airspace named inside, as `sheet_edges` does; water-name placement moved out of the aero-dependent ground build, so that an AIRAC change redraws tiles only.
 - Later, not now (organiser): 1:500,000 chart switched by zoom; airspace overlay for other maps (probably OS 1:50,000).
 - Phase 4 exit (PLAN 7, 8): rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
 - Label placement design: [docs/OPUS_TASK.md](docs/OPUS_TASK.md) task A (task B, the safety review, before anything is published). Not run.
@@ -46,6 +46,7 @@ bin/airmap aero-build                                      # about 1 min; read i
 bin/airmap compare-build --cand D --cand L --skip-terrain  # review squares' ground map (after aero-build)
 bin/airmap --sh "python3 -m airmap.render.chart_sheet"     # build/chart/review_<square>.pdf and <square>.qgs
 bin/airmap sheet --centre 50.85,-1.45 --paper a4 --name solent --title "Solent and Isle of Wight"   # about 3.5 min; --skip-terrain to repeat
+bin/airmap tiles --bbox=-2.2,50.5,-0.7,51.2 --name solent  # about 7 min; --skip-build to redraw only
 bin/airmap --sh "python3 -m pytest -q tests"
 ```
 

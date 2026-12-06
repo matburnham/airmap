@@ -44,6 +44,18 @@ def cmd_sheet(a):
     print(sheet.render(area, a.paper, a.portrait))
 
 
+def cmd_tiles(a):
+    from airmap.web import tiles
+    print(tiles.make(a.name, a.bbox, a.skip_build, a.skip_terrain))
+
+
+def bbox(text):
+    w, s, e, n = (float(v) for v in text.split(","))
+    if not (-8.7 <= w < e <= 1.9 and 49.8 <= s < n <= 61.0):
+        raise argparse.ArgumentTypeError(f"{text}: not a box in Great Britain (west,south,east,north)")
+    return w, s, e, n
+
+
 def centre(text):
     lat, lon = (float(v) for v in text.split(","))
     if not (49.8 <= lat <= 61.0 and -8.7 <= lon <= 1.9):
@@ -83,6 +95,15 @@ def main(argv=None):
     sh.add_argument("--skip-terrain", action="store_true",
                     help="reuse the relief of an earlier run with the same name and area")
     sh.set_defaults(func=cmd_sheet)
+    tl = sub.add_parser("tiles", help="web tiles and viewer of an area (after aero-build)")
+    tl.add_argument("--bbox", required=True, type=bbox,
+                    help="west,south,east,north in degrees (write --bbox=-2.2,...)")
+    tl.add_argument("--name", default="area", help="folder name (build/web/<name>/)")
+    tl.add_argument("--skip-build", action="store_true",
+                    help="redraw from the ground map of an earlier run with this name and area")
+    tl.add_argument("--skip-terrain", action="store_true",
+                    help="reuse the relief of an earlier run with the same name and area")
+    tl.set_defaults(func=cmd_tiles)
     a = p.parse_args(argv)
     try:
         a.func(a)

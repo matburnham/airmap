@@ -1,0 +1,4 @@
+# Added to docker-compose.yml to try the web map on this machine (README.md).
+services:
+  web:
+    ports: ["127.0.0.1:8088:80"]

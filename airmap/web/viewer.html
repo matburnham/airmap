@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>airmap: not for navigation</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; font: 13px/1.4 system-ui, sans-serif; }
+  header { padding: 6px 10px; background: #fff; border-bottom: 1px solid #999; }
+  #map { flex: 1; background: #ddd; }
+  .red { color: #c00000; font-weight: 600; }
+  details p, details ul { margin: 4px 0; }
+  details > div { max-height: 40vh; overflow: auto; }
+</style>
+</head>
+<body>
+<header>
+  <strong>NOT FOR NAVIGATION: unfinished and unchecked.</strong>
+  <span id="status" class="red"></span>
+  <details>
+    <summary>Notices, data dates and what is not shown</summary>
+    <div>
+      <p>Use current official charts, the AIP and NOTAMs. Heights in feet. Obstacles below
+      328 ft AGL may not be shown; cable spans are inferred. True north up; magnetic
+      variation not shown.</p>
+      <p>Do not print this web map to scale. In a large area, names may be cut where the map
+      was drawn in pieces. Airspace is not always named inside the view.</p>
+      <p>__DATES__</p>
+      <p>__NOT_DEPICTED__</p>
+      <p>For QGIS, add an XYZ layer: <code id="address"></code></p>
+      <ul id="warnings" class="red"></ul>
+    </div>
+  </details>
+</header>
+<div id="map"></div>
+<script id="config" type="application/json">__CONFIG__</script>
+<script>
+  const c = JSON.parse(document.getElementById("config").textContent);
+  const [w, s, e, n] = c.bounds;
+  const bounds = L.latLngBounds([s, w], [n, e]);
+  const base = new URL(".", location.href).href;
+  document.getElementById("address").textContent = base + c.tiles;
+
+  const status = [];
+  if (new Date().toISOString().slice(0, 10) >= c.replaced)
+    status.push(`OUT OF DATE: aeronautical data of ${c.airac}, replaced on ${c.replaced}.`);
+  if (c.warnings.length)
+    status.push(`WARNING: ${c.warnings.length} items in the source data were not fully understood (see notices).`);
+  document.getElementById("status").textContent = status.join(" ");
+  for (const text of c.warnings) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    document.getElementById("warnings").append(item);
+  }
+
+  const map = L.map("map", { maxBounds: bounds.pad(0.5), minZoom: c.minzoom, maxZoom: c.maxzoom + 2 });
+  L.tileLayer(c.tiles + "?v=" + c.built, {
+    bounds, minZoom: c.minzoom, maxNativeZoom: c.maxzoom, maxZoom: c.maxzoom + 2,
+    attribution: c.attribution,
+  }).addTo(map);
+  L.control.scale().addTo(map);
+  // The address keeps the view, so that a place can be shared.
+  const at = location.hash.slice(1).split("/").map(Number);
+  if (at.length === 3 && at.every(Number.isFinite)) map.setView([at[1], at[2]], at[0]);
+  else map.setView(bounds.getCenter(), c.maxzoom - 2);
+  map.on("moveend", () => {
+    const p = map.getCenter();
+    history.replaceState(null, "", `#${map.getZoom()}/${p.lat.toFixed(4)}/${p.lng.toFixed(4)}`);
+  });
+</script>
+</body>
+</html>

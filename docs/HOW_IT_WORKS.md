@@ -17,7 +17,8 @@ project.
 | Review of the full sheet | First version; labels at the edges and clutter not yet looked at |
 | Printed check | The 100 mm lines have not been measured from your printer |
 | Names inside airspace whose edges are off the sheet | |
-| Task overlay, web version, 1:200,000 | After version 1 |
+| National web map | `airmap tiles` covers one region ([deploy/README.md](../deploy/README.md)) |
+| Task overlay, 1:200,000 | After version 1 |
 
 ## 2. The pipeline
 
@@ -44,6 +45,7 @@ on what is installed on the computer.
 | Aeronautical build | `bin/airmap aero-build` |
 | A full sheet (after the aeronautical build; a few minutes) | `bin/airmap sheet --centre 50.85,-1.45 --paper a4 --name solent` (`--portrait`, `--title`) |
 | Ground map | `bin/airmap compare-build --cand D --cand L` (add `--skip-terrain` if relief is unchanged) |
+| Web tiles of a region, and their viewer | `bin/airmap tiles --bbox=-2.2,50.5,-0.7,51.2 --name solent` |
 | Review sheets | `bin/airmap --sh "python3 -m airmap.render.chart_sheet"` |
 | Tests | `bin/airmap --sh "python3 -m pytest -q tests"` |
 
@@ -201,14 +203,15 @@ About 6,400 lines of Python and 1,300 of tests.
 | `render/chart_sheet.py` | Review sheet and QGIS project; the chart layers used by both sheets |
 | `render/style.py`, `aero_style.py`, `symbols/` | Styles and our symbol drawings |
 | `render/compare_sheet.py`, `aero_sheet.py` | Earlier review sheets; `chart_sheet.py` still borrows from them |
+| `web/` | Web tiles by latitude (`tiles.py`, `tilemath.py`) and the viewer page |
 | `reference/mapwarper.py` | Fetches and aligns the CAA chart squares |
 
-Outside it: `settings.yaml`, `reference/` (the comparison squares and MATZ exceptions), `docker/`, `fonts/`, `spike/` (first trial,
+Outside it: `settings.yaml`, `reference/` (the comparison squares and MATZ exceptions), `docker/`, `fonts/`, `deploy/` (the web map's server), `spike/` (first trial,
 kept for reference).
 
 ## 9. What is tested
 
-150 automated tests, all passing.
+169 automated tests, all passing.
 
 | Well covered | Thin or not covered |
 |---|---|

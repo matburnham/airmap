@@ -1,6 +1,8 @@
 # Web map: options and trade-offs (2026-12-05)
 
-Nothing here is built. Sizes marked "measured" come from the Solent area or a 100 km block on the
+The options as weighed before building. Since built, for a region: the two size fixes, tile export,
+a viewer and a Dokploy Compose file ([deploy/README.md](../deploy/README.md); PLAN 7.5). Where this
+page and those differ, they are right. Sizes marked "measured" come from the Solent area or a 100 km block on the
 development machine (2 cores, 7 GB RAM); figures for Great Britain are scaled up from those.
 
 ## Recommendation

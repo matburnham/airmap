@@ -20,11 +20,12 @@ does and what is missing.
 ## Use
 
 ```
-docker build -t airmap-toolchain:2 -f docker/Dockerfile .
+docker build -t airmap-toolchain:3 -f docker/Dockerfile .
 bin/airmap fetch                                           # download source data
 bin/airmap aero-build                                      # airspace, sites, obstacles (all GB)
 bin/airmap sheet --centre 50.85,-1.45 --paper a4 --name solent --title "Solent"
                                                            # build/sheet/solent.pdf and .qgs
+bin/airmap tiles --bbox=-2.2,50.5,-0.7,51.2 --name solent  # web map of a region (deploy/)
 bin/airmap reference                                       # CAA chart squares, for comparison
 bin/airmap compare-build --cand D --cand L                 # ground map for the review squares
 bin/airmap --sh "python3 -m airmap.render.chart_sheet"     # build/chart/review_<square>.pdf, <square>.qgs
