@@ -34,6 +34,7 @@ class Label:
     attrs: dict = field(default_factory=dict)
     style: str = ""                 # key of labels.formats
     weights: dict = None            # cost map weights for this label, instead of the page's
+    extra: list = field(default_factory=list)   # positions held back, added only if none of `candidates` is free
     # What the solver decides
     chosen: Candidate = None
     overlap: bool = False           # placed over another tier 1 label, as a last resort

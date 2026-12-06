@@ -47,7 +47,7 @@ def collect(labels, colour=None, shift=(0.0, 0.0)):
         if lab.kind in ("cas_edge", "sea") or (lab.kind.startswith("cas") and c.geom is not None):
             a = lab.attrs
             kind = "sea" if lab.kind == "sea" else "cas_edge"       # an inside name set along a strip draws as an edge name
-            lines.append(({"id": lab.id, "kind": kind, "label": a.get("label", ""), "name": a["name"],
+            lines.append(({"id": lab.id, "kind": kind, "label": a.get("label", ""), "name": _name(lab, c),
                            "cls": a.get("cls", ""), "limits": a.get("limits", ""), "tier": lab.tier,
                            "spacing": a.get("spacing", 0.0)}, _m(c.geom)))
             boxes.extend(({"id": lab.id, "kind": kind, "tier": lab.tier}, _m(box(*p))) for p in c.parts)

@@ -175,6 +175,17 @@ def _named(lab, regions):
     return out
 
 
+def _shorten(labels, price):
+    """Add the held-back short-name positions of these labels (priced as the others were)."""
+    from dataclasses import replace
+    for lab in labels:
+        held, lab.extra = lab.extra, []
+        tmp = replace(lab, candidates=held)
+        price([tmp])
+        lab.candidates = sorted(lab.candidates + tmp.candidates, key=lambda c: (c.cost, c.box))
+    return bool(labels)
+
+
 def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
     """Place the airspace names with the other labels. Every region that shows FLOOR_MM2 or
     more of the page needs a name, on an edge or inside it; where the edges give none it is named
@@ -213,6 +224,11 @@ def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
         for lab in every:
             lab.chosen, lab.overlap, lab.dropped = None, False, ""
         solve.solve(every)
+        shortened = _shorten([l for l in every if l.extra and (not l.placed or l.overlap)], price)
+        if shortened:        # no free place for the full name: try the type alone
+            for lab in every:
+                lab.chosen, lab.overlap, lab.dropped = None, False, ""
+            solve.solve(every)
         named = set()
         for lab in every:
             if lab.kind in ("cas_edge", "cas_inner") and lab.placed:

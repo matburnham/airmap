@@ -35,6 +35,8 @@ def test_a_stretch_is_as_long_as_the_text_and_inside_the_page():
     assert labels and labels[0].tier == 1
     for lab in labels:
         for c in lab.candidates:
+            if c.note == "short":
+                continue
             assert abs(c.geom.length - 1.04 * w) < 0.01
             x0, y0, x1, y1 = c.geom.bounds
             assert -100 <= x0 and x1 <= 100
@@ -51,7 +53,7 @@ def test_a_long_edge_carries_a_name_about_every_so_often_and_a_short_one_none():
 
 def test_a_stretch_that_turns_sharply_is_not_a_candidate():
     corner = LineString([(-30, 0), (0, 0), (0, 30)])
-    assert kinds.edge_labels(Page(), [(A, corner)], 110)[0].candidates == []
+    assert [c for c in kinds.edge_labels(Page(), [(A, corner)], 110)[0].candidates if c.note != "short"] == []
 
 
 def test_an_area_name_lies_wholly_inside_its_airspace():
@@ -135,3 +137,15 @@ def test_a_short_name_is_what_is_written():
     lab = NS(attrs={"name": "SOLENT CTA", "short_name": "CTA"})
     assert write._name(lab, NS(note="short")) == "CTA"
     assert write._name(lab, NS(note="stacked")) == "SOLENT CTA"
+
+
+def test_along_a_boundary_the_type_alone_is_tried_where_the_full_name_does_not_fit():
+    w = measure.html_mm("cas", kinds.cas_html("SOLENT CTA", "D", "2000'-5500'"))[0]
+    ws = measure.html_mm("cas", kinds.cas_html("CTA", "D", "2000'-5500'"))[0]
+    L = (w * 1.04 + ws * 1.04) / 2                       # room for the short name only
+    lab = kinds.edge_labels(Page(), [(A, LineString([(0, 0), (L, 0)]))], 160)[0]
+    assert lab.candidates and all(c.note == "short" for c in lab.candidates)
+    both = kinds.edge_labels(Page(), [(A, LineString([(-60, 0), (60, 0)]))], 160)[0]
+    assert both.candidates and all(c.note == "" for c in both.candidates)       # the full name first
+    assert both.extra and all(c.note == "short" for c in both.extra)            # the type alone held back
+    assert min(c.cost for c in both.extra) >= kinds.SHORT_COST

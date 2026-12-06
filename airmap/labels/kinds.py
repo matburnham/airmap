@@ -155,25 +155,33 @@ def edge_labels(page, rows, every_mm):
     """Airspace names along edges. rows: [(attrs label, name, cls, limits; LineString in mm)],
     each line already directed for reading (aero/bands.py). A line is cut where it leaves the
     page, and each part carries a name about every `every_mm`, a stretch as long as the text
-    (plus 4%). The first name of the longest part of each airspace is tier 1, the repeats tier 2."""
+    (plus 4%). The first name of the longest part of each airspace is tier 1, the repeats tier 2.
+    Where the full name does not fit, the type alone is the position; where it has no free place,
+    the type alone is held back in `Label.extra` for the caller to add (the CAA chart drops the
+    place word where space is tight; `short_name`)."""
     from shapely.ops import substring
     inside = page.frame.buffer(-get("labels.frame_clear_mm"), join_style=2)
     out, longest = [], {}
     work = []
     for i, (a, line) in enumerate(rows):
+        short = short_name(a["name"])
         for part in flat(line.intersection(inside)):
             if part.geom_type != "LineString" or part.length < 8:
                 continue
-            html = cas_html(a["name"], a["cls"], a["limits"])
-            w, h = measure.html_mm("cas", html)
-            L = w * 1.04
-            if part.length < L:
+            variants = []                      # (name, tag, stretch length, text height), the full name first
+            for name, tag in ((a["name"], ""), (short, "short")):
+                if not name:
+                    continue
+                w, h = measure.html_mm("cas", cas_html(name, a["cls"], a["limits"]))
+                if part.length >= w * 1.04:
+                    variants.append((name, tag, w * 1.04, h))
+            if not variants:
                 continue
-            work.append((i, a, part, L, h))
+            work.append((i, a, part, variants))
             k = (a["name"], a["label"])
             if part.length > longest.get(k, (0,))[0]:
                 longest[k] = (part.length, len(work) - 1)
-    for n, (i, a, part, L, h) in enumerate(work):
+    for n, (i, a, part, variants) in enumerate(work):
         k = (a["name"], a["label"])
         if longest[k][1] != n and part.length < every_mm:
             continue      # one name for the airspace: another side of it only repeats it if it is long
@@ -181,20 +189,24 @@ def edge_labels(page, rows, every_mm):
         for j in range(count):
             lo, hi = part.length * j / count, part.length * (j + 1) / count
             mid = (lo + hi) / 2
-            s0, s1 = max(L / 2, lo + L / 2), min(part.length - L / 2, hi - L / 2)
-            if s1 < s0:
-                s0 = s1 = min(max(mid, L / 2), part.length - L / 2)
-            cands, s = [], s0
-            while s <= s1 + 1e-9:
-                st = substring(part, s - L / 2, s + L / 2)
-                if st.length > 0 and _bend_ok(st):
-                    cands.append(Candidate(tuple(st.bounds), 0.02 * abs(s - mid), None,
-                                           "", _chain(st, h), st))
-                s += 4.0
+            cands, held = [], []
+            for name, tag, L, h in variants:
+                s0, s1 = max(L / 2, lo + L / 2), min(part.length - L / 2, hi - L / 2)
+                if s1 < s0:
+                    s0 = s1 = min(max(mid, L / 2), part.length - L / 2)
+                s = s0
+                while s <= s1 + 1e-9:
+                    st = substring(part, s - L / 2, s + L / 2)
+                    if st.length > 0 and _bend_ok(st):
+                        (held if tag and any(not t for _, t, _, _ in variants) else cands).append(
+                            Candidate(tuple(st.bounds), 0.02 * abs(s - mid) + (SHORT_COST if tag else 0.0),
+                                      None, tag, _chain(st, h), st))
+                    s += 4.0
             first = j == 0 and longest[k][1] == n
             out.append(Label(f"e{i}_{n}_{j}", "cas_edge", a["label"], 1 if first else 2,
                              (part.interpolate(mid).x, part.interpolate(mid).y), cands,
-                             style="cas", attrs={**a, "stacked": False}, weights=None))
+                             style="cas", attrs={**a, "stacked": False, "short_name": short_name(a["name"])},
+                             weights=None, extra=held))
     return out
 
 
