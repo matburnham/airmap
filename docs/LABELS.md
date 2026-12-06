@@ -652,13 +652,18 @@ is skipped: its PDF box is too large). Solent: one, a junction figure "9" at the
 reading the saved `.qgs`; the PDF text holds no dropped names. docs/QGIS.md and HOW_IT_WORKS section 7 updated. Dragging
 a label by hand is still not tried.
 
-**Step 11 done in its simple form (2026-12-06). Built, not reviewed.** `airmap tiles` calls `sheet_edges.build` for the
-whole area (no keep-clear zone), so the names of the area are placed once and drawn pinned: no join between render blocks
-can cut one (blocks only cut the pictures). Solent (392 tiles at zoom 8 to 12) was rebuilt with them: VRP boxes, airspace
-names, aerodromes, spot heights and so on show across tile joins; the tier 1 problems are logged. Limit: an area over
-`labels.web_most_mm` (800 mm, 200 km at 1:250,000) stops with a message, because placing it in one go is slow and big.
-**Not built:** the national case, with placement blocks that hold the labels of earlier blocks fixed. The tile
-step took 6 s for Solent, the ground build 10 min as before.
+**Step 11 done (2026-12-06). Built, not reviewed.** `airmap tiles` calls `sheet_edges.build` for the whole area (no keep-clear
+zone, no graticule figures), so the names are placed and drawn pinned: no join between render blocks can cut one (blocks only
+cut the pictures). An area wider than `labels.web_block_mm` (600 mm, 150 km at 1:250,000) is placed in blocks
+(`sheet_edges.build_blocks`, `blocks_of`): frames of about that size that reach `labels.web_overlap_mm` (60 mm) into each
+neighbour; each block places only the features in its own part (`place_page(owns=...)`: the anchor of the label), holds the
+boxes of the earlier blocks' labels fixed, and the results are written as one set of layers in the whole area's projection
+(`BlockArea` moves the projection's origin to the block's centre; `write.collect` shifts the rows back). Label ids carry the
+block number. Checked on Solent (392 tiles, zoom 8 to 12) with the block size lowered to 250 mm (six blocks) and at 600 mm
+(one): the same 5 tier 1 airspace names dropped in both, VRPs 23/23, towns, aerodromes and obstacles the same; villages 296
+and 301 placed; a crop across a join shows no cut or doubled name. **Not checked:** a really national area (the cost, and
+Transverse Mercator's scale error 5 degrees from its centre: about 0.4%, with names sized for the projection's scale), and
+the tiles' memory use. Solent tile step took 6 s, the ground build 10 min.
 
 **Step 10 done in part (2026-12-06).** Gone: `sheet_edges` placement (`fit_vrps`, `inner_names`, `above_names`, `unnamed`,
 `room_for`, `name_missing`, the `NAME_CHAR_MM` estimates), `render/label_check.py`, the `cas_label_inner` layer and style,
@@ -678,11 +683,10 @@ With `labels.placed_by_build` empty a review square is drawn with QGIS labels as
 Not done of step 10: `place_over_water` and the aero build's own VRP box placement (`vrp_place.place`) are now used only by
 that empty-list fallback; they can go when the organiser says the fallback is not wanted.
 
-**What is left, for the next session (national tiles, and what was found):**
+**What is left, for the next session (a national tile build to try, and what was found):**
 - Step 9: QGIS Desktop layer group "Labels (placed by the build)" with `label_box` and `label_dropped` off; docs/QGIS.md and
   HOW_IT_WORKS. Move label by hand on a pinned GeoPackage layer: not tried.
 - Step 10: tidy: remove the estimate settings (`char_mm`, `line_mm`, `NAME_CHAR_MM`), `vrp_place` placement and
   `fit_vrps`, `place_over_water`, `sheet_edges.inner_names/above_names/unnamed`, `render/label_check.py`, and the
   `labels.placed_by_build` switch if the organiser agrees the old path can go.
-- Step 11 (national): placement blocks for areas over `labels.web_most_mm`, holding earlier blocks' labels fixed.
 - Timing: the placer takes about 3 s on Solent and 8 s on Farnborough (A4), well inside the 60 s budget; A3 not tried.

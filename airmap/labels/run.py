@@ -53,9 +53,11 @@ class Placed:
 
 
 def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None, extra_fixed=(),
-               graticule_figures=True):
+               graticule_figures=True, owns=None):
     """Place every kind of label named in settings `labels.placed_by_build` (or `on`) on a
-    sheet, in one solve. The VRP rows are those of the aero build's `vrp` layer."""
+    sheet, in one solve. The VRP rows are those of the aero build's `vrp` layer. owns: a function
+    of a feature's point on the page (mm) saying whether this page places its label (a block of a
+    larger area places only the features in its own part; the rest are in `extra_fixed`)."""
     from airmap.aero.vrp_place import wrap
     on = list(get("labels.placed_by_build") if on is None else on)
     page = Page(area, half_h_m)
@@ -101,9 +103,11 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
         if lm.exists():
             rows = [(a, flat(g)[0]) for a, g in page.rows(lm, "point", 4326)]
             labels += kinds.landmark_labels(page, rows)
+    keep = (lambda ls: ls) if owns is None else (lambda ls: [l for l in ls if owns(l.anchor)])
+    labels = keep(labels)
     unnamed = []
     if "airspace" in on:
-        labels, unnamed = _airspace(page, scene, aero, labels, fixed)
+        labels, unnamed = _airspace(page, scene, aero, labels, fixed, keep)
     else:
         solve.price(labels, fixed, scene.map, scene.weights(), page.inside)
         solve.solve(labels)
@@ -166,7 +170,7 @@ def _named(lab, regions):
     return out
 
 
-def _airspace(page, scene, aero, labels, fixed):
+def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
     """Place the airspace names with the other labels. Every region that shows FLOOR_MM2 or
     more of the page needs a name, on an edge or inside it; where the edges give none it is named
     inside, and the whole page placed again. Returns (labels, regions left unnamed)."""
@@ -178,7 +182,7 @@ def _airspace(page, scene, aero, labels, fixed):
         lines.append((a, g))
     regions = [(a, g) for a, g in page.rows(aero, "cas_region", 4326)]
     cas = [(a, g) for a, g in page.rows(aero, "airspace", 4326) if a["layer"] == "cas"]
-    edge = kinds.edge_labels(page, lines, get("air.cas.label_every_mm"))
+    edge = keep(kinds.edge_labels(page, lines, get("air.cas.label_every_mm")))
     for lab in edge:
         lab.weights = {**scene.weights(), "airspace": 2.0, "strip": 0.0}
     # Airspace stacked on a control zone is named inside the zone (round 10): tier 3
@@ -194,8 +198,9 @@ def _airspace(page, scene, aero, labels, fixed):
                 continue
             stacked.append(kinds.area_label(page, f"s{len(stacked)}", _cas_attrs(a), seen, 3, "cas_stacked"))
     zones = kinds.zone_labels(page, page.rows(aero, "airspace", 4326), page.rows(aero, "matz", 4326))
-    labels = labels + zones
+    labels = labels + keep(zones)
     price = lambda ls: solve.price(ls, fixed, scene.map, scene.weights(), page.inside)
+    stacked = keep(stacked)
     price(labels + edge + stacked)
     extra = []
     for attempt in range(5):
@@ -215,6 +220,9 @@ def _airspace(page, scene, aero, labels, fixed):
                 continue
             tier = 1 if seen.area >= kinds.FLOOR_MM2 else 2
             new.append(kinds.area_label(page, f"i{i}", _cas_attrs(a), seen, tier, "cas_inner"))
+        if not new:
+            break
+        new = keep(new)
         if not new:
             break
         price(new)

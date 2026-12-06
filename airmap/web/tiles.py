@@ -9,10 +9,10 @@ build/web/<name>/:
                              the data the server holds (deploy/README.md); the viewer
                              is the web app in deploy/web/, updated on its own
 
-Labels: with the setting `labels.placed_by_build`, the names of the whole area are placed once
-by the sheet placer (docs/LABELS.md) and drawn pinned, so no join between blocks cuts one. An
-area over `labels.web_most_mm` across at 1:250,000 stops with a message: blocks that hold
-earlier labels fixed are not built.
+Labels: with the setting `labels.placed_by_build`, the names of the whole area are placed by the
+sheet placer (docs/LABELS.md) and drawn pinned, so no join between drawn blocks cuts one. An area
+over `labels.web_block_mm` across at 1:250,000 is placed in blocks that hold the labels of the
+earlier ones fixed (`sheet_edges.build_blocks`).
 """
 import json
 import shutil
@@ -184,15 +184,15 @@ def draw(area, bbox):
     if get("labels.placed_by_build"):
         # The names of the whole area are placed once, as for a sheet, and drawn pinned: a join
         # between blocks cannot cut one (docs/LABELS.md step 11)
-        most = get("labels.web_most_mm")
-        if max(2 * area.half_w, 2 * area.half_h) / M_PER_MM > most:
-            raise RuntimeError(f"the area is over {most} mm across at 1:250,000: place names in "
-                               "blocks (not built yet; docs/LABELS.md step 11)")
         S.PLACED = set(get("labels.placed_by_build"))
         edges_file = P.d / "web_labels_edges.gpkg"
         edges_file.unlink(missing_ok=True)
-        edges = sheet_edges.build(area, area.half_h, [], CH.AERO, P.d / "D.gpkg", edges_file,
-                                  graticule=False)
+        most, overlap = get("labels.web_block_mm"), get("labels.web_overlap_mm")
+        if max(2 * area.half_w, 2 * area.half_h) / M_PER_MM <= most:
+            edges = sheet_edges.build(area, area.half_h, [], CH.AERO, P.d / "D.gpkg", edges_file,
+                                      graticule=False)
+        else:
+            edges = sheet_edges.build_blocks(area, CH.AERO, P.d / "D.gpkg", edges_file, most, overlap)
         for f in edges.label_problems:
             log(f"tiles: {f['item']}: {f['problem']}")
         layers = sheet.sheet_layers(P, edges_file)

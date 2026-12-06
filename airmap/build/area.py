@@ -68,3 +68,16 @@ class Area:
                for y in (-1, -0.5, 0, 0.5, 1)]
         xs, ys = zip(*pts)
         return min(xs), min(ys), max(xs), max(ys)
+
+
+@dataclass
+class BlockArea(Area):
+    """A part of a larger area (a placement block, docs/LABELS.md step 11): the same projection,
+    moved so that its own centre (cx, cy metres in the larger area's projection) is the origin."""
+    cx: float = 0.0
+    cy: float = 0.0
+
+    @property
+    def proj(self):
+        return tm_proj(self.lat, self.lon).replace("+x_0=0 +y_0=0",
+                                                    f"+x_0={-self.cx!r} +y_0={-self.cy!r}")

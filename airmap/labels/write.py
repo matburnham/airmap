@@ -18,17 +18,16 @@ LINE = {"id": str, "kind": str, "label": str, "name": str, "cls": str, "limits":
         "spacing": float}
 
 
-def _m(g):
-    from shapely.affinity import scale
-    return scale(g, M_PER_MM, M_PER_MM, origin=(0, 0))
+def collect(labels, colour=None, shift=(0.0, 0.0)):
+    """The rows of the layers label_point, label_leader, label_line, label_box and label_dropped
+    for these labels, in metres of the page's projection moved by `shift` (a block's centre in
+    the projection of the whole area)."""
+    from shapely.affinity import scale, translate
 
-
-def write_layers(page, labels, out, colour=None):
-    """Write label_point, label_leader, label_box and label_dropped to the GeoPackage `out`.
-    colour: {label id: "r,g,b"}. Returns the report as a dict."""
+    def _m(g):
+        return translate(scale(g, M_PER_MM, M_PER_MM, origin=(0, 0)), *shift)
     colour = colour or {}
     pts, leaders, boxes, dropped, lines = [], [], [], [], []
-    srs = page.area.proj
     for lab in labels:
         if lab.kind == "vrp" and lab.placed:
             boxes.append(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*lab.chosen.box))))
@@ -56,12 +55,23 @@ def write_layers(page, labels, out, colour=None):
         boxes.append(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*c.box))))
         if c.leader:
             leaders.append(({"id": lab.id}, _m(LineString([c.leader[:2], c.leader[2:]]))))
-    write(out, "label_point", "Point", srs, pts, POINT)
-    write(out, "label_leader", "Line", srs, leaders, {"id": str})
-    write(out, "label_line", "Line", srs, lines, LINE)
-    write(out, "label_box", "Polygon", srs, boxes, {"id": str, "kind": str, "tier": int})
-    write(out, "label_dropped", "Point", srs, dropped,
+    return {"points": pts, "leaders": leaders, "lines": lines, "boxes": boxes, "dropped": dropped}
+
+
+def write_rows(rows, srs, out):
+    """Write what `collect` returned to the GeoPackage `out`, in the projection `srs`."""
+    write(out, "label_point", "Point", srs, rows["points"], POINT)
+    write(out, "label_leader", "Line", srs, rows["leaders"], {"id": str})
+    write(out, "label_line", "Line", srs, rows["lines"], LINE)
+    write(out, "label_box", "Polygon", srs, rows["boxes"], {"id": str, "kind": str, "tier": int})
+    write(out, "label_dropped", "Point", srs, rows["dropped"],
           {"id": str, "kind": str, "text": str, "tier": int, "reason": str})
+
+
+def write_layers(page, labels, out, colour=None):
+    """Write label_point, label_leader, label_box and label_dropped to the GeoPackage `out`.
+    colour: {label id: "r,g,b"}. Returns the report as a dict."""
+    write_rows(collect(labels, colour), page.area.proj, out)
     return report(labels)
 
 

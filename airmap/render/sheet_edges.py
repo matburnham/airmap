@@ -3,13 +3,16 @@
 The aero build places nothing for a sheet: `labels.run.place_page` chooses where each name
 goes for the sheet's own frame, and this writes the layers QGIS draws (docs/LABELS.md).
 """
+import math
+
 from pyproj import Transformer
 from shapely.ops import transform
 
 from airmap.aero import bands
 from airmap.build.gio import read, write
 from airmap.labels import run
-from airmap.labels.write import report, write_json, write_layers
+from airmap.labels.write import collect, report, write_json, write_layers, write_rows
+from airmap.dimensions import M_PER_MM
 from airmap.settings import get
 
 # The kinds a sheet cannot be built without: the old placement code is gone (LABELS.md step 10)
@@ -41,6 +44,75 @@ def build(area, half_h, keep_clear, aero, places, out, graticule=True):
     write(out, "keep_clear", "Polygon", 4326,
           [({}, transform(to_ll, k.segmentize(5000))) for k in keep_clear], {})
     return Edges(placed)
+
+
+def blocks_of(width_mm, height_mm, block_mm, overlap_mm):
+    """[(x0, y0, x1, y1, own)] for an area width_mm by height_mm centred on 0, 0: the frames of
+    the placement blocks, row by row, each with the part it owns (a rectangle in the same
+    millimetres). Owned parts tile the area; a frame reaches overlap_mm/2 into each neighbour."""
+    def cuts(total):
+        n = max(1, math.ceil(total / (block_mm - overlap_mm))) if total > block_mm else 1
+        return [-total / 2 + i * total / n for i in range(n + 1)]
+    xs, ys = cuts(width_mm), cuts(height_mm)
+    half = overlap_mm / 2
+    out = []
+    for j in range(len(ys) - 1):
+        for i in range(len(xs) - 1):
+            own = (xs[i], ys[j], xs[i + 1], ys[j + 1])
+            frame = (max(own[0] - half, xs[0]), max(own[1] - half, ys[0]),
+                     min(own[2] + half, xs[-1]), min(own[3] + half, ys[-1]))
+            out.append((*frame, own))
+    return out
+
+
+def build_blocks(area, aero, places, out, block_mm, overlap_mm, graticule=False):
+    """As `build`, for an area too large to place in one go (no keep-clear zone): the names are
+    placed block by block, each holding the labels of the earlier ones fixed and placing only the
+    features in its own part, so that no label is cut or doubled at a join. Everything is written
+    in the projection of `area`."""
+    from airmap.build.area import BlockArea
+    to_ll = Transformer.from_crs(area.proj, "EPSG:4326", always_xy=True).transform
+    all_vrps, all_leaders, rows = [], [], None
+    labels_all, unnamed, held = [], [], []
+    plan = blocks_of(2 * area.half_w / M_PER_MM, 2 * area.half_h / M_PER_MM, block_mm, overlap_mm)
+    for n, (x0, y0, x1, y1, own) in enumerate(plan):
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        sub = BlockArea(area.id, area.lat, area.lon, (x1 - x0) / 2 * M_PER_MM,
+                        (y1 - y0) / 2 * M_PER_MM, area.title, cx * M_PER_MM, cy * M_PER_MM)
+
+        def owns(pt, own=own, cx=cx, cy=cy):
+            x, y = pt[0] + cx, pt[1] + cy
+            return own[0] <= x < own[2] and own[1] <= y < own[3]
+        fixed = [(b[0] - cx, b[1] - cy, b[2] - cx, b[3] - cy) for b in held
+                 if b[2] > x0 - overlap_mm and b[0] < x1 + overlap_mm
+                 and b[3] > y0 - overlap_mm and b[1] < y1 + overlap_mm]
+        rows_ll = list(read(aero, "vrp", sub.bounds(4326, pad=10000)))
+        placed = run.place_page(sub, sub.half_h, aero, places, [], rows_ll, extra_fixed=fixed,
+                                graticule_figures=graticule, owns=owns)
+        for lab in placed.labels:
+            if lab.placed:
+                held += [(b[0] + cx, b[1] + cy, b[2] + cx, b[3] + cy) for b in lab.chosen.parts]
+        prefix = f"{n}:"
+        colours = {prefix + k: v for k, v in placed.colours.items()}
+        for lab in placed.labels:
+            lab.id = prefix + lab.id
+        part = collect(placed.labels, colours, (cx * M_PER_MM, cy * M_PER_MM))
+        rows = part if rows is None else {k: rows[k] + part[k] for k in rows}
+        all_vrps += placed.vrps
+        all_leaders += placed.leaders
+        labels_all += placed.labels
+        unnamed += [(a, g) for a, g in placed.unnamed
+                    if owns((g.centroid.x, g.centroid.y))]
+    write(out, "vrp", "Point", 4326, all_vrps, VRP_SCHEMA)
+    write(out, "vrp_leader", "Line", 4326, all_leaders, {"name": str})
+    write_rows(rows, area.proj, out)
+    write_json(str(out).replace("_edges.gpkg", "_labels.json"),
+               {**report(labels_all), "blocks": len(plan),
+                "map_mm": [2 * area.half_w / M_PER_MM, 2 * area.half_h / M_PER_MM]})
+    write(out, "keep_clear", "Polygon", 4326, [], {})
+    edges = Edges.__new__(Edges)
+    edges.unnamed, edges.label_problems = unnamed, tier1_problems(labels_all)
+    return edges
 
 
 def tier1_problems(labels):

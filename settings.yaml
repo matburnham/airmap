@@ -250,7 +250,8 @@ air:
 # The placer in airmap/labels (docs/LABELS.md). Distances are paper millimetres.
 labels:
   placed_by_build: [vrp, town, aerodrome, airspace, site, obstacle, landmark, water, spot]            # kinds drawn where the placer put them: vrp, ...
-  web_most_mm: 800                 # web tiles: names are placed in one go for an area up to this wide (800 mm = 200 km)
+  web_block_mm: 600                # web tiles: names are placed in blocks of about this size (600 mm = 150 km)
+  web_overlap_mm: 60               # blocks reach this far into each other; the labels of earlier blocks stay fixed
   cell_mm: 0.25                    # grid of the cost map
   frame_clear_mm: 1.5              # a label keeps this far inside the frame
   margin_mm: 10.0                  # what is read beyond the frame
