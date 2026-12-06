@@ -37,18 +37,22 @@ def collect(labels, colour=None, shift=(0.0, 0.0)):
                              "reason": lab.dropped}, _m(Point(*lab.anchor))))
             continue
         c = lab.chosen
-        if lab.kind in ("cas_edge", "sea"):
+        if lab.kind in ("cas_edge", "sea") or (lab.kind.startswith("cas") and c.geom is not None):
             a = lab.attrs
-            lines.append(({"id": lab.id, "kind": lab.kind, "label": a.get("label", ""), "name": a["name"],
+            kind = "sea" if lab.kind == "sea" else "cas_edge"       # an inside name set along a strip draws as an edge name
+            lines.append(({"id": lab.id, "kind": kind, "label": a.get("label", ""), "name": a["name"],
                            "cls": a.get("cls", ""), "limits": a.get("limits", ""), "tier": lab.tier,
                            "spacing": a.get("spacing", 0.0)}, _m(c.geom)))
-            boxes.extend(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*p))) for p in c.parts)
+            boxes.extend(({"id": lab.id, "kind": kind, "tier": lab.tier}, _m(box(*p))) for p in c.parts)
             continue
         halo = formats.halo_mm(lab.style) if lab.style else 0.0
         # Pinned by the lower left of the text (alignment Left, Bottom); the box holds the halo as well
-        at = Point(c.box[0] + halo + lab.attrs.get("pad_x", 0.0), c.box[1] + halo + lab.attrs.get("pad_y", 0.0))
+        if c.anchor is not None:      # turned: the candidate knows where the text's lower left is
+            at = Point(*c.anchor)
+        else:
+            at = Point(c.box[0] + halo + lab.attrs.get("pad_x", 0.0), c.box[1] + halo + lab.attrs.get("pad_y", 0.0))
         pts.append(({"id": lab.id, "kind": lab.kind, "style": lab.style, "text": lab.text,
-                     "tier": lab.tier, "color": colour.get(lab.id, ""), "angle": 0.0,
+                     "tier": lab.tier, "color": colour.get(lab.id, ""), "angle": c.angle,
                      "feature": str(lab.attrs.get("name", "")), "name": lab.attrs.get("name", ""),
                      "cls": lab.attrs.get("cls", ""), "limits": lab.attrs.get("limits", ""),
                      "stacked": c.note == "stacked"}, _m(at)))

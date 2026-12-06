@@ -720,6 +720,13 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 8. After the edges are built, the sheet draws its map once, reads back the placed labels (`airmap/render/label_check.py`), names inside any airspace of 150 mm² or more that got none, draws again, and warns of what is still unnamed. The Solent sheet has no gaps. The Farnborough test sheet has two, now warned on the sheet (CTA 3 and CTA 6: thin strips with no room for a name, whose edge labels QGIS did not place). The sheet is drawn twice to find them (about 10 s each).
 9. A nil elevation (`float(None)`) in an obstacle or airspace record is flagged, not fatal.
 
+**Round 14, organiser's answers after the first look at the placed labels (2026-12-06). Built, not reviewed; the Farnborough test sheet and the Solent sheet were redrawn.**
+- Graticule every 30' (`sheet.graticule.interval_minutes`), whole degrees printed as `2°W`, others `1°30'W`, as the CAA and OS charts. The placer's figure boxes use the same format.
+- Disused aerodrome names are the size of in-use ones (7.9 pt; Beaulieu was 6 pt).
+- A dual carriageway is the width of a single one and carries only the thin white centre line (`ground.road.dual_extra_mm` is gone).
+- Airspace names in thin strips (Farnborough CTA 2, 3 and 8, which are on the CAA chart): when no flat one- or two-line name fits, the name is tried turned, at 5 degree steps, inside the strip (`kinds.turned`; the label carries its angle and pin point). A sliver that cannot hold even that gets the class and limits without the name. Farnborough test sheet: the three regions that had no name now have one; **a sliver of 161 mm² at the bottom edge (CTA 8, E 4500'-5500') is still unnamed** and the sheet warns of it. A placed airspace name that overlaps another label is now a sheet warning (it was silent).
+- One name on a short outline: an edge carries a repeat only each `air.cas.label_every_mm` (now 160, and one name on an outline shorter than that), so the Farnborough CTR is no longer named twice. Long boundaries still repeat.
+
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
 ## 8. Acceptance criteria (proposed)

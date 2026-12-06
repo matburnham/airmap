@@ -175,7 +175,7 @@ def edge_labels(page, rows, every_mm):
                 longest[k] = (part.length, len(work) - 1)
     for n, (i, a, part, L, h) in enumerate(work):
         k = (a["name"], a["label"])
-        count = max(1, int((part.length - L) / every_mm) + 1)
+        count = max(1, int(part.length / every_mm))      # one name on a short outline (organiser)
         for j in range(count):
             lo, hi = part.length * j / count, part.length * (j + 1) / count
             mid = (lo + hi) / 2
@@ -196,9 +196,55 @@ def edge_labels(page, rows, every_mm):
     return out
 
 
-def area_label(page, ident, a, seen, tier, kind, step=3.0, stack_cost=4.0):
-    """An airspace name inside the part `seen` of an airspace (mm): on one line, or else on two."""
-    from shapely.geometry import box as sbox
+TURN_STEP_DEG = 5             # angles tried for a name in a strip too thin to hold it flat
+TURN_COST = 0.1               # per step away from flat
+TURN_BASE = 3.0               # a turned name costs more than any that fits flat
+TURN_MAX = 150                # most turned positions kept for a label
+
+
+def turned(poly, size, note, extra_cost=0.0, step=1.5):
+    """Positions for text of size (w, h) (mm, halo included) turned to read upwards or left to
+    right at an angle, wholly inside `poly`: for a thin strip of airspace, which the CAA chart
+    names. Each carries the angle QGIS turns the label (clockwise), where it pins it, and the boxes
+    along the text for clashes."""
+    import math
+    from shapely.affinity import rotate
+    from shapely.geometry import LineString
+    from shapely.prepared import prep
+    from airmap.labels import formats
+    w, h = size
+    halo = formats.halo_mm("cas")
+    pp = prep(poly)
+    cen = poly.representative_point()
+    x0, y0, x1, y1 = poly.bounds
+    out = []
+    for phi in range(-75, 91, TURN_STEP_DEG):          # anticlockwise, reading left to right or upwards
+        if phi == 0:
+            continue
+        r = math.radians(phi)
+        u, v = (math.cos(r), math.sin(r)), (-math.sin(r), math.cos(r))
+        x = x0
+        while x <= x1:
+            y = y0
+            while y <= y1:
+                rect = rotate(sbox(x - w / 2, y - h / 2, x + w / 2, y + h / 2), phi, origin=(x, y))
+                if pp.contains(rect):
+                    axis = LineString([(x - u[0] * w / 2, y - u[1] * w / 2), (x + u[0] * w / 2, y + u[1] * w / 2)])
+                    ax, ay = (x - u[0] * (w / 2 - halo) - v[0] * (h / 2 - halo),
+                              y - u[1] * (w / 2 - halo) - v[1] * (h / 2 - halo))
+                    cost = (TURN_BASE + extra_cost + TURN_COST * abs(phi) / 15
+                            + 0.05 * math.hypot(x - cen.x, y - cen.y))
+                    out.append(Candidate(tuple(rect.bounds), cost, None, note, _chain(axis, h),
+                                         None, (360 - phi) % 360, (ax, ay)))
+                y += step
+            x += step
+    out.sort(key=lambda c: c.cost)
+    return out[:TURN_MAX]
+
+
+def _area_candidates(a, seen, step, stack_cost):
+    """Positions for the name of airspace `a` inside `seen`: flat on one line or two; failing
+    that turned to fit a thin strip."""
     cands = []
     for stacked in (False, True):
         w, h = measure.html_mm("cas", cas_html(a["name"], a["cls"], a["limits"], stacked))
@@ -210,6 +256,25 @@ def area_label(page, ident, a, seen, tier, kind, step=3.0, stack_cost=4.0):
                 c.cost += stack_cost if stacked else 0.0
                 c.note = "stacked" if stacked else ""
                 cands.append(c)
+    if not cands:
+        for stacked in (False, True):
+            size = measure.html_mm("cas", cas_html(a["name"], a["cls"], a["limits"], stacked))
+            for poly in sorted(flat(seen), key=lambda p: -p.area):
+                if poly.geom_type == "Polygon":
+                    cands += turned(poly, size, "stacked" if stacked else "", stack_cost if stacked else 0.0)
+        cands.sort(key=lambda c: c.cost)
+    return cands
+
+
+def area_label(page, ident, a, seen, tier, kind, step=3.0, stack_cost=4.0):
+    """An airspace name inside the part `seen` of an airspace (mm): on one line, or else on two,
+    or else, in a thin strip, turned to fit it. Where even that does not fit (a sliver that tapers
+    to a point) only the class and limits are printed, without the name: the limits are what a
+    pilot needs, and the neighbouring sectors carry the name."""
+    cands = _area_candidates(a, seen, step, stack_cost)
+    if not cands:
+        a = {**a, "name": ""}
+        cands = _area_candidates(a, seen, step, stack_cost)
     here = seen.representative_point()
     return Label(ident, kind, a["label"], tier, (here.x, here.y), cands, style="cas",
                  attrs={**a, "stacked": False})

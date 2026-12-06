@@ -159,7 +159,7 @@ def scale_check(layout, x, y):
 
 
 def graticule(mp):
-    """10 minute lines of latitude and longitude, numbered inside the frame."""
+    """Lines of latitude and longitude every `sheet.graticule.interval_minutes` (30, as the CAA chart) and longitude, numbered inside the frame."""
     g = QgsLayoutItemMapGrid("graticule", mp)
     g.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
     g.setIntervalX(GRATICULE_DEG)
@@ -172,7 +172,8 @@ def graticule(mp):
     g.setAnnotationFormat(QgsLayoutItemMapGrid.AnnotationFormat.CustomFormat)
     g.setAnnotationExpression(
         "with_variable('tm', round(abs(@grid_number) * 60),"
-        " concat(to_string(floor(@tm / 60)), '°', lpad(to_string(@tm % 60), 2, '0'), '\\'',"
+        " concat(to_string(floor(@tm / 60)), '°',"
+        " CASE WHEN @tm % 60 = 0 THEN '' ELSE concat(lpad(to_string(@tm % 60), 2, '0'), '\\'') END,"
         " CASE WHEN @grid_axis = 'x' THEN (CASE WHEN @grid_number < 0 THEN 'W' ELSE 'E' END)"
         " ELSE 'N' END))")
     g.setAnnotationTextFormat(S.text_format(get("sheet.graticule.figure_pt"),

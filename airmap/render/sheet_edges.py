@@ -109,13 +109,17 @@ def build_blocks(area, aero, places, out, block_mm, overlap_mm, graticule=False)
 
 def tier1_problems(labels):
     """Sheet warnings (docs/LABELS.md step 8) for the tier 1 labels the placer could not keep clear
-    of others or could not place. Airspace names are reported by `unnamed`."""
-    skip = ("cas_edge", "cas_inner", "cas_stacked")
+    of others or could not place. An airspace name not placed is reported by `unnamed`; one placed over another label is reported here."""
+    airspace = ("cas_edge", "cas_inner", "cas_stacked")
     out = []
     for lab in labels:
-        if lab.tier != 1 or lab.kind in skip:
+        if lab.tier != 1:
             continue
+        if lab.kind in airspace and not lab.overlap:
+            continue         # a name not placed is reported by `unnamed`, once for the airspace
         text = lab.text.replace("\n", " ").strip()
+        if lab.kind in airspace:
+            text = f"{lab.attrs.get('name', '')} {text}".strip()
         if not lab.placed:
             problem, effect = "its label could not be placed", f"'{text}' is not printed on this sheet"
         elif lab.overlap:

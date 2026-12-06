@@ -86,7 +86,6 @@ ground:
     edge_mm: 0.12                  # ringed black (organiser, round 4)
   road:
     width_mm: {motorway: 0.62, primary: 0.75, a: 0.62, b: 0.48, minor: 0.3}
-    dual_extra_mm: 0.5
     dual_sliver_mm: 0.15           # white line down a dual carriageway (organiser, round 11)
     casing_extra_mm: 0.25          # both edges together
     number_pt: 5.5                 # in the road's colour (organiser, round 1)
@@ -163,7 +162,7 @@ air:
     halo_mm: 0.45
   cas:                             # controlled airspace
     label_pt: 9.33                 # organiser, rounds 2 and 3
-    label_every_mm: 110
+    label_every_mm: 160            # a name on the edge at most this often; one on a shorter outline
     edge_mm: 0.3                   # darker line on the boundary (organiser, round 1)
     dash_mm: [2.5, 1.2]            # class D boundaries: dash, gap (class A solid)
   atz:
@@ -210,7 +209,7 @@ air:
     edge_mm: 0.3
   aerodrome:
     label_pt: 7.9                  # organiser, rounds 2 and 4
-    disused_label_pt: 6.0
+    disused_label_pt: 7.9           # as the in-use aerodromes (organiser, 2026-12-06)
     label_gap_mm: 1.2
     wrap_chars: 9
     circle_mm: 4.05                # no runway known (organiser: doubled, then less 25%)
@@ -279,7 +278,7 @@ sheet:
   rule_mm: 0.2                     # check lines and scale
   check_inset_mm: 1.6              # upright check line, inside the map's right edge
   graticule:
-    interval_minutes: 10
+    interval_minutes: 30            # as the CAA and OS charts: every half degree
     colour: [40, 40, 40, 170]
     width_mm: 0.12
     figure_pt: 5.5

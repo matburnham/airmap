@@ -217,10 +217,11 @@ def rule_labels(lyr, settings):
     lyr.setLabelsEnabled(True)
 
 
-def road_symbol(col, w, dual_extra=0.0):
-    layers = [line(C["casing"], w + get("ground.road.casing_extra_mm") + dual_extra),
-              line(col, w + dual_extra)]
-    if dual_extra:   # the gap between the carriageways
+def road_symbol(col, w, dual=False):
+    """A road: casing and fill. A dual carriageway is no wider than a single one; it only carries
+    a thin white centre line (organiser, 2026-12-06)."""
+    layers = [line(C["casing"], w + get("ground.road.casing_extra_mm")), line(col, w)]
+    if dual:
         layers.append(line(QColor(255, 255, 255), get("ground.road.dual_sliver_mm"),
                            cap=Qt.PenCapStyle.FlatCap))
     return QgsLineSymbol(layers)
@@ -297,9 +298,9 @@ def style(lyr, name):
         items = []
         for cls, w in group("ground.road.width_mm").items():
             # A motorway is dual by nature: drawn like any other road (organiser, round 13).
-            extra = 0.0 if cls == "motorway" else get("ground.road.dual_extra_mm")
+            dual = cls != "motorway"
             items.append((f"{cls} dual", f"\"cls\" = '{cls}' AND \"dual\" = 1",
-                          road_symbol(C[cls], w, extra)))
+                          road_symbol(C[cls], w, dual)))
             items.append((cls, f"\"cls\" = '{cls}' AND (\"dual\" = 0 OR \"dual\" IS NULL)",
                           road_symbol(C[cls], w)))
         r = rules(items)

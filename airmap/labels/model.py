@@ -15,6 +15,8 @@ class Candidate:
     note: str = ""
     parts: list = None              # boxes that together fill it, for text along a curve
     geom: object = None             # for text along a curve: the stretch of line it runs on
+    angle: float = 0.0              # the text is turned this many degrees clockwise (QGIS), about its lower left
+    anchor: tuple = None            # where a turned text is pinned (its lower left), page mm
 
     def __post_init__(self):
         if self.parts is None:

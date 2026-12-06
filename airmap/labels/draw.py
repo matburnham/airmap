@@ -33,7 +33,7 @@ def _pinned(key, expr_filter):
         dd.setProperty(P.Bold, QgsProperty.fromExpression("\"feature\" <> 'power_station'"))
     s.multilineAlign = (Qgis.LabelMultiLineAlignment.Center if key in CENTRED
                         else Qgis.LabelMultiLineAlignment.Left)
-    s.dataDefinedProperties().setProperty(P.LabelRotation, QgsProperty.fromValue(0))
+    s.dataDefinedProperties().setProperty(P.LabelRotation, QgsProperty.fromField("angle"))
     return s
 
 

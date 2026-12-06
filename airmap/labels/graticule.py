@@ -30,6 +30,8 @@ def _size(pt, text):
 def figure(value, axis):
     tm = round(abs(value) * 60)
     hemi = ("W" if value < 0 else "E") if axis == "x" else "N"
+    if tm % 60 == 0:
+        return f"{tm // 60}°{hemi}"          # 2°W, as the CAA chart prints it
     return f"{tm // 60}°{tm % 60:02d}'{hemi}"
 
 

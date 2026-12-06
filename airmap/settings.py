@@ -87,7 +87,6 @@ DECLARED = {
     "ground.station.dot_mm": SYMBOL,
     "ground.station.edge_mm": LINE,
     **_many("ground.road.width_mm", LINE, "motorway primary a b minor"),
-    "ground.road.dual_extra_mm": _num(0.0, 1.0),
     "ground.road.casing_extra_mm": LINE,
     "ground.road.number_pt": PT,
     "ground.road.number_halo_mm": HALO,
