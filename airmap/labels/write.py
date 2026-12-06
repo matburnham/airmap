@@ -55,10 +55,10 @@ def collect(labels, colour=None, shift=(0.0, 0.0)):
                      "tier": lab.tier, "color": colour.get(lab.id, ""), "angle": c.angle,
                      "feature": str(lab.attrs.get("name", "")), "name": lab.attrs.get("name", ""),
                      "cls": lab.attrs.get("cls", ""), "limits": lab.attrs.get("limits", ""),
-                     "stacked": c.note == "stacked"}, _m(at)))
+                     "stacked": "stacked" in c.note}, _m(at)))
         boxes.append(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*c.box))))
         if c.leader:
-            arrow = c.note == "outside"       # an airspace name beside its zone: the arrow points at the zone
+            arrow = "outside" in c.note       # an airspace name beside its zone: the arrow points at the zone
             ends = [c.leader[2:], c.leader[:2]] if arrow else [c.leader[:2], c.leader[2:]]
             leaders.append(({"id": lab.id, "arrow": int(arrow), "cls": lab.attrs.get("cls", "")},
                             _m(LineString(ends))))

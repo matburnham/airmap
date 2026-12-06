@@ -244,12 +244,16 @@ def turned(poly, size, note, extra_cost=0.0, step=1.5):
     return out[:TURN_MAX]
 
 
-OUTSIDE_REACH_MM = 9.0        # a name outside its airspace stays this near to it
+OUTSIDE_REACH_MM = 6.0        # a name outside its airspace stays this near to it
 OUTSIDE_COST = 500.0          # chosen only when no position inside is free (relaxed limits cost 1000)
 OUTSIDE_KEEP = 150
+OUTSIDE_FLAT_COST = 3.0       # beside a zone, two lines are preferred to one (organiser)
+OUTSIDE_GAP_MM = 2.5          # the name stands at least this far from the zone, so the arrow shows
+OUTSIDE_TIP_MM = 2.0          # and the arrow ends this far inside it
+OUTSIDE_DISTANCE_COST = 3.0   # per mm from the zone: the nearest free place wins
 
 
-def outside(poly, size, step=5.0):
+def outside(poly, size, note="", extra_cost=0.0, step=5.0):
     """Positions for text of size (w, h) beside the airspace `poly`, not over it, each with a
     leader (feature point, box point) that ends just inside the edge: the chart moves the name out of a
     zone too small to hold it and points to the zone with an arrow."""
@@ -257,8 +261,8 @@ def outside(poly, size, step=5.0):
     from shapely.prepared import prep
     w, h = size
     pp = prep(poly)
-    core = poly.buffer(-1.2, join_style=2)
-    core = core if not core.is_empty else poly
+    core = next((c for c in (poly.buffer(-d, join_style=2) for d in (OUTSIDE_TIP_MM, OUTSIDE_TIP_MM / 2))
+                 if not c.is_empty and c.geom_type == "Polygon"), poly)
     cen = poly.representative_point()
     ring = poly.exterior
     n = max(1, int(ring.length / step))
@@ -268,16 +272,17 @@ def outside(poly, size, step=5.0):
         tip = core.exterior.interpolate(core.exterior.project(q)) if core.geom_type == "Polygon" else q
         for c in C.ring((q.x, q.y), (w, h), OUTSIDE_REACH_MM, step=1.5):
             b = sbox(*c.box)
-            if pp.intersects(b) or poly.distance(b) < 0.8:
+            if pp.intersects(b) or poly.distance(b) < OUTSIDE_GAP_MM:
                 continue
             key = tuple(round(v) for v in c.box)
             if key in seen:
                 continue
             seen.add(key)
             near = Point(min(max(tip.x, c.box[0]), c.box[2]), min(max(tip.y, c.box[1]), c.box[3]))
-            c.cost = OUTSIDE_COST + 0.5 * b.distance(Point(q.x, q.y)) + 0.02 * cen.distance(tip)
+            c.cost = (OUTSIDE_COST + extra_cost + OUTSIDE_DISTANCE_COST * b.distance(Point(q.x, q.y))
+                      + 0.02 * cen.distance(tip))
             c.leader = (tip.x, tip.y, near.x, near.y)
-            c.note = "outside"
+            c.note = f"outside {note}".strip()
             out.append(c)
     out.sort(key=lambda c: c.cost)
     return out[:OUTSIDE_KEEP]
@@ -315,10 +320,12 @@ def area_label(page, ident, a, seen, tier, kind, step=3.0, stack_cost=4.0):
     it, is also tried (the chart's way with a zone too small for its name); it is chosen when no
     position inside is free."""
     cands = _area_candidates(a, seen, step, stack_cost)
-    size = measure.html_mm("cas", cas_html(a["name"], a["cls"], a["limits"]))
     for poly in sorted(flat(seen), key=lambda p: -p.area)[:1 if kind == "cas_inner" else 0]:
         if poly.geom_type == "Polygon":
-            cands += outside(poly, size)
+            for stacked in (False, True):          # on two lines it stands nearer
+                size = measure.html_mm("cas", cas_html(a["name"], a["cls"], a["limits"], stacked))
+                cands += outside(poly, size, "stacked" if stacked else "", 0.0 if stacked else OUTSIDE_FLAT_COST)
+            cands.sort(key=lambda c: c.cost)
     if not cands:
         a = {**a, "name": ""}
         cands = _area_candidates(a, seen, step, stack_cost)

@@ -61,7 +61,7 @@ def style_leaders(lyr):
     from airmap.render import aero_style as A
     colour = QgsProperty.fromExpression(A.text_color_expr(A.TEXT))
     plain = QgsLineSymbol([S.line(S.C["aero"], S.VRP["stroke"])])
-    line = S.line(S.C["aero"], S.VRP["stroke"])
+    line = S.line(S.C["aero"], get("labels.arrow_line_mm"))
     line.setDataDefinedProperty(QgsSymbolLayer.Property.PropertyStrokeColor, colour)
     head = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.ArrowHeadFilled, get("labels.arrow_mm"))
     head.setStrokeStyle(Qt.PenStyle.NoPen)

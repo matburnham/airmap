@@ -204,6 +204,7 @@ DECLARED = {
     "labels.order_cost": _num(0.0, 5.0),
     "labels.leader_min_mm": _num(0.0, 10.0),
     "labels.arrow_mm": _num(0.5, 5.0),
+    "labels.arrow_line_mm": LINE,
     # ---- sheet layout
     "sheet.margin_mm": _num(6.0, 25.0),
     "sheet.strip_landscape_mm": _num(16.0, 60.0),

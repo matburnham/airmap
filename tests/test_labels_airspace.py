@@ -59,7 +59,7 @@ def test_an_area_name_lies_wholly_inside_its_airspace():
     lab = kinds.area_label(Page(), "i0", A, seen, 1, "cas_inner")
     assert lab.candidates
     for c in lab.candidates:
-        if c.note != "outside":
+        if "outside" not in c.note:
             assert seen.contains(box(*c.box))
     assert any(c.note == "stacked" for c in lab.candidates)
 
@@ -103,7 +103,7 @@ def test_a_zone_too_small_for_its_name_is_named_beside_it_with_a_leader_into_it(
     from shapely.geometry import Polygon
     tri = Polygon([(0, 0), (30, 0), (0, 3)])
     lab = kinds.area_label(Page(), "i0", A, tri, 1, "cas_inner")
-    outs = [c for c in lab.candidates if c.note == "outside"]
+    outs = [c for c in lab.candidates if "outside" in c.note]
     assert outs and lab.attrs["name"] == A["name"]
     c = outs[0]
     assert not tri.intersects(box(*c.box))
@@ -113,4 +113,4 @@ def test_a_zone_too_small_for_its_name_is_named_beside_it_with_a_leader_into_it(
 
 def test_a_stacked_name_never_goes_outside_its_zone():
     lab = kinds.area_label(Page(), "s0", A, box(-3, -1, 3, 1), 3, "cas_stacked")
-    assert not [c for c in lab.candidates if c.note == "outside"]
+    assert not [c for c in lab.candidates if "outside" in c.note]
