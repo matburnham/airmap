@@ -59,7 +59,8 @@ def test_an_area_name_lies_wholly_inside_its_airspace():
     lab = kinds.area_label(Page(), "i0", A, seen, 1, "cas_inner")
     assert lab.candidates
     for c in lab.candidates:
-        assert seen.contains(box(*c.box))
+        if c.note != "outside":
+            assert seen.contains(box(*c.box))
     assert any(c.note == "stacked" for c in lab.candidates)
 
 
@@ -73,8 +74,43 @@ def test_a_thin_slanted_strip_is_named_with_the_text_turned():
     assert strip.buffer(1e-6).contains(box(*c.box)) or strip.buffer(1e-6).intersects(box(*c.box))
 
 
-def test_a_sliver_that_cannot_hold_the_name_gets_its_limits_alone():
+def test_limits_alone_when_neither_inside_nor_beside_has_room():
     from shapely.geometry import Polygon
     sliver = Polygon([(0, 0), (30, 0), (0, 3)])
-    lab = kinds.area_label(Page(), "i0", A, sliver, 1, "cas_inner")
-    assert lab.attrs["name"] == ""
+    page = Page()
+    page.frame = box(-100, -80, 100, 80)
+    full = kinds.area_label(page, "i0", A, sliver, 1, "cas_inner")
+    assert full.attrs["name"] == A["name"]          # the name goes beside the sliver, not dropped
+    saved = kinds.outside
+    try:
+        kinds.outside = lambda *a, **k: []           # no room beside it either
+        alone = kinds.area_label(page, "i0", A, sliver, 1, "cas_inner")
+    finally:
+        kinds.outside = saved
+    assert alone.attrs["name"] == ""
+
+
+def test_the_other_side_of_an_airspace_repeats_its_name_only_if_it_is_long():
+    north = LineString([(-80, 30), (60, 30)])        # 140 mm: the longest side
+    south = LineString([(-80, -30), (40, -30)])      # 120 mm: shorter than a repeat
+    got = kinds.edge_labels(Page(), [(A, north), (A, south)], 160)
+    assert [l.tier for l in got] == [1]              # named once
+    long = kinds.edge_labels(Page(), [(A, north), (A, south)], 100)
+    assert len(long) >= 2
+
+
+def test_a_zone_too_small_for_its_name_is_named_beside_it_with_a_leader_into_it():
+    from shapely.geometry import Polygon
+    tri = Polygon([(0, 0), (30, 0), (0, 3)])
+    lab = kinds.area_label(Page(), "i0", A, tri, 1, "cas_inner")
+    outs = [c for c in lab.candidates if c.note == "outside"]
+    assert outs and lab.attrs["name"] == A["name"]
+    c = outs[0]
+    assert not tri.intersects(box(*c.box))
+    assert tri.buffer(1e-6).contains(__import__("shapely.geometry", fromlist=["Point"]).Point(*c.leader[:2]))
+    assert c.cost >= kinds.OUTSIDE_COST            # the last choice, after every position inside
+
+
+def test_a_stacked_name_never_goes_outside_its_zone():
+    lab = kinds.area_label(Page(), "s0", A, box(-3, -1, 3, 1), 3, "cas_stacked")
+    assert not [c for c in lab.candidates if c.note == "outside"]

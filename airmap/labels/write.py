@@ -58,14 +58,17 @@ def collect(labels, colour=None, shift=(0.0, 0.0)):
                      "stacked": c.note == "stacked"}, _m(at)))
         boxes.append(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*c.box))))
         if c.leader:
-            leaders.append(({"id": lab.id}, _m(LineString([c.leader[:2], c.leader[2:]]))))
+            arrow = c.note == "outside"       # an airspace name beside its zone: the arrow points at the zone
+            ends = [c.leader[2:], c.leader[:2]] if arrow else [c.leader[:2], c.leader[2:]]
+            leaders.append(({"id": lab.id, "arrow": int(arrow), "cls": lab.attrs.get("cls", "")},
+                            _m(LineString(ends))))
     return {"points": pts, "leaders": leaders, "lines": lines, "boxes": boxes, "dropped": dropped}
 
 
 def write_rows(rows, srs, out):
     """Write what `collect` returned to the GeoPackage `out`, in the projection `srs`."""
     write(out, "label_point", "Point", srs, rows["points"], POINT)
-    write(out, "label_leader", "Line", srs, rows["leaders"], {"id": str})
+    write(out, "label_leader", "Line", srs, rows["leaders"], {"id": str, "arrow": int, "cls": str})
     write(out, "label_line", "Line", srs, rows["lines"], LINE)
     write(out, "label_box", "Polygon", srs, rows["boxes"], {"id": str, "kind": str, "tier": int})
     write(out, "label_dropped", "Point", srs, rows["dropped"],

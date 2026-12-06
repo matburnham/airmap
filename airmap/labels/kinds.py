@@ -175,6 +175,8 @@ def edge_labels(page, rows, every_mm):
                 longest[k] = (part.length, len(work) - 1)
     for n, (i, a, part, L, h) in enumerate(work):
         k = (a["name"], a["label"])
+        if longest[k][1] != n and part.length < every_mm:
+            continue      # one name for the airspace: another side of it only repeats it if it is long
         count = max(1, int(part.length / every_mm))      # one name on a short outline (organiser)
         for j in range(count):
             lo, hi = part.length * j / count, part.length * (j + 1) / count
@@ -242,6 +244,45 @@ def turned(poly, size, note, extra_cost=0.0, step=1.5):
     return out[:TURN_MAX]
 
 
+OUTSIDE_REACH_MM = 9.0        # a name outside its airspace stays this near to it
+OUTSIDE_COST = 500.0          # chosen only when no position inside is free (relaxed limits cost 1000)
+OUTSIDE_KEEP = 150
+
+
+def outside(poly, size, step=5.0):
+    """Positions for text of size (w, h) beside the airspace `poly`, not over it, each with a
+    leader (feature point, box point) that ends just inside the edge: the chart moves the name out of a
+    zone too small to hold it and points to the zone with an arrow."""
+    from shapely.geometry import Point
+    from shapely.prepared import prep
+    w, h = size
+    pp = prep(poly)
+    core = poly.buffer(-1.2, join_style=2)
+    core = core if not core.is_empty else poly
+    cen = poly.representative_point()
+    ring = poly.exterior
+    n = max(1, int(ring.length / step))
+    seen, out = set(), []
+    for i in range(n):
+        q = ring.interpolate(ring.length * i / n)
+        tip = core.exterior.interpolate(core.exterior.project(q)) if core.geom_type == "Polygon" else q
+        for c in C.ring((q.x, q.y), (w, h), OUTSIDE_REACH_MM, step=1.5):
+            b = sbox(*c.box)
+            if pp.intersects(b) or poly.distance(b) < 0.8:
+                continue
+            key = tuple(round(v) for v in c.box)
+            if key in seen:
+                continue
+            seen.add(key)
+            near = Point(min(max(tip.x, c.box[0]), c.box[2]), min(max(tip.y, c.box[1]), c.box[3]))
+            c.cost = OUTSIDE_COST + 0.5 * b.distance(Point(q.x, q.y)) + 0.02 * cen.distance(tip)
+            c.leader = (tip.x, tip.y, near.x, near.y)
+            c.note = "outside"
+            out.append(c)
+    out.sort(key=lambda c: c.cost)
+    return out[:OUTSIDE_KEEP]
+
+
 def _area_candidates(a, seen, step, stack_cost):
     """Positions for the name of airspace `a` inside `seen`: flat on one line or two; failing
     that turned to fit a thin strip."""
@@ -270,8 +311,14 @@ def area_label(page, ident, a, seen, tier, kind, step=3.0, stack_cost=4.0):
     """An airspace name inside the part `seen` of an airspace (mm): on one line, or else on two,
     or else, in a thin strip, turned to fit it. Where even that does not fit (a sliver that tapers
     to a point) only the class and limits are printed, without the name: the limits are what a
-    pilot needs, and the neighbouring sectors carry the name."""
+    pilot needs, and the neighbouring sectors carry the name. Beside the zone, with an arrow to
+    it, is also tried (the chart's way with a zone too small for its name); it is chosen when no
+    position inside is free."""
     cands = _area_candidates(a, seen, step, stack_cost)
+    size = measure.html_mm("cas", cas_html(a["name"], a["cls"], a["limits"]))
+    for poly in sorted(flat(seen), key=lambda p: -p.area)[:1 if kind == "cas_inner" else 0]:
+        if poly.geom_type == "Polygon":
+            cands += outside(poly, size)
     if not cands:
         a = {**a, "name": ""}
         cands = _area_candidates(a, seen, step, stack_cost)

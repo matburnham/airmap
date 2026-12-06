@@ -265,6 +265,7 @@ labels:
   distance_cost: 3.0               # per mm moved further out
   order_cost: 0.2                  # per step down the list of positions
   leader_min_mm: 2.0               # a VRP box this far from its marker is joined to it
+  arrow_mm: 2.0                    # arrowhead of the line from an airspace name set beside a small zone
 
 # ---------------------------------------------------------------- the printed sheet
 sheet:

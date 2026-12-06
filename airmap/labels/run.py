@@ -169,7 +169,8 @@ def _named(lab, regions):
         if lab.attrs["label"] != a["label"]:
             continue
         g = lab.chosen.geom if lab.chosen.geom is not None else sbox(*lab.chosen.box)
-        if poly.intersects(g.buffer(0.5)):
+        tip = lab.chosen.leader and Point(*lab.chosen.leader[:2])      # a name beside its zone points into it
+        if poly.intersects(g.buffer(0.5)) or (tip is not None and poly.buffer(0.5).contains(tip)):
             out.add(i)
     return out
 

@@ -2,10 +2,12 @@
 point, alignment and colour it is given and decides nothing."""
 from qgis.core import (Qgis, QgsLineSymbol, QgsPalLayerSettings, QgsProperty,
                        QgsVectorLayerSimpleLabeling, QgsMarkerSymbol)
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 
 from airmap.labels import formats
 from airmap.render import style as S
+from airmap.settings import get
 
 # Keys whose text sits on several lines, centred
 CENTRED = {"cas", "landmark", "vrp", "water", "aerodrome", "disused", "obstacle", "site"}
@@ -52,7 +54,32 @@ def style_points(lyr, keys=tuple(k for k in formats.KEYS if k not in ('vrp', 'vr
 
 
 def style_leaders(lyr):
-    lyr.setRenderer(S.single(QgsLineSymbol([S.line(S.C["aero"], S.VRP["stroke"])])))
+    """A thin line; with an arrowhead at its end, in the airspace's colour, for an airspace name
+    set beside a zone too small for it (`arrow` = 1)."""
+    from qgis.core import (Qgis, QgsMarkerLineSymbolLayer, QgsMarkerSymbol, QgsProperty,
+                           QgsRuleBasedRenderer, QgsSimpleMarkerSymbolLayer, QgsSymbolLayer)
+    from airmap.render import aero_style as A
+    colour = QgsProperty.fromExpression(A.text_color_expr(A.TEXT))
+    plain = QgsLineSymbol([S.line(S.C["aero"], S.VRP["stroke"])])
+    line = S.line(S.C["aero"], S.VRP["stroke"])
+    line.setDataDefinedProperty(QgsSymbolLayer.Property.PropertyStrokeColor, colour)
+    head = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.ArrowHeadFilled, get("labels.arrow_mm"))
+    head.setStrokeStyle(Qt.PenStyle.NoPen)
+    head.setDataDefinedProperty(QgsSymbolLayer.Property.PropertyFillColor, colour)
+    mark = QgsMarkerLineSymbolLayer()
+    mark.setPlacement(Qgis.MarkerLinePlacement.LastVertex)
+    mark.setSubSymbol(QgsMarkerSymbol([head]))
+    arrow = QgsLineSymbol([line, mark])
+    root = QgsRuleBasedRenderer.Rule(None)
+    for sym, expr, name in ((arrow, '"arrow" = 1', "arrow"), (plain, 'ELSE', "plain")):
+        r = QgsRuleBasedRenderer.Rule(sym)
+        if expr == 'ELSE':
+            r.setIsElse(True)
+        else:
+            r.setFilterExpression(expr)
+        r.setLabel(name)
+        root.appendChild(r)
+    lyr.setRenderer(QgsRuleBasedRenderer(root))
 
 
 def style_boxes(lyr, visible=False):
