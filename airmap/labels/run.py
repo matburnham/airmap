@@ -4,7 +4,7 @@ from pathlib import Path
 from shapely.geometry import Point, box as sbox
 
 from airmap.dimensions import M_PER_MM, VRP_MARKER_MM
-from airmap.labels import kinds, solve
+from airmap.labels import graticule, kinds, solve
 from airmap.labels.page import Page, flat
 from airmap.labels.scene import Scene
 from airmap.settings import get
@@ -64,6 +64,7 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
     r = VRP_MARKER_MM / 2
     fixed = scene.hard_boxes() + keep_clear_boxes(keep_clear_m) + list(extra_fixed)
     fixed += [(p.x - r, p.y - r, p.x + r, p.y + r) for _, p in pts]
+    fixed += graticule.boxes(page)       # printed by the layout after the map
     if "vrp" in on:
         labels += kinds.vrp_labels(page, pts)
     if "town" in on:

@@ -319,7 +319,7 @@ def unnamed_airspace(project, crs, area, mh, layers, edges, inner):
     unnamed is returned as warnings for the sheet (SAFETY_FIXES 8)."""
     half_h = mh * SCALE / 2000
     if edges.unnamed is not None:      # the placer named what it could and says what it could not
-        return [{"source": "sheet", "item": a["name"].strip(),
+        return edges.label_problems + [{"source": "sheet", "item": a["name"].strip(),
                  "problem": f"its name could not be placed ({a['label']})",
                  "effect": f"limits not printed on this sheet ({a['label']})", "bbox": None}
                 for a, _ in edges.unnamed]

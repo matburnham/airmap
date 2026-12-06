@@ -633,14 +633,18 @@ reads `[vrp, town, aerodrome, airspace, site, obstacle, landmark]`.
 - Seen on Solent: the P of POOLE BAY is under the graticule figure 50°40'N (graticule figures are not yet hard limits).
 - Not done in 6b/6f: contour figures stay with QGIS (tier 4, step 7); rivers likewise.
 
+**Graticule figures as hard limits and step 8 done (2026-12-06). Built, not reviewed.** `labels/graticule.py` works out
+the box of each figure the layout prints (latitudes inside the left edge, longitudes inside top and bottom) and
+`run.place_page` treats them as fixed boxes. Side effect on Solent: the large-water name POOLE BAY, which only fitted
+under the 50°40'N figure, is now dropped (listed in `label_dropped`). `sheet_edges.tier1_problems` turns a tier 1 label
+that is dropped or overlaps (airspace names excluded: `unnamed` reports them) into a red sheet warning; none on Solent,
+the Farnborough sheet's two are airspace. Tests: `tests/test_label_warnings.py`. Not checked: the figure boxes against
+the PDF's text spans (the Solent print shows no label on a figure).
+
 **What is left, for the next session (steps 7 to 11, and what was found):**
 - Step 7: QGIS places road numbers, river names and contour figures round the pinned labels (`label_box` as an obstacle,
   `PolygonWhole`, factor 2, as `keep_clear`). Today the pinned labels are obstacles as labels, and that already
   works, but a river name can still be dropped for lack of room (80 dropped on Solent, by design tier 4).
-- Graticule figures as hard limits (4.7): the layout draws them after everything; work out where each falls from
-  `render/sheet.graticule` and keep labels off them. Seen: POOLE BAY.
-- Step 8: a red sheet warning when a tier 1 label overlaps another (`tier1_overlaps` is in the json, 0 on both sheets),
-  and the dropped tier 1 names (`tier1_dropped`).
 - Step 9: QGIS Desktop layer group "Labels (placed by the build)" with `label_box` and `label_dropped` off; docs/QGIS.md and
   HOW_IT_WORKS. Move label by hand on a pinned GeoPackage layer: not tried.
 - Step 10: tidy: remove the estimate settings (`char_mm`, `line_mm`, `NAME_CHAR_MM`), `vrp_place` placement and

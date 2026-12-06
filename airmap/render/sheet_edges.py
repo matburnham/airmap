@@ -249,7 +249,28 @@ def build(area, half_h, keep_clear, aero, places, out):
           [({}, transform(to_ll, k.segmentize(5000))) for k in keep_clear], {})
     edges = Edges(out, to_ll, frame, avoid, regions, names)
     edges.unnamed = placed.unnamed if placed is not None and "airspace" in on else None
+    edges.label_problems = tier1_problems(placed.labels) if placed is not None else []
     return edges
+
+
+def tier1_problems(labels):
+    """Sheet warnings (docs/LABELS.md step 8) for the tier 1 labels the placer could not keep clear
+    of others or could not place. Airspace names are reported by `unnamed`."""
+    skip = ("cas_edge", "cas_inner", "cas_stacked")
+    out = []
+    for lab in labels:
+        if lab.tier != 1 or lab.kind in skip:
+            continue
+        text = lab.text.replace("\n", " ").strip()
+        if not lab.placed:
+            problem, effect = "its label could not be placed", f"'{text}' is not printed on this sheet"
+        elif lab.overlap:
+            problem, effect = "its label overlaps another", f"'{text}' may be hard to read"
+        else:
+            continue
+        out.append({"source": "sheet", "item": text or lab.id, "problem": problem,
+                    "effect": effect, "bbox": None})
+    return out
 
 
 class Edges:
@@ -258,6 +279,7 @@ class Edges:
     def __init__(self, out, to_ll, frame, avoid, regions, names):
         self.out, self.to_ll, self.frame = out, to_ll, frame
         self.avoid, self.regions, self.names = avoid, regions, names
+        self.label_problems = []
         self.write()
 
     def write(self):
