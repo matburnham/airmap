@@ -1,55 +1,57 @@
 # Putting the web map on a Dokploy server
 
-Two small containers: `tiles` (`go-pmtiles`, reads one PMTiles file) and `web` (nginx: the
-viewer page, and the way through to the tiles). Traefik, run by Dokploy, handles the domain
-and certificate. The map data is not in git; you upload it.
+Two small containers, and the map data beside them:
+
+| Part | Holds | Updated by |
+|---|---|---|
+| `web` (nginx, built from [web/](web/)) | The viewer page, and the way through to the tiles | Redeploying from git |
+| `tiles` (`go-pmtiles`) | Nothing of ours: it serves the data folder | Changing the version in the compose file |
+| Data folder on the server | `airmap.pmtiles` and `airmap-info.json` (area, data dates, warnings) | Uploading a tile build |
+
+Traefik, run by Dokploy, handles the domain and certificate. The map data is not in git.
 
 **Not for navigation.** A public address hands unchecked airspace to anyone who finds it. The
 safety review in [docs/OPUS_TASK.md](../docs/OPUS_TASK.md) (task B) has not been run.
 
-## 1. Build the tiles
+## Set up (once)
+
+1. New **Compose** service in Dokploy, from this git repository (it must be pushed), compose
+   path `deploy/docker-compose.yml`.
+2. **Environment:** `PUBLIC_URL=https://map.example.org` (your name for it).
+3. **Domains:** add that name for service `web`, container port `80`, with HTTPS and Let's
+   Encrypt. Point its DNS record at the server first.
+4. **Deploy.** The page says that the map data cannot be read until it is uploaded.
+5. Find where the server expects the data (run on the server):
+
+   ```
+   docker ps --filter name=web --format '{{.Names}}'
+   docker inspect <name> --format '{{range .Mounts}}{{println .Source}}{{end}}'
+   ```
+
+   It should end `/files/airmap`, outside the `code` folder. If it does not, set
+   `AIRMAP_FILES` in the Environment tab to a folder of your choosing and redeploy.
+
+## Update the map data
 
 On the build machine, after `bin/airmap fetch` and `bin/airmap aero-build`:
 
 ```
 docker build -t airmap-toolchain:3 -f docker/Dockerfile .
 bin/airmap tiles --bbox=-2.2,50.5,-0.7,51.2 --name solent     # west,south,east,north
+rsync -av build/web/solent/publish/ root@server:<data folder>/
 ```
 
-This writes `build/web/solent/publish/` (what the server needs) and
-`build/web/solent/airmap.mbtiles` (for QGIS without a connection).
+Then restart the tiles container (`docker restart <name>`). `rsync` writes each file beside
+the old one and renames it, so a half-uploaded file is never served. The restart is needed
+for certain when the area covered has changed. Other clients may keep tiles for a day; the
+viewer asks for a new build at once.
 
-## 2. Create the service in Dokploy
+The build also writes `build/web/solent/airmap.mbtiles`, for QGIS without a connection.
 
-1. New **Compose** service, provider **Raw**; paste [docker-compose.yml](docker-compose.yml).
-   (With a Git provider, `../files` from this folder falls inside the cloned code, which each
-   deployment replaces.)
-2. **Environment:** `PUBLIC_URL=https://map.example.org` (your name for it).
-3. **Domains:** add that name for service `web`, container port `80`, with HTTPS and Let's
-   Encrypt. Point its DNS record at the server first.
-4. **Deploy.** The address answers "403 Forbidden" until the data is there.
+## Update the web app
 
-## 3. Upload the data
-
-Find where the server keeps the files (run on the server):
-
-```
-docker ps --filter name=web --format '{{.Names}}'
-docker inspect <name> --format '{{range .Mounts}}{{println .Source}}{{end}}'
-```
-
-The folder ending `/files/airmap/site` shows the path. Then, from the build machine:
-
-```
-rsync -av build/web/solent/publish/ root@server:<path>/files/airmap/
-```
-
-## A new AIRAC cycle
-
-Rebuild, repeat the `rsync`, then restart the tiles container (`docker restart <name>`, or
-Redeploy in Dokploy). `rsync` writes each file beside the old one and renames it, so a
-half-uploaded file is never served. The restart is needed for certain when the area covered
-has changed. Other clients may keep tiles for a day; the viewer asks for a new build at once.
+Change [web/](web/), push, and redeploy in Dokploy. The data is left alone. The viewer reads
+`airmap-info.json`; if a change needs something new in it, upload new data as well.
 
 ## Addresses
 
@@ -66,7 +68,7 @@ unless `CORS_ORIGINS` is set to a comma-separated list.
 
 ```
 AIRMAP_FILES=$PWD/build/web/solent/publish PUBLIC_URL=http://localhost:8088 \
-  docker compose -f deploy/docker-compose.yml -f deploy/local.yml up
+  docker compose -f deploy/docker-compose.yml -f deploy/local.yml up --build
 ```
 
 and open <http://localhost:8088/>.

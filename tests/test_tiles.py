@@ -1,9 +1,11 @@
 """Web tile arithmetic and zoom-out averaging (docs/WEB.md)."""
+import re
 from math import cos, radians
 
 import numpy as np
 import pytest
 
+from airmap.paths import ROOT
 from airmap.web import tilemath as T
 from airmap.web import tiles
 
@@ -51,3 +53,10 @@ def test_pyramid_places_children():
     (key, tile), = tiles.pyramid({(5, 7): child}).items()
     assert key == (2, 3)
     assert tile[200, 200, 3] == 255 and tile[0, 0, 3] == 0     # south-east quarter
+
+
+def test_the_viewer_asks_only_for_what_the_tile_build_writes():
+    """The web app and the data are updated separately; airmap-info.json joins them."""
+    page = (ROOT / "deploy" / "web" / "index.html").read_text()
+    written = tiles.description(tiles.notices(), (-2.0, 50.5, -1.0, 51.0))
+    assert set(re.findall(r"\bc\.([a-z_]+)", page)) <= set(written)

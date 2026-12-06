@@ -5,8 +5,9 @@ averaged from it, so they are the 1:250,000 design seen small. Output, in
 build/web/<name>/:
 
   airmap.mbtiles             for QGIS and use without a connection
-  publish/tiles/airmap.pmtiles, publish/site/index.html
-                             what the server holds (deploy/README.md)
+  publish/airmap.pmtiles, publish/airmap-info.json
+                             the data the server holds (deploy/README.md); the viewer
+                             is the web app in deploy/web/, updated on its own
 
 Not yet handled: labels are placed afresh in each block, so an area too large for one
 (tilemath.MOST_ROWS, MOST_COLUMNS) may have names cut on the joins; airspace is not named
@@ -18,7 +19,6 @@ import sqlite3
 import subprocess
 import time
 from datetime import date, datetime, timedelta, timezone
-from html import escape
 
 import numpy as np
 from osgeo import gdal
@@ -35,7 +35,6 @@ Z_MIN = 8
 QUALITY = 90                  # WebP
 MARGIN_PX = 384               # drawn beyond each block and cut off, for names near it
 MOST_COLUMNS = 48             # tiles across one block: bounds the memory used
-VIEWER = __file__.rsplit("/", 1)[0] + "/viewer.html"
 
 
 def area_for(name, bbox):
@@ -218,14 +217,17 @@ ATTRIBUTION = ("NOT FOR NAVIGATION. Contains OS data © Crown copyright and data
                "NATS, transformed; for aviation use only.")
 
 
-def viewer_page(info, bbox):
-    page = open(VIEWER, encoding="utf-8").read()
-    config = {"bounds": [round(v, 6) for v in bbox], "minzoom": Z_MIN, "maxzoom": T.Z_MAX,
-              "tiles": f"{NAME}/{{z}}/{{x}}/{{y}}.webp", "attribution": ATTRIBUTION, **info}
-    # "</" cannot appear in a script element.
-    text = json.dumps(config, ensure_ascii=False).replace("</", "<\\/")
-    return page.replace("__CONFIG__", text).replace("__DATES__", escape(info["dates"])) \
-        .replace("__NOT_DEPICTED__", escape(info["not_depicted"]))
+def description(info, bbox):
+    """airmap-info.json: what the viewer needs to know about a set of tiles."""
+    return {"bounds": [round(v, 6) for v in bbox], "minzoom": Z_MIN, "maxzoom": T.Z_MAX,
+            "tiles": f"{NAME}/{{z}}/{{x}}/{{y}}.webp", "attribution": ATTRIBUTION, **info}
+
+
+def replace_text(path, text):
+    """Written beside the target and renamed, so that a half-written file is never there."""
+    new = path.with_name(path.name + ".new")
+    new.write_text(text, encoding="utf-8")
+    new.replace(path)
 
 
 def make(name, bbox, skip_build=False, skip_terrain=False):
@@ -240,8 +242,7 @@ def make(name, bbox, skip_build=False, skip_terrain=False):
     info = notices()
     out = OUT / name
     publish = out / "publish"
-    (publish / "tiles").mkdir(parents=True, exist_ok=True)
-    (publish / "site").mkdir(parents=True, exist_ok=True)
+    publish.mkdir(parents=True, exist_ok=True)
     from qgis.core import QgsApplication
     QgsApplication.setPrefixPath("/usr", True)
     app = QgsApplication([], False)
@@ -263,7 +264,7 @@ def make(name, bbox, skip_build=False, skip_terrain=False):
     mb.close()
     app.exitQgis()          # not before the tiles are written: it unloads GDAL's drivers
     # Converted beside the target and renamed, so that a half-written file is never there.
-    pm = publish / "tiles" / f"{NAME}.pmtiles"
+    pm = publish / f"{NAME}.pmtiles"
     new = out / "new.pmtiles"
     new.unlink(missing_ok=True)
     if not shutil.which("pmtiles"):
@@ -271,7 +272,8 @@ def make(name, bbox, skip_build=False, skip_terrain=False):
     subprocess.run(["pmtiles", "convert", str(out / f"{NAME}.mbtiles"), str(new),
                     "--tmpdir", str(out)], check=True, capture_output=True)
     new.replace(pm)
-    (publish / "site" / "index.html").write_text(viewer_page(info, bbox), encoding="utf-8")
+    replace_text(publish / f"{NAME}-info.json",
+                 json.dumps(description(info, bbox), ensure_ascii=False, indent=1))
     log(f"tiles: {mb.count} tiles, {pm.stat().st_size / 1e6:.1f} MB, zoom {Z_MIN}-{T.Z_MAX} "
         f"({time.time() - t0:.0f} s)")
     return publish

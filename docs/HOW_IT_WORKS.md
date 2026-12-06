@@ -203,7 +203,7 @@ About 6,400 lines of Python and 1,300 of tests.
 | `render/chart_sheet.py` | Review sheet and QGIS project; the chart layers used by both sheets |
 | `render/style.py`, `aero_style.py`, `symbols/` | Styles and our symbol drawings |
 | `render/compare_sheet.py`, `aero_sheet.py` | Earlier review sheets; `chart_sheet.py` still borrows from them |
-| `web/` | Web tiles by latitude (`tiles.py`, `tilemath.py`) and the viewer page |
+| `web/` | Web tiles by latitude (`tiles.py`, `tilemath.py`); the viewer is in `deploy/web/` |
 | `reference/mapwarper.py` | Fetches and aligns the CAA chart squares |
 
 Outside it: `settings.yaml`, `reference/` (the comparison squares and MATZ exceptions), `docker/`, `fonts/`, `deploy/` (the web map's server), `spike/` (first trial,
@@ -211,7 +211,7 @@ kept for reference).
 
 ## 9. What is tested
 
-169 automated tests, all passing.
+170 automated tests, all passing.
 
 | Well covered | Thin or not covered |
 |---|---|

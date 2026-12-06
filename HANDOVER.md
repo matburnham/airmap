@@ -6,13 +6,13 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 - Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 round 9 built, **not yet reviewed**. Phase 4 started: `airmap sheet`.
 - Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built; Solent region tiles in `build/web/solent/`. Tried with the compose file on this machine and a headless browser; **not deployed, not reviewed** (PLAN 7.5).
-- 169 tests pass. QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
+- 170 tests pass. QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
 - `build/aero/` and `build/sheet/solent.pdf` are current with the code; the review squares in `build/chart/` predate the ground-geometry site circle (they should look the same).
 - Commits are local: check `git status -sb` before assuming `origin/main` has them.
 
 ## For the organiser (nothing below is answered yet)
 
-1. Deploy: [deploy/README.md](deploy/README.md). The safety review ([docs/OPUS_TASK.md](docs/OPUS_TASK.md) task B) has not been run, and a public address hands out unchecked airspace.
+1. Push, then deploy from git: [deploy/README.md](deploy/README.md). The safety review ([docs/OPUS_TASK.md](docs/OPUS_TASK.md) task B) has not been run, and a public address hands out unchecked airspace.
 2. Look at the web map: text size on your screens and phone; which area it should cover.
 3. Next for the web: a national build with good joins, or something else?
 4. Look at `build/sheet/solent.pdf`: dashed class D edges, circle sizes, the "VRP" boxes at Beaulieu and Stoney Cross. Should class E (Farnborough CTA) stay solid? Should the heliport circle change?
