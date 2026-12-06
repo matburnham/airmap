@@ -12,11 +12,8 @@ from airmap.labels import formats, measure  # noqa: E402
 
 
 @pytest.fixture(scope="module", autouse=True)
-def app():
-    a = QgsApplication([], False)
-    a.initQgis()
-    yield a
-    a.exitQgis()
+def app(qgis_app):
+    return qgis_app
 
 
 def test_needles_width():

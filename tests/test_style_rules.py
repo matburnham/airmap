@@ -14,11 +14,8 @@ GPKG = Path(__file__).parents[1] / "build" / "aero" / "aero.gpkg"
 
 
 @pytest.fixture(scope="module", autouse=True)
-def app():
-    a = QgsApplication([], False)
-    a.initQgis()
-    yield a
-    a.exitQgis()
+def app(qgis_app):
+    return qgis_app
 
 
 def test_every_rule_layer_has_an_else_rule():
