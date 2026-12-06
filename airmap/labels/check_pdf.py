@@ -19,7 +19,9 @@ def check(pdf, edges, mw, mh, tol=0.3):
         x0, y0, x1, y1 = (v / 250.0 for v in boxes[a["id"]])
         X0, X1, Y0, Y1 = ox + x0, ox + x1, oy - y1, oy - y0
         first = a["text"].split("\n")[0]
-        hits = [b for t, b in spans if t == first and b[0] >= X0 - 3 and b[2] <= X1 + 3
+        if a["style"] == "cas":       # printed as the name, then the class letter and limits
+            first = a["name"]
+        hits = [b for t, b in spans if (t == first or (a["style"] == "cas" and t.startswith(first))) and b[0] >= X0 - 3 and b[2] <= X1 + 3
                 and b[1] >= Y0 - 3 and b[3] <= Y1 + 3]
         n += 1
         if not hits:

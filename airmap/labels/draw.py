@@ -8,25 +8,34 @@ from airmap.labels import formats
 from airmap.render import style as S
 
 # Keys whose text sits on several lines, centred
-CENTRED = {"vrp", "water", "aerodrome", "disused", "obstacle", "site"}
+CENTRED = {"cas", "vrp", "water", "aerodrome", "disused", "obstacle", "site"}
 
 
 def _pinned(key, expr_filter):
-    s = S.pal('"text"', formats.text_format(key), Qgis.LabelPlacement.OverPoint, overlap=True)
+    expr = '"text"'
+    if key == "cas":          # the class letter reversed out of a box; on two lines where stacked
+        from airmap.render import aero_style as A
+        one = A.cas_label_expr()
+        expr = f"CASE WHEN \"stacked\" THEN replace({one}, ' <span', '<br><span') ELSE {one} END"
+    s = S.pal(expr, formats.text_format(key), Qgis.LabelPlacement.OverPoint, overlap=True)
     dd = s.dataDefinedProperties()
     P = QgsPalLayerSettings.Property
     dd.setProperty(P.PositionX, QgsProperty.fromExpression("$x"))
     dd.setProperty(P.PositionY, QgsProperty.fromExpression("$y"))
     dd.setProperty(P.Hali, QgsProperty.fromValue("Left"))
     dd.setProperty(P.Vali, QgsProperty.fromValue("Bottom"))
-    dd.setProperty(P.Color, QgsProperty.fromField("color"))
+    if key == "cas":
+        from airmap.render import aero_style as A
+        dd.setProperty(P.Color, QgsProperty.fromExpression(A.text_color_expr(A.TEXT)))
+    else:
+        dd.setProperty(P.Color, QgsProperty.fromField("color"))
     s.multilineAlign = (Qgis.LabelMultiLineAlignment.Center if key in CENTRED
                         else Qgis.LabelMultiLineAlignment.Left)
     s.dataDefinedProperties().setProperty(P.LabelRotation, QgsProperty.fromValue(0))
     return s
 
 
-def style_points(lyr, keys=tuple(k for k in formats.KEYS if k not in ('vrp', 'vrp_tag', 'cas'))):
+def style_points(lyr, keys=tuple(k for k in formats.KEYS if k not in ('vrp', 'vrp_tag'))):
     """One labelling rule for each style key in the layer's `style` field."""
     from qgis.core import QgsRuleBasedLabeling
     root = QgsRuleBasedLabeling.Rule(None)
@@ -52,3 +61,21 @@ def style_boxes(lyr, visible=False):
     else:
         lyr.setRenderer(S.single(QgsFillSymbol.createSimple(
             {"color": "0,0,0,0", "outline_style": "no"})))
+
+
+def style_lines(lyr):
+    """Airspace names along an edge: curved text on exactly the stretch the placer chose."""
+    from airmap.render import aero_style as A
+    lyr.setRenderer(S.single(QgsLineSymbol([S.line(QColor(0, 0, 0, 0), 0.0)])))
+    s = S.pal(A.cas_label_expr(), formats.text_format("cas"), Qgis.LabelPlacement.Curved,
+              overlap=True)
+    ls = s.lineSettings()
+    ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
+    s.setLineSettings(ls)
+    s.maxCurvedCharAngleIn = 25
+    s.maxCurvedCharAngleOut = -25
+    s.upsidedownLabels = Qgis.UpsideDownLabelHandling.AlwaysAllowUpsideDown
+    s.dataDefinedProperties().setProperty(QgsPalLayerSettings.Property.Color, QgsProperty.fromExpression(
+        A.text_color_expr(A.TEXT)))
+    lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
+    lyr.setLabelsEnabled(True)

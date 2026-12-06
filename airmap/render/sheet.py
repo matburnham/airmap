@@ -305,8 +305,8 @@ def sheet_layers(P, edges_file):
     placed = []
     if get("labels.placed_by_build"):
         from airmap.labels import draw
-        for name, fn in (("label_point", draw.style_points), ("label_leader", draw.style_leaders),
-                         ("label_box", draw.style_boxes)):
+        for name, fn in (("label_point", draw.style_points), ("label_line", draw.style_lines),
+                         ("label_leader", draw.style_leaders), ("label_box", draw.style_boxes)):
             lyr = P.vec(edges_file, name, name.replace("_", " "))
             fn(lyr)
             placed.append(lyr)
@@ -318,6 +318,11 @@ def unnamed_airspace(project, crs, area, mh, layers, edges, inner):
     is named inside it, where there is room, and the map drawn again; what is still
     unnamed is returned as warnings for the sheet (SAFETY_FIXES 8)."""
     half_h = mh * SCALE / 2000
+    if edges.unnamed is not None:      # the placer named what it could and says what it could not
+        return [{"source": "sheet", "item": a["name"].strip(),
+                 "problem": f"its name could not be placed ({a['label']})",
+                 "effect": f"limits not printed on this sheet ({a['label']})", "bbox": None}
+                for a, _ in edges.unnamed]
 
     def missing():
         placed = label_check.placed_names(project, layers, crs, area.half_w, half_h)

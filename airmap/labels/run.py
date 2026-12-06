@@ -1,5 +1,5 @@
 """Run the placer for a page (docs/LABELS.md 4.1)."""
-from shapely.geometry import Point
+from shapely.geometry import Point, box as sbox
 
 from airmap.dimensions import M_PER_MM, VRP_MARKER_MM
 from airmap.labels import kinds, solve
@@ -70,13 +70,22 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
     if "aerodrome" in on:
         rows = [(a, flat(g)[0]) for a, g in page.rows(aero, "aerodrome", 4326)]
         labels += kinds.aerodrome_labels(page, rows)
-    solve.price(labels, fixed, scene.map, scene.weights(), page.inside)
-    solve.solve(labels)
+    unnamed = []
+    if "airspace" in on:
+        labels, unnamed = _airspace(page, scene, aero, labels, fixed)
+    else:
+        solve.price(labels, fixed, scene.map, scene.weights(), page.inside)
+        solve.solve(labels)
     from airmap.labels import formats
     from airmap.render import aero_style as A
     from airmap.render import style as S
     for lab in labels:
-        if lab.kind in formats.COLOUR:
+        if lab.kind in ("cas_edge", "cas_inner", "cas_stacked"):
+            continue
+        if lab.kind == "zone":
+            c = {"tmz": A.AC["tmz_label"], "rmz": A.AC["civil"], "matz": A.AC["civil"],
+                 "unclassified": A.AC["unknown"]}.get(lab.attrs["layer"], A.AC["danger"])
+        elif lab.kind in formats.COLOUR:
             c = S.C[formats.COLOUR[lab.kind]]
         elif lab.kind == "aerodrome":
             c = A.AC[kinds.AERODROME_COLOURS.get(lab.attrs["category"], "civil")]
@@ -91,4 +100,84 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
         vrps.append((row, page.to_ll(Point(p.x, p.y))))
         if lead is not None:
             leaders.append(({"name": a["name"]}, page.to_ll(lead)))
-    return Placed(page, labels, vrps, leaders, colours)
+    placed = Placed(page, labels, vrps, leaders, colours)
+    placed.unnamed = unnamed
+    return placed
+
+
+def _cas_attrs(a):
+    from airmap.aero import bands
+    key = a["label"]
+    return {"label": key, "name": bands.short_name(a["name"]),
+            "cls": (a.get("classes") or a.get("cls") or "").split(",")[0],
+            "limits": key.split(" ", 1)[1] if " " in key else key}
+
+
+def _named(lab, regions):
+    """Which of `regions` ([(attrs, polygon)]) a placed airspace label names."""
+    out = set()
+    for i, (a, poly) in enumerate(regions):
+        if lab.attrs["label"] != a["label"]:
+            continue
+        g = lab.chosen.geom if lab.chosen.geom is not None else sbox(*lab.chosen.box)
+        if poly.intersects(g.buffer(0.5)):
+            out.add(i)
+    return out
+
+
+def _airspace(page, scene, aero, labels, fixed):
+    """Place the airspace names with the other labels. Every region that shows FLOOR_MM2 or
+    more of the page needs a name, on an edge or inside it; where the edges give none it is named
+    inside, and the whole page placed again. Returns (labels, regions left unnamed)."""
+    from shapely.geometry import box as sbox_  # noqa: F401
+    from shapely.ops import unary_union
+    inside = page.frame.buffer(-get("labels.frame_clear_mm"), join_style=2)
+    lines = []
+    for a, g in page.rows(aero, "cas_label_line", 4326):
+        lines.append((a, g))
+    regions = [(a, g) for a, g in page.rows(aero, "cas_region", 4326)]
+    cas = [(a, g) for a, g in page.rows(aero, "airspace", 4326) if a["layer"] == "cas"]
+    edge = kinds.edge_labels(page, lines, get("air.cas.label_every_mm"))
+    for lab in edge:
+        lab.weights = {**scene.weights(), "airspace": 2.0, "strip": 0.0}
+    # Airspace stacked on a control zone is named inside the zone (round 10): tier 3
+    stacked = []
+    for z, zone in cas:
+        if z["type"] != "CTR" or not z["upper_ft"]:
+            continue
+        for a in {r["label"]: r for r, _ in cas if r["lower_ft"] == z["upper_ft"]
+                  and r["type"] != "CTR"}.values():
+            seen = unary_union([g for r, g in cas if r["label"] == a["label"]
+                                and r["lower_ft"] == z["upper_ft"]]).intersection(zone).intersection(inside)
+            if seen.area < kinds.INNER_MIN_MM2:
+                continue
+            stacked.append(kinds.area_label(page, f"s{len(stacked)}", _cas_attrs(a), seen, 3, "cas_stacked"))
+    zones = kinds.zone_labels(page, page.rows(aero, "airspace", 4326), page.rows(aero, "matz", 4326))
+    labels = labels + zones
+    price = lambda ls: solve.price(ls, fixed, scene.map, scene.weights(), page.inside)
+    price(labels + edge + stacked)
+    extra = []
+    for attempt in range(5):
+        every = [*labels, *edge, *stacked, *extra]
+        for lab in every:
+            lab.chosen, lab.overlap, lab.dropped = None, False, ""
+        solve.solve(every)
+        named = set()
+        for lab in every:
+            if lab.kind in ("cas_edge", "cas_inner") and lab.placed:
+                named |= _named(lab, regions)
+        have = {l.id for l in extra}
+        new = []
+        for i, (a, poly) in enumerate(regions):
+            seen = poly.intersection(inside)
+            if i in named or seen.area < kinds.SMALL_MM2 or f"i{i}" in have:
+                continue
+            tier = 1 if seen.area >= kinds.FLOOR_MM2 else 2
+            new.append(kinds.area_label(page, f"i{i}", _cas_attrs(a), seen, tier, "cas_inner"))
+        if not new:
+            break
+        price(new)
+        extra += new
+    unnamed = [(a, poly.intersection(inside)) for i, (a, poly) in enumerate(regions)
+               if i not in named and poly.intersection(inside).area >= kinds.FLOOR_MM2]
+    return every, unnamed

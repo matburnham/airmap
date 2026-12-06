@@ -254,6 +254,8 @@ def _style(lyr, name):
                                  for c in BAND]))
     elif name == "cas_label_line":
         lyr.setRenderer(S.single(QgsLineSymbol([S.line(QColor(0, 0, 0, 0), 0.0)])))
+        if "airspace" in S.PLACED:
+            return          # named where the placer put the names (airmap/labels/draw.py)
         s = S.pal(cas_label_expr(), _tf("cas", TEXT["D"]),
                   Qgis.LabelPlacement.Curved, priority="10")
         ls = s.lineSettings()
@@ -269,6 +271,8 @@ def _style(lyr, name):
         _labels(lyr, s)
     elif name in ("cas_label_point", "cas_label_inner"):
         lyr.setRenderer(S.single(QgsMarkerSymbol.createSimple({"size": "0"})))
+        if "airspace" in S.PLACED:
+            return
         expr = cas_label_expr()
         if name == "cas_label_inner":      # on two lines where the sheet says so
             expr = f"CASE WHEN \"stacked\" THEN replace({expr}, ' <span', '<br><span') " \
@@ -329,13 +333,15 @@ def _style(lyr, name):
                      f"WHEN \"layer\" = 'tmz' THEN {S.rgb(AC['tmz_label'])} "
                      f"WHEN \"layer\" = 'rmz' THEN {S.rgb(AC['civil'])} "
                      f"ELSE {S.rgb(AC['danger'])} END")
-        _labels(lyr, s)
+        if "airspace" not in S.PLACED:
+            _labels(lyr, s)
     elif name == "matz":
         # Parts are drawn by matz_union; this layer only carries the label on the core.
         lyr.setRenderer(S.single(QgsFillSymbol([_fill(QColor(0, 0, 0, 0))])))
         s = S.pal("'MATZ'", _tf("matz", AC["civil"]),
                   Qgis.LabelPlacement.Horizontal, priority="6", show="\"part\" = 'core'")
-        _labels(lyr, s)
+        if "airspace" not in S.PLACED:
+            _labels(lyr, s)
     elif name == "wind_farm":
         lyr.setRenderer(_rule_symbols([
             ("major", "\"major\"", [_fill(AC["wind_farm"], S.C["obstacle"],

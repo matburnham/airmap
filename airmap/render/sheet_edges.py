@@ -238,13 +238,18 @@ def build(area, half_h, keep_clear, aero, places, out):
              for worst in (9, 2)] + [symbols]
     cas = [(a, g) for a, g in on_sheet("airspace") if a["layer"] == "cas"]
     regions = on_sheet("cas_region")
-    names = above_names(cas, frame, avoid) + inner_names(regions,
-                        [g for _, g in on_sheet("cas_label_line")],
-                        [Point(g.centroid) for _, g in on_sheet("cas_label_point")], frame,
-                        avoid)
+    if "airspace" in on:        # named by the placer, with the other labels
+        names = []
+    else:
+        names = above_names(cas, frame, avoid) + inner_names(regions,
+                            [g for _, g in on_sheet("cas_label_line")],
+                            [Point(g.centroid) for _, g in on_sheet("cas_label_point")], frame,
+                            avoid)
     write(out, "keep_clear", "Polygon", 4326,
           [({}, transform(to_ll, k.segmentize(5000))) for k in keep_clear], {})
-    return Edges(out, to_ll, frame, avoid, regions, names)
+    edges = Edges(out, to_ll, frame, avoid, regions, names)
+    edges.unnamed = placed.unnamed if placed is not None and "airspace" in on else None
+    return edges
 
 
 class Edges:

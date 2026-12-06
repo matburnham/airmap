@@ -13,7 +13,8 @@ from airmap.labels import formats
 from airmap.build.gio import write
 
 POINT = {"id": str, "kind": str, "style": str, "text": str, "tier": int, "color": str,
-         "angle": float, "feature": str}
+         "angle": float, "feature": str, "name": str, "cls": str, "limits": str, "stacked": bool}
+LINE = {"id": str, "kind": str, "label": str, "name": str, "cls": str, "limits": str, "tier": int}
 
 
 def _m(g):
@@ -25,7 +26,7 @@ def write_layers(page, labels, out, colour=None):
     """Write label_point, label_leader, label_box and label_dropped to the GeoPackage `out`.
     colour: {label id: "r,g,b"}. Returns the report as a dict."""
     colour = colour or {}
-    pts, leaders, boxes, dropped = [], [], [], []
+    pts, leaders, boxes, dropped, lines = [], [], [], [], []
     srs = page.area.proj
     for lab in labels:
         if lab.kind == "vrp" and lab.placed:
@@ -36,17 +37,26 @@ def write_layers(page, labels, out, colour=None):
                              "reason": lab.dropped}, _m(Point(*lab.anchor))))
             continue
         c = lab.chosen
+        if lab.kind == "cas_edge":
+            a = lab.attrs
+            lines.append(({"id": lab.id, "kind": lab.kind, "label": a["label"], "name": a["name"],
+                           "cls": a["cls"], "limits": a["limits"], "tier": lab.tier}, _m(c.geom)))
+            boxes.extend(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*p))) for p in c.parts)
+            continue
         halo = formats.halo_mm(lab.style) if lab.style else 0.0
         # Pinned by the lower left of the text (alignment Left, Bottom); the box holds the halo as well
         at = Point(c.box[0] + halo + lab.attrs.get("pad_x", 0.0), c.box[1] + halo + lab.attrs.get("pad_y", 0.0))
         pts.append(({"id": lab.id, "kind": lab.kind, "style": lab.style, "text": lab.text,
                      "tier": lab.tier, "color": colour.get(lab.id, ""), "angle": 0.0,
-                     "feature": str(lab.attrs.get("name", ""))}, _m(at)))
+                     "feature": str(lab.attrs.get("name", "")), "name": lab.attrs.get("name", ""),
+                     "cls": lab.attrs.get("cls", ""), "limits": lab.attrs.get("limits", ""),
+                     "stacked": c.note == "stacked"}, _m(at)))
         boxes.append(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*c.box))))
         if c.leader:
             leaders.append(({"id": lab.id}, _m(LineString([c.leader[:2], c.leader[2:]]))))
     write(out, "label_point", "Point", srs, pts, POINT)
     write(out, "label_leader", "Line", srs, leaders, {"id": str})
+    write(out, "label_line", "Line", srs, lines, LINE)
     write(out, "label_box", "Polygon", srs, boxes, {"id": str, "kind": str, "tier": int})
     write(out, "label_dropped", "Point", srs, dropped,
           {"id": str, "kind": str, "text": str, "tier": int, "reason": str})

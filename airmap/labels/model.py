@@ -13,6 +13,12 @@ class Candidate:
     cost: float = 0.0
     leader: tuple = None
     note: str = ""
+    parts: list = None              # boxes that together fill it, for text along a curve
+    geom: object = None             # for text along a curve: the stretch of line it runs on
+
+    def __post_init__(self):
+        if self.parts is None:
+            self.parts = [self.box]
 
 
 @dataclass
@@ -25,6 +31,7 @@ class Label:
     candidates: list = field(default_factory=list)
     attrs: dict = field(default_factory=dict)
     style: str = ""                 # key of labels.formats
+    weights: dict = None            # cost map weights for this label, instead of the page's
     # What the solver decides
     chosen: Candidate = None
     overlap: bool = False           # placed over another tier 1 label, as a last resort

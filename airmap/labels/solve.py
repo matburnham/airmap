@@ -19,6 +19,13 @@ def _overlap(a, b):
         a[1] < b[3] - TOUCH_MM and b[1] < a[3] - TOUCH_MM
 
 
+def _hit(c, d):
+    """Whether candidate c overlaps candidate d (each may be a chain of boxes)."""
+    if not _overlap(c.box, d.box):
+        return False
+    return any(_overlap(a, b) for a in c.parts for b in d.parts)
+
+
 class _Placed:
     """Boxes already placed, found by position."""
 
@@ -33,20 +40,24 @@ class _Placed:
 
     def add(self, label):
         self.of[label.id] = label
-        for c in self._cells(label.chosen.box):
-            self.grid[c].add(label.id)
+        for p in label.chosen.parts:
+            for c in self._cells(p):
+                self.grid[c].add(label.id)
 
     def remove(self, label):
-        for c in self._cells(label.chosen.box):
-            self.grid[c].discard(label.id)
+        for p in label.chosen.parts:
+            for c in self._cells(p):
+                self.grid[c].discard(label.id)
         del self.of[label.id]
 
-    def clashes(self, box, skip=None):
+    def clashes(self, cand, skip=None):
+        """Placed labels that candidate `cand` would overlap."""
         seen = set()
-        for c in self._cells(box):
-            seen |= self.grid.get(c, set())
+        for p in cand.parts:
+            for c in self._cells(p):
+                seen |= self.grid.get(c, set())
         return [self.of[i] for i in sorted(seen)
-                if i != skip and _overlap(box, self.of[i].chosen.box)]
+                if i != skip and _hit(cand, self.of[i].chosen)]
 
 
 def price(labels, fixed, costmap, weights, ok_box):
@@ -54,22 +65,28 @@ def price(labels, fixed, costmap, weights, ok_box):
     fixed: boxes no label may cover. ok_box(box) -> whether the box is allowed on the page."""
     for lab in labels:
         keep = [c for c in lab.candidates
-                if ok_box(c.box) and not any(_overlap(c.box, f) for f in fixed)]
+                if all(ok_box(p) for p in c.parts)
+                and not any(_overlap(p, f) for p in c.parts for f in fixed)]
         if not keep and lab.tier == MUST:
             # Never lose a fact: relax the limits one at a time (the frame first), and say so.
-            for note, test in (("over a symbol", lambda b: ok_box(b)),
-                               ("off the frame", lambda b: not any(_overlap(b, f) for f in fixed)),
-                               ("anywhere", lambda b: True)):
-                keep = [c for c in lab.candidates if test(c.box)]
+            for note, test in (("over a symbol", lambda c: all(ok_box(p) for p in c.parts)),
+                               ("off the frame", lambda c: not any(_overlap(p, f) for p in c.parts for f in fixed)),
+                               ("anywhere", lambda c: True)):
+                keep = [c for c in lab.candidates if test(c)]
                 if keep:
                     for c in keep:
                         c.note = f"{c.note} {note}".strip()
                         c.cost += 1000.0
                     break
         if keep and costmap is not None:
-            extra = costmap.cost([c.box for c in keep], weights)
-            for c, e in zip(keep, extra):
-                c.cost += float(e)
+            w = lab.weights if lab.weights is not None else weights
+            single = [c for c in keep if len(c.parts) == 1]
+            if single:
+                for c, e in zip(single, costmap.cost([c.box for c in single], w)):
+                    c.cost += float(e)
+            for c in keep:
+                if len(c.parts) > 1:
+                    c.cost += float(costmap.cost(c.parts, w).sum())
         lab.candidates = sorted(keep, key=lambda c: (c.cost, c.box))
 
 
@@ -81,7 +98,7 @@ def solve(labels):
 
     def free(lab):
         for c in lab.candidates:
-            if not placed.clashes(c.box, skip=lab.id):
+            if not placed.clashes(c, skip=lab.id):
                 return c
         return None
 
@@ -99,14 +116,14 @@ def solve(labels):
     # Repair: a label that clashes with exactly one other takes its position if that one can move.
     for lab in list(stuck):
         for c in lab.candidates:
-            hit = placed.clashes(c.box)
+            hit = placed.clashes(c)
             if len(hit) != 1 or hit[0].tier < lab.tier:
                 continue
             other = hit[0]
             placed.remove(other)
             other_c = next((o for o in other.candidates
-                            if o.box != other.chosen.box and not _overlap(o.box, c.box)
-                            and not placed.clashes(o.box)), None)
+                            if o.box != other.chosen.box and not _hit(o, c)
+                            and not placed.clashes(o)), None)
             if other_c is None:
                 placed.add(other)
                 continue
@@ -119,7 +136,7 @@ def solve(labels):
     redo = []
     for lab in [l for l in stuck if l.tier <= 2]:
         for c in lab.candidates:
-            hit = placed.clashes(c.box)
+            hit = placed.clashes(c)
             if hit and all(h.tier > lab.tier for h in hit):
                 for h in hit:
                     placed.remove(h)
@@ -142,7 +159,7 @@ def solve(labels):
             for c in lab.candidates:
                 if c.cost >= lab.chosen.cost - 1e-9:
                     break
-                if not placed.clashes(c.box, skip=lab.id):
+                if not placed.clashes(c, skip=lab.id):
                     placed.remove(lab)
                     put(lab, c)
                     moved = True
@@ -155,7 +172,7 @@ def solve(labels):
         if lab.tier != MUST:
             continue
         for c in lab.candidates:
-            if all(h.tier == MUST for h in placed.clashes(c.box)):
+            if all(h.tier == MUST for h in placed.clashes(c)):
                 put(lab, c, overlap=True)
                 stuck.remove(lab)
                 break

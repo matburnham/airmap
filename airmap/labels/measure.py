@@ -39,3 +39,16 @@ def size_mm(key, text):
     h = QgsTextRenderer.textHeight(ctx, tf, lines, Qgis.TextLayoutMode.Point) / SCALE
     halo = tf.buffer().size() if tf.buffer().enabled() else 0.0
     return w + 2 * halo, h + 2 * halo
+
+
+@lru_cache(maxsize=None)
+def html_mm(key, html):
+    """(width, height) in mm of an HTML label (the airspace names: a class letter reversed out
+    of a box), `<br>` starting a new line, halo included."""
+    from qgis.core import Qgis, QgsTextDocument, QgsTextDocumentMetrics
+    tf = _tf(key)
+    doc = QgsTextDocument.fromHtml([html])
+    m = QgsTextDocumentMetrics.calculateMetrics(doc, tf, _context())
+    s = m.documentSize(Qgis.TextLayoutMode.Point, Qgis.TextOrientation.Horizontal)
+    halo = tf.buffer().size() if tf.buffer().enabled() else 0.0
+    return s.width() / SCALE + 2 * halo, s.height() / SCALE + 2 * halo

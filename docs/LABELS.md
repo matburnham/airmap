@@ -573,3 +573,24 @@ list draws as before (QGIS places everything, except the VRP boxes of `fit_vrps`
   spot heights, 7 tier 4 around the build's labels, 8 report and warning of tier 1 overlaps on the sheet, 9 QGIS
   Desktop layer group and docs/QGIS.md, 10 tidy (the estimates, `place_over_water`, `sheet_edges` placement),
   11 web regions. Graticule figures are not yet hard limits.
+
+**Step 6e done (airspace names), 2026-12-06. Built, not reviewed.** `labels.placed_by_build` now reads
+`[vrp, town, aerodrome, airspace]`.
+
+- Names along edges are chosen by the placer: for each line of `cas_label_line` cut to the page, a stretch as long
+  as the measured HTML text plus 4% (`measure.html_mm`, QGIS's document metrics), with no turn over 20° within
+  1.5 mm, and a name about every `air.cas.label_every_mm`. The first name on the longest line of each airspace is
+  tier 1, repeats tier 2. QGIS draws each as curved text on exactly that stretch (`label_line`).
+- Names inside: any airspace region (`cas_region`) showing 150 mm² or more of the page with no placed name on its
+  edge gets one inside it (tier 1, one line or two); regions of 60 to 150 mm² get one if there is room (tier 2).
+  The page is placed again until no more are needed (`run._airspace`). Airspace stacked on a control zone is a
+  tier 3 name inside the zone. What still has no name is listed on the sheet as before (Farnborough test sheet:
+  CTA 3 and CTA 2, two warnings where there were three).
+- P/R/D (ident and upper limit), TMZ, RMZ and MATZ names are tier 1 area labels too (`kinds.zone_labels`).
+- With this the West Meon VRP box and the TMZ name no longer land on an airspace name on the Solent sheet.
+- A candidate may now be a chain of boxes (`Candidate.parts`) with the stretch of line (`geom`); labels may carry their
+  own cost weights (edge names count airspace edges at 2 and ignore the strip, which is their own).
+- Old code kept for an empty `placed_by_build`: `sheet_edges.inner_names`, `above_names`, `unnamed`, `render/label_check.py`.
+  They go in step 10.
+- Not done in 6e: the check that QGIS drew every stretch (audit: `label line` 0 dropped on both sheets, but its
+  counts are of curved pieces, not names); steep-line direction is still `bands.orient`.
