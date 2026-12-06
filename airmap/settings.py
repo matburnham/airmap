@@ -202,6 +202,7 @@ DECLARED = {
     "labels.cell_mm": _num(0.1, 1.0),
     "labels.frame_clear_mm": _num(0.0, 5.0),
     "labels.margin_mm": _num(0.0, 50.0),
+    "labels.web_most_mm": _num(100.0, 3000.0),
     **_many("labels.weights", _num(0.0, 100.0),
             "airspace symbol line built_up minor strip land label"),
     **_many("labels.reach", _num(0.0, 30.0), "symbol town village water"),

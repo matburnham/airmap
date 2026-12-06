@@ -9,9 +9,10 @@ build/web/<name>/:
                              the data the server holds (deploy/README.md); the viewer
                              is the web app in deploy/web/, updated on its own
 
-Not yet handled: labels are placed afresh in each block, so an area too large for one
-(tilemath.MOST_ROWS, MOST_COLUMNS) may have names cut on the joins; airspace is not named
-inside, as sheets do at their edges.
+Labels: with the setting `labels.placed_by_build`, the names of the whole area are placed once
+by the sheet placer (docs/LABELS.md) and drawn pinned, so no join between blocks cuts one. An
+area over `labels.web_most_mm` across at 1:250,000 stops with a message: blocks that hold
+earlier labels fixed are not built.
 """
 import json
 import shutil
@@ -25,6 +26,7 @@ from osgeo import gdal
 from pyproj import Transformer
 
 from airmap.build.area import SCALE, Area, tm_proj
+from airmap.dimensions import M_PER_MM
 from airmap.fetch.common import log
 from airmap.paths import BUILD
 from airmap.web import tilemath as T
@@ -172,9 +174,29 @@ def draw(area, bbox):
     from airmap.render import chart_sheet as CH
     from airmap.render import compare_sheet as CS
 
+    from airmap.render import sheet, sheet_edges
+    from airmap.render import style as S
+    from airmap.settings import get
+
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
-    layers = CH.chart_layers(CS.Panels(project, area))
+    P = CS.Panels(project, area)
+    if get("labels.placed_by_build"):
+        # The names of the whole area are placed once, as for a sheet, and drawn pinned: a join
+        # between blocks cannot cut one (docs/LABELS.md step 11)
+        most = get("labels.web_most_mm")
+        if max(2 * area.half_w, 2 * area.half_h) / M_PER_MM > most:
+            raise RuntimeError(f"the area is over {most} mm across at 1:250,000: place names in "
+                               "blocks (not built yet; docs/LABELS.md step 11)")
+        S.PLACED = set(get("labels.placed_by_build"))
+        edges_file = P.d / "web_labels_edges.gpkg"
+        edges_file.unlink(missing_ok=True)
+        edges = sheet_edges.build(area, area.half_h, [], CH.AERO, P.d / "D.gpkg", edges_file)
+        for f in edges.label_problems:
+            log(f"tiles: {f['item']}: {f['problem']}")
+        layers, _ = sheet.sheet_layers(P, edges_file)
+    else:
+        layers = CH.chart_layers(P)
     for lyr in layers:
         # Sheets scale symbols with the map about 1:250,000. A tile is not at that scale
         # in Web Mercator metres; its paper sizes come from the band's resolution alone.
