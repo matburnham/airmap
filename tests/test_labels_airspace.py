@@ -114,3 +114,24 @@ def test_a_zone_too_small_for_its_name_is_named_beside_it_with_a_leader_into_it(
 def test_a_stacked_name_never_goes_outside_its_zone():
     lab = kinds.area_label(Page(), "s0", A, box(-3, -1, 3, 1), 3, "cas_stacked")
     assert not [c for c in lab.candidates if "outside" in c.note]
+
+
+def test_the_place_word_is_dropped_only_where_the_full_name_does_not_fit():
+    assert kinds.short_name("FARNBOROUGH CTA") == "CTA"
+    assert kinds.short_name("LONDON GATWICK CTR") == "CTR"
+    assert kinds.short_name("LTMA") == ""
+    big = kinds.area_label(Page(), "i0", A, box(-40, -20, 40, 20), 1, "cas_inner")
+    assert not [c for c in big.candidates[:1] if "short" in c.note]      # room: the full name first
+    narrow = box(-14, -4, 14, 4)                                          # too small for "SOLENT CTA", room for "CTA"
+    lab = kinds.area_label(Page(), "i1", A, narrow, 1, "cas_inner")
+    inside = [c for c in lab.candidates if "outside" not in c.note]
+    assert inside and all("short" in c.note for c in inside)
+    assert lab.attrs["short_name"] == "CTA"
+
+
+def test_a_short_name_is_what_is_written():
+    from types import SimpleNamespace as NS
+    from airmap.labels import write
+    lab = NS(attrs={"name": "SOLENT CTA", "short_name": "CTA"})
+    assert write._name(lab, NS(note="short")) == "CTA"
+    assert write._name(lab, NS(note="stacked")) == "SOLENT CTA"

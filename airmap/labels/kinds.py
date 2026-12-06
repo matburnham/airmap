@@ -245,7 +245,7 @@ def turned(poly, size, note, extra_cost=0.0, step=1.5):
 
 
 OUTSIDE_REACH_MM = 6.0        # a name outside its airspace stays this near to it
-OUTSIDE_COST = 500.0          # chosen only when no position inside is free (relaxed limits cost 1000)
+OUTSIDE_COST = 2000.0         # beside the zone: only where not even the short name fits inside
 OUTSIDE_KEEP = 150
 OUTSIDE_FLAT_COST = 3.0       # beside a zone, two lines are preferred to one (organiser)
 OUTSIDE_GAP_MM = 2.5          # the name stands at least this far from the zone, so the arrow shows
@@ -312,6 +312,17 @@ def _area_candidates(a, seen, step, stack_cost):
     return cands
 
 
+SHORT_COST = 1000.0           # the name without its place word: only where the full name has no free place inside
+SHORT_OUTSIDE_COST = 100.0
+
+
+def short_name(name):
+    """The name as the CAA chart prints it where space is tight: the type without the place
+    ('FARNBOROUGH CTA' -> 'CTA'). A one-word name (LTMA) has none."""
+    words = name.split()
+    return words[-1] if len(words) > 1 else ""
+
+
 def area_label(page, ident, a, seen, tier, kind, step=3.0, stack_cost=4.0):
     """An airspace name inside the part `seen` of an airspace (mm): on one line, or else on two,
     or else, in a thin strip, turned to fit it. Where even that does not fit (a sliver that tapers
@@ -320,18 +331,28 @@ def area_label(page, ident, a, seen, tier, kind, step=3.0, stack_cost=4.0):
     it, is also tried (the chart's way with a zone too small for its name); it is chosen when no
     position inside is free."""
     cands = _area_candidates(a, seen, step, stack_cost)
+    short = short_name(a["name"])
+    if short:        # where space is tight the chart drops the place word
+        for c in _area_candidates({**a, "name": short}, seen, step, stack_cost):
+            c.cost += SHORT_COST
+            c.note = f"{c.note} short".strip()
+            cands.append(c)
     for poly in sorted(flat(seen), key=lambda p: -p.area)[:1 if kind == "cas_inner" else 0]:
         if poly.geom_type == "Polygon":
-            for stacked in (False, True):          # on two lines it stands nearer
-                size = measure.html_mm("cas", cas_html(a["name"], a["cls"], a["limits"], stacked))
-                cands += outside(poly, size, "stacked" if stacked else "", 0.0 if stacked else OUTSIDE_FLAT_COST)
-            cands.sort(key=lambda c: c.cost)
+            for name, tag, extra in ((a["name"], "", 0.0), (short, "short", SHORT_OUTSIDE_COST)):
+                if not name:
+                    continue
+                for stacked in (False, True):          # on two lines it stands nearer
+                    size = measure.html_mm("cas", cas_html(name, a["cls"], a["limits"], stacked))
+                    note = " ".join(w for w in ("stacked" if stacked else "", tag) if w)
+                    cands += outside(poly, size, note, extra + (0.0 if stacked else OUTSIDE_FLAT_COST))
+    cands.sort(key=lambda c: c.cost)
     if not cands:
         a = {**a, "name": ""}
         cands = _area_candidates(a, seen, step, stack_cost)
     here = seen.representative_point()
     return Label(ident, kind, a["label"], tier, (here.x, here.y), cands, style="cas",
-                 attrs={**a, "stacked": False})
+                 attrs={**a, "stacked": False, "short_name": short})
 
 
 def prd_text(a):

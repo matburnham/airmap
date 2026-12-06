@@ -18,6 +18,13 @@ LINE = {"id": str, "kind": str, "label": str, "name": str, "cls": str, "limits":
         "spacing": float}
 
 
+def _name(lab, c):
+    """The name to print: without its place word where the placer chose the short form."""
+    if "short" in c.note:
+        return lab.attrs.get("short_name", "")
+    return lab.attrs.get("name", "")
+
+
 def collect(labels, colour=None, shift=(0.0, 0.0)):
     """The rows of the layers label_point, label_leader, label_line, label_box and label_dropped
     for these labels, in metres of the page's projection moved by `shift` (a block's centre in
@@ -53,7 +60,7 @@ def collect(labels, colour=None, shift=(0.0, 0.0)):
             at = Point(c.box[0] + halo + lab.attrs.get("pad_x", 0.0), c.box[1] + halo + lab.attrs.get("pad_y", 0.0))
         pts.append(({"id": lab.id, "kind": lab.kind, "style": lab.style, "text": lab.text,
                      "tier": lab.tier, "color": colour.get(lab.id, ""), "angle": c.angle,
-                     "feature": str(lab.attrs.get("name", "")), "name": lab.attrs.get("name", ""),
+                     "feature": str(lab.attrs.get("name", "")), "name": _name(lab, c),
                      "cls": lab.attrs.get("cls", ""), "limits": lab.attrs.get("limits", ""),
                      "stacked": "stacked" in c.note}, _m(at)))
         boxes.append(({"id": lab.id, "kind": lab.kind, "tier": lab.tier}, _m(box(*c.box))))
