@@ -41,7 +41,6 @@ SCHEMA = {
     "place": ("Point", {"name": str, "rank": int}),     # rank 1-3 places, 5 water names
     "junction": ("Point", {"name": str, "rank": int}),  # motorway junction numbers
     "roundabout": ("Point", {"diameter_m": int, "cls": str, "hole": bool}),
-    "water_name": ("Point", {"name": str}),
     "water_anchor": ("Point", {"name": str, "kind": str}),   # where a water is, for the label placer
     "river_name": ("Line", {"name": str}),
     "sea_name": ("Line", {"name": str, "spacing": float}),
@@ -449,89 +448,12 @@ def roundabouts(b):
 # pushed Freshwater Bay below it). Names are wrapped, which makes narrow boxes that fit
 # nearer their own bay. Box estimates for 6 pt italic at 1:250,000.
 NAME_WRAP = D.WATER_NAME_WRAP
-NAME_CHAR_M, NAME_LINE_M = D.WATER_CHAR_MM * D.M_PER_MM, D.WATER_LINE_MM * D.M_PER_MM
-NAME_REACH_M = get("rules.bay_names.reach_m")
-NAME_STEP_M = 200.0
-NAME_DRY_FRACTION = get("rules.bay_names.dry_share_tried")  # of a box on land
 
 
 def wrap_name(name):
     import textwrap
     return "\n".join(textwrap.wrap(name, NAME_WRAP, break_long_words=False,
                                    break_on_hyphens=False))
-
-
-NAME_OVERLAND_M = get("rules.bay_names.max_overland_m")
-
-
-def place_over_water(rows, land, occupied=(), avoid=()):
-    """rows: [(attrs, Point)]; land: shapely geometry (EPSG:27700). Each name goes to
-    the nearest spot where its box is off the land, clear of other names, and nearer to
-    its own position than to any other water name's, so that it cannot be read as
-    naming the neighbouring bay. The names with fewest such spots are placed first.
-    If a name's spots are all taken, one neighbour is moved to another of its own spots
-    to make room. A name is also not moved across a headland from its bay. occupied boxes are never
-    overlapped; avoid areas (airspace label strips) only if there is no other spot. A
-    name with no spot within reach is dropped. Returns rows with
-    wrapped names."""
-    from math import cos, hypot, pi, sin
-    from shapely.geometry import LineString
-    from shapely.prepared import prep
-    wet_test = prep(land)
-    shun = unary_union(list(avoid)) if avoid else None
-    spots = []
-    for i, (a, p) in enumerate(rows):
-        label = wrap_name(a["name"])
-        lines = label.split("\n")
-        hw = max(map(len, lines)) * NAME_CHAR_M / 2
-        hh = len(lines) * NAME_LINE_M / 2
-        ring = [(p.x, p.y)]
-        r = NAME_STEP_M
-        while r <= NAME_REACH_M:
-            ring += [(p.x + r * cos(k * pi / 12), p.y + r * sin(k * pi / 12)) for k in range(24)]
-            r += NAME_STEP_M
-        found = []
-        for x, y in ring:
-            d = hypot(x - p.x, y - p.y)
-            if any(hypot(x - q.x, y - q.y) < d for j, (_, q) in enumerate(rows) if j != i):
-                continue
-            if d and LineString([(p.x, p.y), (x, y)]).intersection(land).length > NAME_OVERLAND_M:
-                continue
-            here = box(x - hw, y - hh, x + hw, y + hh)
-            dry = here.intersection(land).area / here.area if wet_test.intersects(here) else 0.0
-            if dry <= max(NAME_DRY_FRACTION):
-                tier = next(n for n, f in enumerate(NAME_DRY_FRACTION) if dry <= f)
-                if shun is not None and here.intersects(shun):
-                    tier += len(NAME_DRY_FRACTION)
-                found.append((tier, d, x, y, here))
-        spots.append((label, sorted(found, key=lambda s: s[:2])))
-    occupied, chosen = list(occupied), {}
-
-    def clashes(here, skip=()):
-        if any(here.intersects(t) for t in occupied):
-            return None                       # fixed obstruction: cannot be moved
-        return [j for j, s in chosen.items() if j not in skip and here.intersects(s[4])]
-
-    order = sorted(range(len(rows)), key=lambda i: (len(spots[i][1]), rows[i][1].x))
-    for i in order:
-        spot = next((s for s in spots[i][1] if clashes(s[4]) == []), None)
-        if spot is not None:
-            chosen[i] = spot
-    for i in order:
-        if i in chosen:
-            continue
-        for s in spots[i][1]:
-            hit = clashes(s[4])
-            if hit is None or len(hit) != 1:
-                continue
-            j = hit[0]
-            moved = next((t for t in spots[j][1] if clashes(t[4], skip=(j,)) == []
-                          and not t[4].intersects(s[4])), None)
-            if moved is not None:
-                chosen[i], chosen[j] = s, moved
-                break
-    return [({**rows[i][0], "name": spots[i][0]}, Point(chosen[i][2], chosen[i][3]))
-            for i in sorted(chosen)]
 
 
 LAKE_MIN_M2 = get("rules.lakes.name_min_area_m2")
@@ -570,66 +492,6 @@ def river_names(b, clip):
     return out
 
 
-def obstacle_boxes():
-    """Ground covered by each obstacle symbol and its figures, in EPSG:27700."""
-    from pyproj import Transformer
-    from airmap.aero import vrp_place as V
-    from airmap.paths import BUILD
-    t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
-    out = []
-    for a, g in read(BUILD / "aero" / "aero.gpkg", "obstacle"):
-        p = g.geoms[0] if hasattr(g, "geoms") else g
-        out.append(V.obstacle_footprint(Point(*t.transform(p.x, p.y)), a["cls"]))
-    return out
-
-
-# Half the side of the ground a landmark symbol covers.
-LANDMARK_HALF_M = D.LANDMARK_MM / 2 * D.M_PER_MM
-
-
-def landmark_boxes(path):
-    """Ground covered by the landmark symbols of an area (its landmarks.gpkg), in
-    EPSG:27700; bay names keep off them or the renderer drops the name."""
-    from pyproj import Transformer
-    if not path or not path.exists():
-        return []
-    t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
-    out = []
-    for _, g in read(path, "point"):
-        p = g.geoms[0] if hasattr(g, "geoms") else g
-        x, y = t.transform(p.x, p.y)
-        out.append(box(x - LANDMARK_HALF_M, y - LANDMARK_HALF_M,
-                       x + LANDMARK_HALF_M, y + LANDMARK_HALF_M))
-    return out
-
-
-def vrp_boxes():
-    """Ground covered by each VRP's marker and name box, in EPSG:27700, from the
-    aeronautical build."""
-    from pyproj import Transformer
-    from airmap.aero import vrp_place as V
-    from airmap.paths import BUILD
-    path = BUILD / "aero" / "aero.gpkg"
-    if not path.exists():
-        raise FileNotFoundError(f"{path}: run aero-build before compare-build")
-    t = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
-    out = []
-    for a, g in read(path, "vrp"):
-        p = g.geoms[0] if hasattr(g, "geoms") else g
-        p = Point(*t.transform(p.x, p.y))
-        out.append(V.footprint(p, a["dx"], a["top"], a["w"], a["h"]))
-        out.append(p.buffer(D.VRP_MARKER_MM / 2 * D.M_PER_MM))
-    return out
-
-
-# Named private and local roads (organiser, round 3: roads north of Shalfleet on the
-# chart were missing: Hamstead Drive, Cranmore Avenue). Zoomstack's Minor roads leave
-# them out. Taking every such link would add farm tracks and every street, so only
-# named roads with a connected length of NAMED_ROAD_MIN_M outside towns (built-up areas
-# of TOWN_M2 or more; the streets of villages are the roads wanted). Restricted roads
-# are private estate roads rather than streets, so theirs count inside towns too: docks
-# and works are mapped as built-up, and their roads are on the chart (Portishead,
-# organiser, round 5).
 PRIVATE_ROAD = "Restricted Local Access Road"
 NAMED_ROAD_FUNCTIONS = ("Restricted Local Access Road", "Local Road", "Local Access Road")
 NAMED_ROAD_MIN_M = get("rules.roads.named_road_min_m")
@@ -753,24 +615,6 @@ def sea_names(b, land, clip):
     return waters.large(rows, clip.difference(land), clip)
 
 
-# Bay names keep out of the strip in which airspace labels run, or the renderer
-# drops them.
-CAS_STRIP_M = D.CAS_STRIP_MM * D.M_PER_MM
-
-
-def cas_label_strips(b):
-    """The strips where controlled airspace labels run, in EPSG:27700."""
-    from pyproj import Transformer
-    from shapely.ops import transform
-    from airmap.paths import BUILD
-    to_ll = Transformer.from_crs("EPSG:27700", "EPSG:4326", always_xy=True)
-    to_m = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
-    xs, ys = to_ll.transform([b[0], b[2], b[0], b[2]], [b[1], b[1], b[3], b[3]])
-    return [transform(to_m.transform, g).buffer(CAS_STRIP_M, quad_segs=2) for _, g in
-            read(BUILD / "aero" / "aero.gpkg", "cas_label_line",
-                 (min(xs), min(ys), max(xs), max(ys)))]
-
-
 DUAL_NEAR_M = 30.0   # a Zoomstack road this near an Open Roads dual carriageway is one
 
 
@@ -794,7 +638,7 @@ def mark_dual(rows, b):
     return out
 
 
-def candidate_d(b, clip, landmarks=None):
+def candidate_d(b, clip):
     out = candidate_a(b, clip)
     out["road"] = mark_dual(out["road"], b)
     out["urban"] = vmd_urban(b, clip, villages=True)
@@ -807,16 +651,10 @@ def candidate_d(b, clip, landmarks=None):
     land = unary_union([g for _, g in out["land"]])
     out["sea_name"], long_names = sea_names(b, land, clip)
     bays = [({"name": a["name"]}, g.centroid) for a, g in water_names(b)] + long_names
-    seas = [g.buffer(NAME_LINE_M) for _, g in out["sea_name"]]
     from airmap.build import landmarks as osm
     out["cliff"] = [({}, l) for l in coastal_cliffs(_osm(b, osm.cliffs), land, clip)]
     lakes = lake_names(b, out["water"])
-    out["water_name"] = (place_over_water(bays, land,
-                                          vrp_boxes() + obstacle_boxes() + seas
-                                          + landmark_boxes(landmarks),
-                                          cas_label_strips(b))
-                         + lakes)
-    # Where each water is, unplaced: the label placer (airmap/labels) chooses its own spot
+    # Where each water is: the label placer (airmap/labels) chooses the spot for each name
     out["water_anchor"] = ([({"name": a["name"], "kind": "bay"}, g) for a, g in bays]
                            + [({"name": a["name"], "kind": "lake"}, g) for a, g in lakes])
     out["river_name"] = river_names(b, clip)

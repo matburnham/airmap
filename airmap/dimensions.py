@@ -19,7 +19,6 @@ SITE_RING_MM = SITE_RING_RADIUS_M * 2 / M_PER_MM
 VRP_MARKER_MM = get("air.vrp.marker_mm")
 VRP_PT = get("air.vrp.name_pt")
 VRP_WRAP = get("air.vrp.wrap_chars")           # characters per line of the name
-VRP_CHAR_MM, VRP_LINE_MM = get("air.vrp.char_mm"), get("air.vrp.line_height_mm")
 VRP_PAD_MM = get("air.vrp.box_pad_mm")
 VRP_TAG_MM = get("air.vrp.tag_mm")             # "VRP" stands this far above the box
 
@@ -35,8 +34,6 @@ LANDMARK_MM = get("ground.landmark.symbol_mm")  # lighthouse and windmill symbol
 # Bay and sea names: wrapped italic.
 WATER_NAME_PT = get("ground.water_name.pt")
 WATER_NAME_WRAP = get("ground.water_name.wrap_chars")
-WATER_CHAR_MM, WATER_LINE_MM = (get("ground.water_name.char_mm"),
-                                get("ground.water_name.line_mm"))
 
 # Large water names: spaced capitals.
 SEA_PT = get("ground.sea_name.pt")
@@ -46,4 +43,3 @@ SEA_MM_PER_SPACING_PT = get("ground.sea_name.mm_per_spacing_pt")
 
 # Half the width of the strip in which airspace names run.
 CAS_PT = get("air.cas.label_pt")
-CAS_STRIP_MM = get("air.cas.label_strip_mm")

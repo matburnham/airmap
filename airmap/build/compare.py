@@ -42,8 +42,7 @@ def build_area(area, cands=None, skip_terrain=False):
         build_landmarks(area, d)
     for c in [c for c in (cands or BUILDERS) if c != "L"]:
         t0 = time.time()
-        extra = {"landmarks": d / "landmarks.gpkg"} if c == "D" else {}
-        layers = BUILDERS[c](b, clip, **extra)
+        layers = BUILDERS[c](b, clip)
         counts = {}
         for name, rows in layers.items():
             kind, schema = C.SCHEMA[name]

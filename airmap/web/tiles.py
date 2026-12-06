@@ -9,7 +9,7 @@ build/web/<name>/:
                              the data the server holds (deploy/README.md); the viewer
                              is the web app in deploy/web/, updated on its own
 
-Labels: with the setting `labels.placed_by_build`, the names of the whole area are placed by the
+Labels: the names of the whole area are placed by the
 sheet placer (docs/LABELS.md) and drawn pinned, so no join between drawn blocks cuts one. An area
 over `labels.web_block_mm` across at 1:250,000 is placed in blocks that hold the labels of the
 earlier ones fixed (`sheet_edges.build_blocks`).
@@ -181,23 +181,19 @@ def draw(area, bbox):
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
     P = CS.Panels(project, area)
-    if get("labels.placed_by_build"):
-        # The names of the whole area are placed once, as for a sheet, and drawn pinned: a join
-        # between blocks cannot cut one (docs/LABELS.md step 11)
-        S.PLACED = set(get("labels.placed_by_build"))
-        edges_file = P.d / "web_labels_edges.gpkg"
-        edges_file.unlink(missing_ok=True)
-        most, overlap = get("labels.web_block_mm"), get("labels.web_overlap_mm")
-        if max(2 * area.half_w, 2 * area.half_h) / M_PER_MM <= most:
-            edges = sheet_edges.build(area, area.half_h, [], CH.AERO, P.d / "D.gpkg", edges_file,
-                                      graticule=False)
-        else:
-            edges = sheet_edges.build_blocks(area, CH.AERO, P.d / "D.gpkg", edges_file, most, overlap)
-        for f in edges.label_problems:
-            log(f"tiles: {f['item']}: {f['problem']}")
-        layers = sheet.sheet_layers(P, edges_file)
+    # The names of the whole area are placed as for a sheet, and drawn pinned: a join between
+    # drawn blocks cannot cut one (docs/LABELS.md step 11)
+    edges_file = P.d / "web_labels_edges.gpkg"
+    edges_file.unlink(missing_ok=True)
+    most, overlap = get("labels.web_block_mm"), get("labels.web_overlap_mm")
+    if max(2 * area.half_w, 2 * area.half_h) / M_PER_MM <= most:
+        edges = sheet_edges.build(area, area.half_h, [], CH.AERO, P.d / "D.gpkg", edges_file,
+                                  graticule=False)
     else:
-        layers = CH.chart_layers(P)
+        edges = sheet_edges.build_blocks(area, CH.AERO, P.d / "D.gpkg", edges_file, most, overlap)
+    for f in edges.label_problems:
+        log(f"tiles: {f['item']}: {f['problem']}")
+    layers = sheet.sheet_layers(P, edges_file)
     for lyr in layers:
         # Sheets scale symbols with the map about 1:250,000. A tile is not at that scale
         # in Web Mercator metres; its paper sizes come from the band's resolution alone.

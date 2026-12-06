@@ -207,7 +207,7 @@ About 6,400 lines of Python and 1,300 of tests.
 | `aero/aixm.py`, `select.py`, `coast.py` | Read airspace, choose what is drawn, fix coast boundaries |
 | `aero/enr22.py`, `enr55.py` | Read MATZs and sporting sites from the AIP pages |
 | `aero/aerodromes.py`, `obstacle_groups.py`, `gb.py` | Aerodrome merging; obstacle grouping, wind farms, cables; GB filter |
-| `aero/bands.py`, `vrp_place.py` | Airspace bands and label lines; VRP box placement |
+| `aero/bands.py`, `vrp_place.py` | Airspace bands and label lines; VRP name wrapping and the positions the placer tries |
 | `aero/build.py` | Runs the above and writes the report |
 | `build/candidates.py`, `generalise.py`, `waters.py` | Ground map recipes, names |
 | `build/terrain.py`, `landmarks.py`, `obstacles.py` | Relief and spot heights; OpenStreetMap features; obstacle reader |

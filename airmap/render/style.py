@@ -27,7 +27,6 @@ from airmap.dimensions import (FIGURES_GAP_MM, LANDMARK_MM, OBSTACLE_MM, OBSTACL
 
 SYMBOLS = Path(__file__).parent / "symbols"
 FONT = "Fira Sans"
-PLACED = set()      # kinds of label the placer draws; set by a sheet (airmap/render/sheet.py)
 FONT_C = "Fira Sans Condensed"
 
 def _colour(values):
@@ -254,9 +253,6 @@ def style(lyr, name):
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple(
             {"name": "circle", "size": str(get("ground.spot.dot_mm")),
              "color": text_rgb(C["ink"]), "outline_style": "no"})))
-        if "spot" not in PLACED:
-            labels(lyr, '"ft"', LF.text_format("spot"),
-                   Qgis.LabelPlacement.OrderedPositionsAroundPoint)
     elif name == "wood":
         lyr.setRenderer(single(fill(C["wood"])))
     elif name == "urban":
@@ -368,38 +364,11 @@ def style(lyr, name):
         teeth.setSubSymbol(tooth)
         lyr.setRenderer(single(QgsLineSymbol([teeth])))
     elif name == "water_name":
-        # Bays, seas and lakes: blue italic, centred where the build put them; shown
-        # only where there is room.
+        # Bays, seas and lakes: named from the placer's layers (airmap/labels/draw.py)
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        if "water" in PLACED:
-            return          # drawn from the placer's layers (airmap/labels/draw.py)
-        s = pal('"name"', LF.text_format("water", C["water_name"]),
-                Qgis.LabelPlacement.OverPoint, priority="3")
-        s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
-        lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
-        lyr.setLabelsEnabled(True)
     elif name == "sea_name":
         # Large waters (THE SOLENT): blue capitals spread along the water (round 3).
         lyr.setRenderer(single(QgsLineSymbol([line(QColor(0, 0, 0, 0), 0.0)])))
-        if "water" in PLACED:
-            return
-        tf = text_format(SEA_PT, C["water_name"], italic=False,
-                         halo=get("ground.sea_name.halo_mm"))
-        f = tf.font()
-        f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, SEA_MAX_SPACING_PT)
-        tf.setFont(f)
-        s = pal('upper("name")', tf, Qgis.LabelPlacement.Curved, priority="8")
-        # The build chooses the spacing from the length of water available.
-        dd = s.dataDefinedProperties()
-        dd.setProperty(QgsPalLayerSettings.Property.FontLetterSpacing,
-                       QgsProperty.fromExpression('"spacing"'))
-        dd.setProperty(QgsPalLayerSettings.Property.FontWordSpacing,
-                       QgsProperty.fromExpression('"spacing" * 2'))
-        ls = s.lineSettings()
-        ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
-        s.setLineSettings(ls)
-        lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
-        lyr.setLabelsEnabled(True)
     elif name == "river_name":
         lyr.setRenderer(single(QgsLineSymbol([line(QColor(0, 0, 0, 0), 0.0)])))
         labels(lyr, '"name"', text_format(get("ground.river_name.pt"), C["water_name"],
@@ -408,29 +377,6 @@ def style(lyr, name):
                line_repeat_mm=get("ground.river_name.every_mm"), obstacle=False)
     elif name == "place":
         lyr.setRenderer(single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        city, town, village = (get("ground.place.city_pt"), get("ground.place.town_pt"),
-                               get("ground.place.village_pt"))
-        if "town" in PLACED:
-            return      # drawn from the placer's layer (airmap/labels/draw.py)
-        labels(lyr, '"name"', LF.text_format("town"),
-               Qgis.LabelPlacement.OrderedPositionsAroundPoint,
-               show='"rank" <= 3 OR "rank" = 5', priority='11 - "rank"')
-        # Kept quieter than the aeronautical layer (review 3): city and town bold,
-        # village regular dark grey, water blue italic.
-        ps = lyr.labeling().settings()
-        dd = ps.dataDefinedProperties()
-        dd.setProperty(QgsPalLayerSettings.Property.Size, QgsProperty.fromExpression(
-            f'CASE WHEN "rank" = 1 THEN {city} WHEN "rank" = 2 THEN {town} ELSE {village} END'))
-        dd.setProperty(QgsPalLayerSettings.Property.Bold,
-                       QgsProperty.fromExpression('"rank" <= 2'))
-        # Water names (rank 5): blue italic, as on the chart.
-        dd.setProperty(QgsPalLayerSettings.Property.Italic,
-                       QgsProperty.fromExpression('"rank" = 5'))
-        wc = C["water_name"]
-        dd.setProperty(QgsPalLayerSettings.Property.Color, QgsProperty.fromExpression(
-            f'CASE WHEN "rank" = 5 THEN {rgb(wc)} '
-            f'WHEN "rank" <= 2 THEN {rgb(C["ink"])} ELSE {rgb(C["village_name"])} END'))
-        lyr.setLabeling(QgsVectorLayerSimpleLabeling(ps))
     elif name == "landmark":
         dia = QgsMarkerSymbol.createSimple(
             {"name": "diamond", "size": str(get("ground.landmark.diamond_mm")),
@@ -463,19 +409,6 @@ def style(lyr, name):
                                ("power", "\"cls\" = 'power_station'", square),
                                ("other", "\"cls\" NOT LIKE 'services%' AND \"cls\" NOT IN ('lighthouse','windmill',"
                                 "'power_station')", dia)]))
-        abbrev = ("map_get(map('racecourse',"
-                  "'Racecourse','hill_figure','Hill fig','hill_fort','Fort',"
-                  "'power_station','Power\\nStation','mineshaft','Mine','aerodrome','AD'), \"cls\")")
-        words = text_format(get("ground.landmark.word_pt"), C["landmark"], bold=True,
-                            family=FONT_C, halo=get("ground.landmark.word_halo_mm"))
-        if "landmark" in PLACED:
-            return
-        labels(lyr, abbrev, words,
-               Qgis.LabelPlacement.OrderedPositionsAroundPoint, priority="9",
-               vary={QgsPalLayerSettings.Property.Color:
-                     f"if(\"cls\" = 'power_station', '{text_rgb(C['ink'])}', "
-                     f"'{text_rgb(C['landmark'])}')",
-                     QgsPalLayerSettings.Property.Bold: "\"cls\" <> 'power_station'"})
     elif name == "landmark_line":
         lyr.setRenderer(rules([
             ("runway", "\"cls\" = 'runway'",
@@ -552,30 +485,11 @@ def style(lyr, name):
                 items.append((f"{cls}{' lit' if lit else ''}",
                               f"\"cls\" = '{cls}' AND \"lit\" = {lit}", svg(f, size, col)))
         lyr.setRenderer(rules([(a, b, QgsMarkerSymbol([m])) for a, b, m in items]))
-        tf = LF.text_format("obstacle", col)
-        s = pal("\"elev_ft\" || '\\n(' || \"agl_ft\" || ')'", tf,
-                Qgis.LabelPlacement.OrderedPositionsAroundPoint,
-                priority="CASE WHEN \"cls\" = 'high' THEN 9 WHEN \"cls\" = 'turbine' THEN 3 ELSE 7 END")
-        # North of the symbol (organiser, round 4); elsewhere only if that is taken.
-        # Distances are from the symbol bounds, which QGIS takes as centred on the
-        # obstacle although the symbol stands on it (checked in 3.44): half the symbol's
-        # height (= its width) is added so that the figures clear its top.
-        s.dataDefinedProperties().setProperty(
-            QgsPalLayerSettings.Property.LabelDistance, QgsProperty.fromExpression(
-                "CASE " + " ".join(f"WHEN \"cls\" = '{k}' THEN {w + FIGURES_GAP_MM:.2f}"
-                                   for k, w in OBSTACLE_MM.items()) + " END"))
-        s.distUnits = Qgis.RenderUnit.Millimeters
-        s.offsetType = Qgis.LabelOffsetType.FromSymbolBounds
-        P = Qgis.LabelPredefinedPointPosition
-        s.pointSettings().setPredefinedPositionOrder(
-            [P.TopMiddle, P.TopSlightlyRight, P.TopSlightlyLeft, P.TopRight, P.TopLeft,
-             P.MiddleRight, P.MiddleLeft, P.BottomMiddle])
-        s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
-        if "obstacle" in PLACED:       # the placer draws the figures; the symbol still keeps labels off
-            s.drawLabels = False
-            s.fieldName, s.isExpression = "'x'", True
-            s.dataDefinedProperties().setProperty(QgsPalLayerSettings.Property.Show,
-                                                  QgsProperty.fromValue(True))
+        # The figures are the placer's. This invisible label only keeps other labels off the symbol.
+        s = pal("'x'", LF.text_format("obstacle", col), Qgis.LabelPlacement.OrderedPositionsAroundPoint)
+        s.drawLabels = False
+        s.dataDefinedProperties().setProperty(QgsPalLayerSettings.Property.Show,
+                                              QgsProperty.fromValue(True))
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
         lyr.setLabelsEnabled(True)
     elif name == "junction":

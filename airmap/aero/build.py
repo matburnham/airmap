@@ -7,7 +7,7 @@ Layers
   site_ring    1 NM circles round glider and hang-glider sites
   aerodrome    AIXM + aerosite CSV (6.4); runway lines in `runway`
   obstacle     NATS obstacles (cranes excluded); `wind_farm` areas; `cable` spans
-  vrp          NATS VRPs with name box positions; vrp_leader joins far boxes
+  vrp          NATS VRPs, and whether the chart names the place already (the boxes are the label placer's)
   cas_band, cas_region, cas_edge, cas_label_line, cas_label_point, sfc_tint, prd_band,
   matz_union, atz_dot
                chart-ready airspace geometry (bands.py)
@@ -451,20 +451,11 @@ def run(log=print):
     vrps = _vrps()
     got["VRPs"] = len(vrps)
     sanity.counts({"VRPs": len(vrps)}, issues)
-    symbols = [g for _, g in srows] + [Point(a.lon, a.lat) for a in ads]
     named = [(a.name, bands.to_m(Point(a.lon, a.lat))) for a in ads]
-    metric = [(a, bands.to_m(g)) for a, g in vrps]
-    metric = [({**a, "named": vrp_place.at_own_aerodrome(a["name"], p, named)}, p)
-              for a, p in metric]
-    placed = vrp_place.place(metric, vrp_place.obstructions(air, layers, symbols, obs),
-                             _land_near)
-    leaders = [({"name": a["name"]}, bands.to_ll(l)) for a, (_, p) in zip(placed, metric)
-               if (l := vrp_place.leader(p, a)) is not None]
-    write(gpkg, "vrp_leader", "Line", 4326, leaders, {"name": str})
-    vrps = [(a, g) for a, (_, g) in zip(placed, vrps)]
-    write(gpkg, "vrp", "Point", 4326, vrps,
-          {"name": str, "aerodrome": str, "named": bool, "label": str, "dx": float,
-           "top": float, "w": float, "h": float})
+    vrps = [({**a, "named": vrp_place.at_own_aerodrome(a["name"], bands.to_m(g), named)}, g)
+            for a, g in vrps]
+    # Where each name box goes is the label placer's choice, for each sheet (airmap/labels)
+    write(gpkg, "vrp", "Point", 4326, vrps, {"name": str, "aerodrome": str, "named": bool})
     report["vrp"] = len(vrps)
 
     report["checks"] = _checks(got)
@@ -478,12 +469,6 @@ def run(log=print):
             log(f"  {issue_line(i)}")
     log(f"aero build: {gpkg} ({time.time() - t0:.0f} s)")
     return report
-
-
-def _land_near(bounds):
-    """Land within the bounds (EPSG:27700), from Zoomstack."""
-    land = [g for _, g in read(ZS, "land", bounds)]
-    return unary_union(land) if land else Polygon()
 
 
 def _vrps():

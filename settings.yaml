@@ -111,8 +111,6 @@ ground:
   water_name:                      # bays and lakes, blue italic
     pt: 5.2
     wrap_chars: 10
-    char_mm: 0.9                   # width of a character, to find room for a name
-    line_mm: 2.3 
     halo_mm: 0.3
   sea_name:                        # large waters, spaced capitals (organiser, round 3)
     pt: 9
@@ -165,7 +163,6 @@ air:
     halo_mm: 0.45
   cas:                             # controlled airspace
     label_pt: 9.33                 # organiser, rounds 2 and 3
-    label_strip_mm: 2.0            # half the width of the strip names keep out of
     label_every_mm: 110
     edge_mm: 0.3                   # darker line on the boundary (organiser, round 1)
     dash_mm: [2.5, 1.2]            # class D boundaries: dash, gap (class A solid)
@@ -240,8 +237,6 @@ air:
     line_mm: 0.25
     name_pt: 6
     wrap_chars: 11
-    char_mm: 1.05                  # width of a character, to size the name box
-    line_height_mm: 2.2
     box_pad_mm: [0.7, 0.4]
     tag_mm: 1.1                    # "VRP" stands this far above the box
     leader_mm: 0.25
@@ -249,7 +244,6 @@ air:
 # ---------------------------------------------------------------- label placement
 # The placer in airmap/labels (docs/LABELS.md). Distances are paper millimetres.
 labels:
-  placed_by_build: [vrp, town, aerodrome, airspace, site, obstacle, landmark, water, spot]            # kinds drawn where the placer put them: vrp, ...
   web_block_mm: 600                # web tiles: names are placed in blocks of about this size (600 mm = 150 km)
   web_overlap_mm: 60               # blocks reach this far into each other; the labels of earlier blocks stay fixed
   cell_mm: 0.25                    # grid of the cost map
@@ -268,7 +262,7 @@ labels:
     symbol: 6.0
     town: 6.0
     village: 3.0
-    water: 10.0                    # a bay name; as far as bay_names.reach_m (2.5 km)
+    water: 10.0                    # a bay name
   distance_cost: 3.0               # per mm moved further out
   order_cost: 0.2                  # per step down the list of positions
   leader_min_mm: 2.0               # a VRP box this far from its marker is joined to it
@@ -352,7 +346,6 @@ rules:
     min_site_m2: 100000            # used where no output is given
   bay_names:
     spacing_m: 500
-    reach_m: 2500                  # further would mislead
     max_overland_m: 250
     dry_share_tried: [0.0, 0.12]   # share of a name allowed on land, tried in turn
   large_waters:

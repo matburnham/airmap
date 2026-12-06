@@ -683,10 +683,21 @@ With `labels.placed_by_build` empty a review square is drawn with QGIS labels as
 Not done of step 10: `place_over_water` and the aero build's own VRP box placement (`vrp_place.place`) are now used only by
 that empty-list fallback; they can go when the organiser says the fallback is not wanted.
 
+**The QGIS-label fallback is removed (organiser's decision, 2026-12-06).** Gone: the setting `labels.placed_by_build` (the placer
+places every kind: `labels.run.KINDS`), every renderer branch that drew a name with QGIS's own placer (towns, water, spot
+heights, landmark words, airspace names, aerodrome and site names, obstacle figures; the obstacle, aerodrome and site layers keep
+an invisible label that still keeps other labels off the symbol), `place_over_water`, `vrp_boxes`, `obstacle_boxes`,
+`landmark_boxes`, `cas_label_strips` and the ground build's `water_name` layer (the ground build no longer reads the aero build),
+the aero build's VRP box placement and `vrp_leader` layer (the `vrp` layer is now name, aerodrome, named; `vrp_place.py` keeps the
+wrapping, the positions tried and `at_own_aerodrome`), the estimate settings `air.vrp.char_mm`, `air.vrp.line_height_mm`,
+`ground.water_name.char_mm`/`line_mm`, `air.cas.label_strip_mm`, `rules.bay_names.reach_m`, and the tests of the removed code.
+Checked: `aero-build` still gives only the two coast warnings; the Solent sheet is pixel-identical (100 dpi) with a byte-identical
+labels json; the eight review squares' labels jsons are byte-identical; tiles redrawn; 231 tests pass. **Side effect:** the
+older comparison programs (`compare_sheet`, `aero_sheet`, candidates A to C) now draw no names for the kinds above; they are
+due for removal (HANDOVER, Tidy).
+
 **What is left, for the next session (a national tile build to try, and what was found):**
-- Step 9: QGIS Desktop layer group "Labels (placed by the build)" with `label_box` and `label_dropped` off; docs/QGIS.md and
-  HOW_IT_WORKS. Move label by hand on a pinned GeoPackage layer: not tried.
-- Step 10: tidy: remove the estimate settings (`char_mm`, `line_mm`, `NAME_CHAR_MM`), `vrp_place` placement and
-  `fit_vrps`, `place_over_water`, `sheet_edges.inner_names/above_names/unnamed`, `render/label_check.py`, and the
-  `labels.placed_by_build` switch if the organiser agrees the old path can go.
+- Move a label by hand on a pinned GeoPackage layer in QGIS Desktop: not tried.
+- A national tile build (ground map in blocks first; HANDOVER).
+- The older comparison programs and candidates A to C: remove (they draw no names now).
 - Timing: the placer takes about 3 s on Solent and 8 s on Farnborough (A4), well inside the 60 s budget; A3 not tried.

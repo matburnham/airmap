@@ -39,9 +39,9 @@ the repository folder.
 - **Scale:** at other than 1:250,000 there is more or less room per label, so the map
   window may show or drop different names.
 
-On a sheet (`airmap sheet`) the build places almost every name itself (setting
-`labels.placed_by_build`; [LABELS.md](LABELS.md)), and QGIS draws each at the spot given, so the
-window and the PDF agree for those. Road numbers, river names and contour figures are still QGIS's.
+On a sheet, a review square or a web tile the build places almost every name itself
+([LABELS.md](LABELS.md)), and QGIS draws each at the spot given, so the window and the PDF agree
+for those. Road numbers, river names and contour figures are still QGIS's.
 The group **Labels (placed by the build)** at the top of the layer panel holds the placer's layers:
 `label point`, `label line` and `label leader` are on; switch on `label box` (each label's
 footprint) and `label dropped` (red: what did not fit, with its kind and the reason) to see why a
@@ -49,8 +49,7 @@ name is missing. `label dropped` is never printed.
 
 Positions of names come from the build, not from QGIS; moving one needs a change to a rule in the
 build. Dragging a label with the Move Label tool is not supported (not tried on these layers): say
-instead which general rule the move points to. Review squares (`chart_sheet`) and web tiles still
-use QGIS placement.
+instead which general rule the move points to.
 
 ## Change something
 

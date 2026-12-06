@@ -296,19 +296,18 @@ def warnings_page(layout, pw, ph, lines, aip):
 
 
 def sheet_layers(P, edges_file):
-    """The sheet's layers, top first, and the layer of names inside airspace."""
+    """The sheet's layers, top first: the placed labels, the keep-clear layer, our chart."""
     layers = CH.chart_layers(P, vrp_source=edges_file)
     clear = P.vec(edges_file, "keep_clear", "under the check line")
     S.style(clear, "keep_clear")
+    from airmap.labels import draw
     placed = []
-    if get("labels.placed_by_build"):
-        from airmap.labels import draw
-        for name, fn in (("label_point", draw.style_points), ("label_line", draw.style_lines),
-                         ("label_leader", draw.style_leaders), ("label_box", draw.style_boxes),
-                         ("label_dropped", draw.style_dropped)):
-            lyr = P.vec(edges_file, name, name.replace("_", " "))
-            fn(lyr)
-            placed.append(lyr)
+    for name, fn in (("label_point", draw.style_points), ("label_line", draw.style_lines),
+                     ("label_leader", draw.style_leaders), ("label_box", draw.style_boxes),
+                     ("label_dropped", draw.style_dropped)):
+        lyr = P.vec(edges_file, name, name.replace("_", " "))
+        fn(lyr)
+        placed.append(lyr)
     return placed + [clear] + layers
 
 
@@ -328,7 +327,6 @@ def render(area, paper="a4", portrait=False):
     app = QgsApplication([], False)
     app.initQgis()
     OUT.mkdir(parents=True, exist_ok=True)
-    S.PLACED = set(get("labels.placed_by_build"))
     project = QgsProject.instance()
     crs = QgsCoordinateReferenceSystem.fromProj(area.proj)
     project.setCrs(crs)
@@ -354,9 +352,8 @@ def render(area, paper="a4", portrait=False):
     pdf = OUT / f"{area.id}.pdf"
     CH.export(layout, pdf)
     CH.fill_layer_tree(project, area, layers, None)
-    if get("labels.placed_by_build"):
-        from airmap.labels import draw
-        draw.group_layers(project)
+    from airmap.labels import draw
+    draw.group_layers(project)
     CH.save_project(OUT / f"{area.id}.qgs", layout, "sheet")
     app.exitQgis()
     return pdf

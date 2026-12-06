@@ -10,6 +10,10 @@ from airmap.labels.scene import Scene
 from airmap.settings import get
 
 
+# Every kind of label the placer places; `on` of place_page may name fewer, for tests
+KINDS = ("vrp", "town", "aerodrome", "airspace", "site", "obstacle", "landmark", "water", "spot")
+
+
 def keep_clear_boxes(keep_clear_m):
     """Bounding boxes in mm of polygons given in sheet metres."""
     return [tuple(v / M_PER_MM for v in k.bounds) for k in keep_clear_m]
@@ -55,11 +59,11 @@ class Placed:
 def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None, extra_fixed=(),
                graticule_figures=True, owns=None):
     """Place every kind of label named in settings `labels.placed_by_build` (or `on`) on a
-    sheet, in one solve. The VRP rows are those of the aero build's `vrp` layer. owns: a function
+    sheet, in one solve (all of KINDS, or `on`). The VRP rows are those of the aero build's `vrp` layer. owns: a function
     of a feature's point on the page (mm) saying whether this page places its label (a block of a
     larger area places only the features in its own part; the rest are in `extra_fixed`)."""
     from airmap.aero.vrp_place import wrap
-    on = list(get("labels.placed_by_build") if on is None else on)
+    on = list(KINDS if on is None else on)
     page = Page(area, half_h_m)
     scene = Scene(page, aero, ground)
     labels, colours, vrps, leaders = [], {}, [], []

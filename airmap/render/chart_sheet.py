@@ -136,13 +136,8 @@ def chart_layers(P, names=True, vrp_source=AERO):
 
 def placed_layers(P, area):
     """Our chart with the names placed by the build (as a sheet's), top first, and the problems
-    the placer found: tier 1 labels dropped or overlapping, airspace without a name. With an
-    empty `labels.placed_by_build` it is chart_layers and QGIS places the names."""
-    from airmap.settings import get
-    if not get("labels.placed_by_build"):
-        return chart_layers(P), []
+    the placer found: tier 1 labels dropped or overlapping, airspace without a name."""
     from airmap.render import sheet, sheet_edges
-    S.PLACED = set(get("labels.placed_by_build"))
     edges_file = OUT / f"{area.id}_edges.gpkg"
     edges_file.unlink(missing_ok=True)
     edges = sheet_edges.build(area, area.half_h, [], AERO, P.d / "D.gpkg", edges_file,
@@ -184,9 +179,8 @@ def page(sq):
         CS.add_label(layout, "\n".join(chunk), CS.M + i * (w + CS.GAP), y2, w,
                      PAGE_H - y2 - CS.M, S.text_format(5.5, family=S.FONT_C))
     fill_layer_tree(project, area, ours, chart)
-    if any(l.name() == "label point" for l in ours):
-        from airmap.labels import draw
-        draw.group_layers(project)
+    from airmap.labels import draw
+    draw.group_layers(project)
     return layout
 
 

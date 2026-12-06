@@ -254,31 +254,9 @@ def _style(lyr, name):
                                  for c in BAND]))
     elif name == "cas_label_line":
         lyr.setRenderer(S.single(QgsLineSymbol([S.line(QColor(0, 0, 0, 0), 0.0)])))
-        if "airspace" in S.PLACED:
-            return          # named where the placer put the names (airmap/labels/draw.py)
-        s = S.pal(cas_label_expr(), _tf("cas", TEXT["D"]),
-                  Qgis.LabelPlacement.Curved, priority="10")
-        ls = s.lineSettings()
-        ls.setPlacementFlags(Qgis.LabelLinePlacementFlag.OnLine)
-        s.setLineSettings(ls)
-        s.repeatDistance = get("air.cas.label_every_mm")
-        s.repeatDistanceUnit = Qgis.RenderUnit.Millimeters
-        s.maxCurvedCharAngleIn = 25
-        s.maxCurvedCharAngleOut = -25
-        # The build directs each label line the way it should read (bands.orient).
-        s.upsidedownLabels = Qgis.UpsideDownLabelHandling.AlwaysAllowUpsideDown
-        _color_by(s, text_color_expr(TEXT))
-        _labels(lyr, s)
+        # Named where the placer put the names (airmap/labels/draw.py)
     elif name == "cas_label_point":
         lyr.setRenderer(S.single(QgsMarkerSymbol.createSimple({"size": "0"})))
-        if "airspace" in S.PLACED:
-            return
-        expr = cas_label_expr()
-        s = S.pal(expr, _tf("cas", TEXT["D"]),
-                  Qgis.LabelPlacement.OverPoint,
-                  priority="10")
-        _color_by(s, text_color_expr(TEXT))
-        _labels(lyr, s)
     elif name == "prd_band":
         p = AC["danger"]
         lyr.setRenderer(S.single(QgsFillSymbol(
@@ -308,30 +286,9 @@ def _style(lyr, name):
         ]))
         for rule in lyr.renderer().rootRule().children():
             rule.symbol().setForceRHR(True)
-        expr = ("\"ident\" || '/' || "
-                "CASE WHEN \"ocnl\" THEN format_number(to_int(\"upper_normal\") / 1000.0, 1) "
-                "|| ' OCNL/' ELSE '' END || "
-                "CASE WHEN \"upper\" LIKE 'FL%' OR \"upper\" IN ('UNL', '?') THEN \"upper\" "
-                "ELSE format_number(\"upper_ft\" / 1000.0, 1) || "
-                "CASE WHEN \"upper\" LIKE '%AGL' THEN ' AGL' ELSE '' END END")
-        s = S.pal(f"CASE WHEN \"layer\" IN ('danger','restricted','prohibited') THEN {expr} "
-                  "WHEN \"layer\" IN ('tmz','rmz') THEN upper(\"layer\") "
-                  "WHEN \"layer\" = 'unclassified' THEN \"label\" END",
-                  _tf("prd", AC["danger"]), Qgis.LabelPlacement.Horizontal,
-                  priority="10")
-        _color_by(s, f"CASE WHEN \"layer\" = 'unclassified' THEN {S.rgb(AC['unknown'])} "
-                     f"WHEN \"layer\" = 'tmz' THEN {S.rgb(AC['tmz_label'])} "
-                     f"WHEN \"layer\" = 'rmz' THEN {S.rgb(AC['civil'])} "
-                     f"ELSE {S.rgb(AC['danger'])} END")
-        if "airspace" not in S.PLACED:
-            _labels(lyr, s)
     elif name == "matz":
         # Parts are drawn by matz_union; this layer only carries the label on the core.
         lyr.setRenderer(S.single(QgsFillSymbol([_fill(QColor(0, 0, 0, 0))])))
-        s = S.pal("'MATZ'", _tf("matz", AC["civil"]),
-                  Qgis.LabelPlacement.Horizontal, priority="6", show="\"part\" = 'core'")
-        if "airspace" not in S.PLACED:
-            _labels(lyr, s)
     elif name == "wind_farm":
         lyr.setRenderer(_rule_symbols([
             ("major", "\"major\"", [_fill(AC["wind_farm"], S.C["obstacle"],
@@ -482,7 +439,7 @@ def _style(lyr, name):
         _color_by(s, f"CASE WHEN \"category\" = 'military' THEN {S.rgb(AC['government'])} "
                      f"WHEN \"category\" = 'disused' THEN {S.rgb(AC['disused'])} "
                      f"ELSE {S.rgb(AC['civil'])} END")
-        _labels(lyr, s, blocking=True, draw="aerodrome" not in S.PLACED)
+        _labels(lyr, s, blocking=True, draw=False)
     elif name == "site_ring":
         # A separate, unlabelled layer: as part of the site symbol the whole circle
         # would repel the village names inside it. A site of a kind the build does not
@@ -536,7 +493,7 @@ def _style(lyr, name):
             QgsPalLayerSettings.Property.OffsetXY, QgsProperty.fromExpression(
                 f"CASE WHEN \"kind\" IN ('glider','hang_glider','unknown') THEN '0,{SITE_RING_MM / 2:.2f}' "
                 "ELSE '3,2' END"))
-        _labels(lyr, s, blocking=True, draw=not ({"site"} & S.PLACED))
+        _labels(lyr, s, blocking=True, draw=False)
     else:
         raise KeyError(name)
 

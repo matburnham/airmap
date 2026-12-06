@@ -15,9 +15,6 @@ from airmap.labels.write import collect, report, write_json, write_layers, write
 from airmap.dimensions import M_PER_MM
 from airmap.settings import get
 
-# The kinds a sheet cannot be built without: the old placement code is gone (LABELS.md step 10)
-REQUIRED = ("vrp", "town", "airspace")
-
 VRP_SCHEMA = {"name": str, "aerodrome": str, "named": bool, "label": str, "dx": float,
               "top": float, "w": float, "h": float}
 
@@ -27,11 +24,6 @@ def build(area, half_h, keep_clear, aero, places, out, graticule=True):
     `out`. half_h: half the height of the map shown, metres; keep_clear: polygons on the map
     (sheet metres) that names and boxes must not go under; places: the ground map's GeoPackage;
     graticule: whether the layout prints graticule figures that labels must keep off."""
-    on = get("labels.placed_by_build")
-    missing = [k for k in REQUIRED if k not in on]
-    if missing:
-        raise RuntimeError(f"settings labels.placed_by_build must hold {', '.join(REQUIRED)}: "
-                           f"a sheet's {', '.join(missing)} are placed by the build only")
     to_ll = Transformer.from_crs(area.proj, "EPSG:4326", always_xy=True).transform
     rows_ll = list(read(aero, "vrp", area.bounds(4326, pad=10000)))
     placed = run.place_page(area, half_h, aero, places, keep_clear, rows_ll,
