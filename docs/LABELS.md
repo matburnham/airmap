@@ -2,7 +2,7 @@
 
 Written 2026-12-06 (docs/OPUS_TASK.md task A). No code was changed. Spikes are in
 `build/scratch/labels/`, which git ignores, so what they found is written down here. Status:
-**proposed, waiting for the organiser's choice** (section 9).
+**approved by the organiser (section 9 answered 2026-12-06); implementation in progress, see section 11.**
 
 ## 1. The problem
 
@@ -525,3 +525,15 @@ rest.
 - The 60 s placer budget on dense A3 sheets (step 4).
 - That the cost weights produce the organiser's examples without tuning for each place (steps 6a
   to 6c; if not, the weights change, not the places).
+
+## 11. Progress and decisions
+
+Organiser's answers (2026-12-06): go ahead with A in the order of section 8; aerodrome names are
+tier 1 and are prioritised over village names; leader lines for VRPs only; a town name may move 6 mm;
+moving a label by hand in QGIS is for showing intent only and is never read back (not yet tried).
+
+**Step 0 done.** `python3 -m airmap.labels.audit <project.qgs> [out.json]`. Baseline (placed/dropped by
+QGIS) on 2026-12-06: Bristol and Isle of Wight as in 1.1. Solent sheet: villages 128/14, VRP 28/0,
+aerodromes 11/0, `cas_label_line` 330/5, **site figures 1 placed, 2 dropped ('550 /2.6' and 'T')**,
+water names 14/13, sea names 10/25 (repeats), spot heights 9/3. Farnborough test sheet: villages
+145/35, `cas_label_line` 304/13, `cas_label_point` 0/1.
