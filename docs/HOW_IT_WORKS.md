@@ -184,10 +184,13 @@ Two things matter when judging or changing the look:
   feature gets which style stays in Python (`render/style.py`, `render/aero_style.py`). You can
   experiment in QGIS Desktop ([QGIS.md](QGIS.md)), but changes are copied back by hand; the next
   build overwrites the project.
-- **Labels are placed in two ways.** The build fixes VRP boxes, bay names and the lines airspace
-  names follow. QGIS places everything else each time it draws, and may drop a label that does
-  not fit. This is why a name can be in the data but not on the sheet, and why QGIS on screen can
-  differ from the PDF.
+- **Labels are placed in two ways.** On a sheet the build's placer (`airmap/labels/`, design in
+  [LABELS.md](LABELS.md)) fixes VRP boxes, towns, villages, aerodromes, airspace names, sites,
+  obstacles, landmark words, water names and spot heights, and QGIS only draws them where told.
+  QGIS still places road numbers, river names and contour figures each time it draws (and every
+  label on review squares and web tiles), and may drop a label that does not fit. A name the
+  placer could not fit is listed in `build/sheet/<name>_labels.json` and the layer `label dropped`
+  of the saved project. This is why a name can be in the data but not on the sheet.
 
 ## 8. The code
 

@@ -306,7 +306,8 @@ def sheet_layers(P, edges_file):
     if get("labels.placed_by_build"):
         from airmap.labels import draw
         for name, fn in (("label_point", draw.style_points), ("label_line", draw.style_lines),
-                         ("label_leader", draw.style_leaders), ("label_box", draw.style_boxes)):
+                         ("label_leader", draw.style_leaders), ("label_box", draw.style_boxes),
+                         ("label_dropped", draw.style_dropped)):
             lyr = P.vec(edges_file, name, name.replace("_", " "))
             fn(lyr)
             placed.append(lyr)
@@ -365,10 +366,14 @@ def render(area, paper="a4", portrait=False):
             continue
         extra = found
         break
-    layout = layout_page(project, crs, area, layers, paper, portrait, extra)
+    printed = [l for l in layers if l.name() != "label dropped"]      # a review layer, never printed
+    layout = layout_page(project, crs, area, printed, paper, portrait, extra)
     pdf = OUT / f"{area.id}.pdf"
     CH.export(layout, pdf)
     CH.fill_layer_tree(project, area, layers, None)
+    if get("labels.placed_by_build"):
+        from airmap.labels import draw
+        draw.group_layers(project)
     CH.save_project(OUT / f"{area.id}.qgs", layout, "sheet")
     app.exitQgis()
     return pdf

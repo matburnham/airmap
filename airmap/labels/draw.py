@@ -96,3 +96,37 @@ def style_lines(lyr):
         root.appendChild(r)
     lyr.setLabeling(QgsRuleBasedLabeling(root))
     lyr.setLabelsEnabled(True)
+
+
+def style_dropped(lyr):
+    """What the placer could not fit: the name in red at the feature (switched off by default)."""
+    from qgis.core import QgsRuleBasedLabeling
+    s = S.pal('"text" || \' (\' || "kind" || \', \' || "reason" || \')\'',
+              formats.text_format("village"), Qgis.LabelPlacement.OverPoint, overlap=True)
+    f = s.format()
+    f.setColor(QColor(220, 0, 0))
+    s.setFormat(f)
+    lyr.setRenderer(S.single(QgsMarkerSymbol.createSimple(
+        {"size": "1.2", "color": "220,0,0", "outline_style": "no"})))
+    lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
+    lyr.setLabelsEnabled(True)
+
+
+GROUP = "Labels (placed by the build)"
+OFF = ("label_box", "label_dropped")
+
+
+def group_layers(project):
+    """In the saved project, put the placer's layers in one group, at the top; the footprints
+    and the dropped names are switched off."""
+    root = project.layerTreeRoot()
+    ours = [n for n in root.findLayers() if n.layer().name().replace(" ", "_") in
+            ("label_point", "label_line", "label_leader", "label_box", "label_dropped")]
+    if not ours:
+        return
+    grp = root.insertGroup(0, GROUP)
+    for n in ours:
+        lyr = n.layer()
+        grp.addLayer(lyr)
+        grp.children()[-1].setItemVisibilityChecked(lyr.name().replace(" ", "_") not in OFF)
+        root.removeChildNode(n)
