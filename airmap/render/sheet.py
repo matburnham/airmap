@@ -25,7 +25,7 @@ from airmap.build.area import MARGIN_MM, SCALE, map_mm, page_mm
 from airmap.paths import BUILD, MANIFEST, SRC
 from airmap.render import aero_style as A
 from airmap.render import chart_sheet as CH
-from airmap.render import compare_sheet as CS
+from airmap.render import panels as CS
 from airmap.render import sheet_edges
 from airmap.render import style as S
 from airmap.settings import get

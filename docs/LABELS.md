@@ -699,7 +699,7 @@ due for removal (HANDOVER, Tidy).
 **What is left, for the next session (a national tile build to try, and what was found):**
 - Move a label by hand on a pinned GeoPackage layer in QGIS Desktop: not tried.
 - A national tile build (ground map in blocks first; HANDOVER).
-- The older comparison programs: remove (candidates B and C are removed) (they draw no names now).
+- The older comparison programs: removed (with candidates B and C) (they draw no names now).
 - Timing: the placer takes about 3 s on Solent and 8 s on Farnborough (A4), well inside the 60 s budget; A3 not tried.
 
 ## 12. What is left (2026-12-06)
@@ -707,5 +707,5 @@ due for removal (HANDOVER, Tidy).
 Steps 0 to 11 are built and the QGIS-label fallback is gone, so the design is implemented. Open, none of it blocking:
 - **Organiser's review** of everything under section 11 ("built, not reviewed"): look at the Solent and Farnborough sheets and the Bristol and Isle of Wight squares against the assertions in 7.3.
 - **Not tried:** moving a pinned label by hand in QGIS Desktop (5.3, 9.5); a really national tile build (cost, 0.4% scale error far from the projection centre, memory); an A3 sheet's placer time (A4: 3 s Solent, 8 s Farnborough, budget 60 s); whether the PDF check finds the few names it could not match among the text spans (4 on Solent, 10 on Farnborough); the figure boxes of the graticule against the PDF text.
-- **Tidy:** candidates B and C are removed. The older sheet programs (`compare_sheet`, `aero_sheet`) draw no names now and are due for removal (HANDOVER).
+- **Tidy:** done: candidates B and C and the older sheet programs are removed.
 - Section 10's HTML-measurement claim is checked (6e); the cost-weight claim holds on the examples seen, to be confirmed in review.

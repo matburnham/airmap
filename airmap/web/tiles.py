@@ -172,7 +172,7 @@ def draw(area, bbox):
     from qgis.core import QgsCoordinateReferenceSystem, QgsProject
 
     from airmap.render import chart_sheet as CH
-    from airmap.render import compare_sheet as CS
+    from airmap.render import panels as CS
 
     from airmap.render import sheet, sheet_edges
     from airmap.render import style as S

@@ -215,7 +215,7 @@ About 6,400 lines of Python and 1,300 of tests.
 | `render/sheet.py` | Full sheet: graticule, notes, combined scale and check lines |
 | `render/chart_sheet.py` | Review sheet and QGIS project; the chart layers used by both sheets |
 | `render/style.py`, `aero_style.py`, `symbols/` | Styles and our symbol drawings |
-| `render/compare_sheet.py`, `aero_sheet.py` | Earlier review sheets; `chart_sheet.py` still borrows from them |
+| `render/panels.py` | Layers and page items shared by the sheets: the ground map of an area, label and map items of a review page |
 | `web/` | Web tiles by latitude (`tiles.py`, `tilemath.py`); the viewer is in `deploy/web/` |
 | `reference/mapwarper.py` | Fetches and aligns the CAA chart squares |
 
@@ -242,10 +242,7 @@ updating when the cycle changes.
 
 - **The full sheet is new.** The ground map is rebuilt for each sheet (a few minutes for A4),
   and only a few areas have been looked at.
-- **Label placement is split** (section 7), so clutter is hard to fix generally. A label the
-  build knows nothing about can land on one it placed, and one of them is dropped.
-- **Review history shows in the code:** two older sheet programs, file
-  names that describe phases rather than purpose. Worth tidying before Phase 4.
+- **Review history shows in the code:** some names describe phases rather than purpose (`candidate_a` and `candidate_d` in `build/candidates.py`, `ROUND` in `chart_sheet.py`, `compare-build`). Worth tidying before the whole-codebase review.
 - **Generalisation is simple.** No displacement of roads from railways or coast, as a
   cartographer would do.
 - **OpenStreetMap is uneven**, so landmarks, cliffs, runways, airfield outlines and disused

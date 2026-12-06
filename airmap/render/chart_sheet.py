@@ -15,12 +15,15 @@ from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem,
                        QgsRectangle, QgsReferencedRectangle, QgsUnitTypes)
 from qgis.PyQt.QtGui import QColor
 
+from pyproj import Transformer
+from shapely.geometry import box
+
 from airmap.build.area import SCALE, Area
+from airmap.build.gio import read
 from airmap.paths import BUILD
 from airmap.reference.mapwarper import load_squares
-from airmap.render import aero_sheet as AS
 from airmap.render import aero_style as A
-from airmap.render import compare_sheet as CS
+from airmap.render import panels as CS
 from airmap.render import style as S
 
 AERO = BUILD / "aero" / "aero.gpkg"
@@ -43,6 +46,39 @@ Lighting is as in the NATS obstacle data.
 
 PAD_KM = 10.0   # warnings within this distance of a sheet's edge concern the sheet
 
+
+
+def square_listing(area):
+    """Text list of the aero features intersecting the square."""
+    tr = Transformer.from_crs(area.proj, "EPSG:4326", always_xy=True)
+    x0, y0 = tr.transform(-area.half_w, -area.half_h)
+    x1, y1 = tr.transform(area.half_w, area.half_h)
+    b = (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+    sq = box(*b)
+    lines = []
+    air = sorted((a for a, g in read(AERO, "airspace", b) if g.intersects(sq)),
+                 key=lambda a: (a["layer"], a["name"]))
+    for a in air:
+        extra = []
+        if a["notam_only"]:
+            extra.append("NOTAM only")
+        if a["coast_fixed"]:
+            extra.append("coast fixed")
+        if a["atz_hidden"]:
+            extra.append("hidden in CAS")
+        lim = a["label"] or f"{a['lower']}-{a['upper']}"
+        lines.append(f"{a['layer']}: {a['name']} {a['ident'] if a['layer'] in ('danger', 'restricted', 'prohibited') else ''} "
+                     f"{lim}{' (' + ', '.join(extra) + ')' if extra else ''}")
+    for a, g in read(AERO, "matz", b):
+        if g.intersects(sq):
+            lines.append(f"MATZ {a['name']} {a['part']}: {a['lower_ft'] or 'SFC'}-{a['upper_ft']} ft ALT")
+    for a, g in read(AERO, "site", b):
+        if g.intersects(sq):
+            lines.append(f"site {a['kind']}: {a['name']} elev {a['elevation_ft']}"
+                         f"{' cable ' + a['winch_label'] if a['winch_label'] else ''}")
+    n_obs = sum(1 for _, g in read(AERO, "obstacle", b) if g.intersects(sq))
+    lines.append(f"obstacles in square: {n_obs}")
+    return lines
 
 def warnings_found():
     """The aero build's warnings (airmap.issues)."""
@@ -172,7 +208,7 @@ def page(sq):
     CS.add_label(layout, warned + NOTES, nx, y1, PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M,
                  S.text_format(6, QColor(200, 0, 0) if warned else None, bold=bool(warned)))
     y2 = y1 + size + CS.CAP_H + CS.GAP
-    listing = AS.square_listing(area)
+    listing = square_listing(area)
     half = (len(listing) + 1) // 2
     w = (nx - CS.M - CS.GAP) / 2
     for i, chunk in enumerate((listing[:half], listing[half:])):
