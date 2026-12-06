@@ -238,6 +238,13 @@ def airspace_layer(report, issues=None):
             if c["status"].startswith("chord kept") and local is not None:
                 local.add("AIXM", a.name, c["status"],
                           "drawn with a straight line: SHAPE WRONG there")
+            if c.get("check") and c["status"] == "coast" and local is not None \
+                    and not coast.is_checked(c):
+                local.add("AIXM", a.name,
+                          f"boundary follows the coast for {c['coast_m'] / 1000:.1f} km "
+                          f"against a {c['chord_m'] / 1000:.1f} km straight line "
+                          f"({c['check']})",
+                          "drawn along the coast: CHECK AGAINST THE AIP")
         shown = S.within_chart_limit(a, local)
         if not shown:
             above[lyr] += 1

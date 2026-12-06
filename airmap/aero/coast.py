@@ -17,12 +17,14 @@ General rules (no airspace is traced by hand):
 """
 import re
 
+import yaml
 from pyproj import Transformer
 from shapely.geometry import LineString, Point, box
 from shapely.ops import nearest_points, substring, unary_union
 
 from airmap.build.candidates import ZS
 from airmap.build.gio import read
+from airmap.paths import ROOT
 
 COAST_NOTE = re.compile(r"\b(coast|coastline)\b", re.I)
 # Any other "then along the <feature>" (e.g. "then along the river", Ballykinler, NI)
@@ -158,3 +160,18 @@ class CoastFixer:
         coords = [TO_LL.transform(x, y) for x, y in path.coords]
         # Start exactly at the published vertex; the next vertex follows in the ring.
         return [(v.lon, v.lat), *coords[1:-1]]
+
+
+CHECKED_FILE = ROOT / "reference" / "coast_checked.yaml"
+CHECKED_TOLERANCE_M = 200
+
+
+def is_checked(case, entries=None):
+    """True when a coast case has been compared with the chart by someone (an entry of
+    reference/coast_checked.yaml for the same airspace and note, and a coast path of
+    the length they saw)."""
+    if entries is None:
+        entries = yaml.safe_load(CHECKED_FILE.read_text())["checked"]
+    return any(e["airspace"].strip() == case["airspace"].strip() and e["note"] == case["note"]
+               and abs(e["coast_m"] - case["coast_m"]) <= CHECKED_TOLERANCE_M
+               for e in entries)

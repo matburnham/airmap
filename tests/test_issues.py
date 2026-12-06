@@ -235,3 +235,29 @@ def test_site_of_unknown_kind_is_kept(tmp_path):
     sites, issues = _sites_page(tmp_path, "GLIDER SITE", "GLIDING SITE")
     assert any(s.kind == "unknown" for s in sites)
     assert any(i.effect == "drawn as an unknown site" for i in issues.items)
+
+
+CASE = {"airspace": "RAASAY", "note": "then along the east coast", "coast_m": 34831,
+        "chord_m": 24189, "check": "crosses 1183 m of sea between land masses",
+        "status": "coast"}
+
+
+def test_coast_case_needs_a_matching_entry():
+    from airmap.aero import coast
+    entry = {"airspace": "RAASAY", "note": "then along the east coast", "coast_m": 34800,
+             "checked": "2026-12-10, someone"}
+    assert not coast.is_checked(CASE, [])
+    assert coast.is_checked(CASE, [entry])
+    assert not coast.is_checked(CASE, [{**entry, "coast_m": 33800}])    # 1 km different
+
+
+def test_unchecked_coast_boundary_warns_on_the_sheet(monkeypatch):
+    raasay = next(a for a in aixm.parse() if a.name.strip() == "RAASAY")
+    rows, issues = _layer(monkeypatch, raasay)
+    (i,) = issues.items
+    assert i.effect == "drawn along the coast: CHECK AGAINST THE AIP"
+    assert "follows the coast" in i.problem and i.bbox is not None
+    from airmap.aero import coast
+    monkeypatch.setattr(coast, "is_checked", lambda case, entries=None: True)
+    rows, issues = _layer(monkeypatch, raasay)
+    assert not issues.items
