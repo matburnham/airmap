@@ -92,6 +92,28 @@ def _place(key, name, cls, seen, avoid):
     return None
 
 
+# Regions showing at least this much of the map must be named (SAFETY_FIXES 8); smaller
+# slivers at the frame may stay unnamed.
+MUST_NAME_MM2 = 150.0
+
+
+def unnamed(regions, placed, frame, floor_mm2=MUST_NAME_MM2):
+    """[(attrs, shown part)] of the regions that have no name on the sheet. regions:
+    [(attrs, polygon)] as cas_region; placed: [(label, geometry)] the name labels that
+    were actually placed (the label text of the airspace they name, and where, in sheet
+    metres). A region is named by a placed label of its own text lying in it. Only
+    regions showing floor_mm2 or more on the map are counted."""
+    inside = frame.buffer(-FRAME_CLEAR_MM * M_PER_MM, join_style="mitre")
+    out = []
+    for a, region in regions:
+        seen = region.intersection(inside)
+        if seen.area < floor_mm2 * M_PER_MM ** 2:
+            continue
+        if not any(label == a["label"] and region.intersects(g) for label, g in placed):
+            out.append((a, seen))
+    return out
+
+
 def above_names(rows, frame, avoid=()):
     """[(attrs, Point)]: the airspace stacked directly on a control zone, named inside
     the zone (the zone's own edge names it only as far as its top). rows: [(attrs,
@@ -189,12 +211,40 @@ def build(area, half_h, keep_clear, aero, places, out):
     avoid = [unary_union([symbols] + [r for rank, r in named if rank <= worst])
              for worst in (9, 2)] + [symbols]
     cas = [(a, g) for a, g in on_sheet("airspace") if a["layer"] == "cas"]
-    names = above_names(cas, frame, avoid) + inner_names(on_sheet("cas_region"),
+    regions = on_sheet("cas_region")
+    names = above_names(cas, frame, avoid) + inner_names(regions,
                         [g for _, g in on_sheet("cas_label_line")],
                         [Point(g.centroid) for _, g in on_sheet("cas_label_point")], frame,
                         avoid)
-    write(out, "cas_label_inner", "Point", 4326,
-          [(a, transform(to_ll, p)) for a, p in names], NAME_SCHEMA)
     write(out, "keep_clear", "Polygon", 4326,
           [({}, transform(to_ll, k.segmentize(5000))) for k in keep_clear], {})
-    return len(names)
+    return Edges(out, to_ll, frame, avoid, regions, names)
+
+
+class Edges:
+    """What `build` placed, kept so that names the renderer left out can be added."""
+
+    def __init__(self, out, to_ll, frame, avoid, regions, names):
+        self.out, self.to_ll, self.frame = out, to_ll, frame
+        self.avoid, self.regions, self.names = avoid, regions, names
+        self.write()
+
+    def write(self):
+        write(self.out, "cas_label_inner", "Point", 4326,
+              [(a, transform(self.to_ll, p)) for a, p in self.names], NAME_SCHEMA)
+
+    def __len__(self):
+        return len(self.names)
+
+    def name_missing(self, missing):
+        """Name inside each of `missing` ([(attrs, shown part)], from `unnamed`), where
+        there is room. Returns those still without a name."""
+        left = []
+        for a, seen in missing:
+            at = _place(a["label"], a["name"], a["cls"], seen, self.avoid)
+            if at is None:
+                left.append((a, seen))
+            else:
+                self.names.append(at)
+        self.write()
+        return left

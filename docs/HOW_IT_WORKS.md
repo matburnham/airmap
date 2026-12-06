@@ -80,7 +80,7 @@ Downloads are checked against published checksums where there are any, and recor
 This is the safety-relevant part. Its guiding rule is to **warn rather than stop** (your
 decision, round 6): when a new cycle holds something the code has not seen before, the build
 carries on, does the most cautious thing it can, and says so. Warnings are printed in red with the
-notes at the foot of a full sheet (the map is shortened to make room) and on the review sheets, listed first in `build/aero/report.md` and shown on the screen. **Read them before
+notes at the foot of a full sheet (the map is shortened to make room). A sheet prints only the warnings that concern its area, with what does not fit on page 2 of the PDF, and the review sheets print theirs too. They are also listed first in `build/aero/report.md` and shown on the screen. **Read them before
 printing: a sheet can now be made with an item missing or the wrong shape.**
 
 | Unfamiliar thing | What happens |
@@ -95,7 +95,9 @@ printing: a sheet can now be made with an item missing or the wrong shape.**
 | A sporting site of a kind not known | Drawn as a magenta ring with a "?" and its name |
 | A launch marker not known, e.g. "(WINCH)" or "(W/T)" | Drawn as a winch site, with its cable altitude, and warned; other bracketed text (place names) is left alone |
 | A bad obstacle record, or a MATZ or site table row that cannot be read | **Not drawn**, and named |
-| A "follow the coast" boundary that cannot be traced | Straight line kept |
+| A "follow the coast" boundary that cannot be traced | Straight line kept, "SHAPE WRONG" |
+| A coast boundary that crosses sea or is much longer than the straight line | Drawn along the coast, warned until `reference/coast_checked.yaml` records someone comparing it with the chart |
+| An airspace name QGIS did not place on a sheet | Named inside the airspace if there is room (150 mm² or more shown); if not, "limits not printed on this sheet" |
 | A height above ground | Printed as "700' AGL" |
 
 It still **stops** when a whole source is unusable: a missing file or failed download check; a source

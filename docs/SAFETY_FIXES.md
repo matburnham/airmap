@@ -1,6 +1,6 @@
 # Safety fixes from the review of rounds 6 to 13
 
-Status: proposed 2026-12-06, not started. The review (docs/OPUS_TASK.md task B) looked for
+Status: all nine fixes built 2026-12-06, one commit each; results in PLAN.md 7.5 ("Safety fixes"). Task B is to be run again before anything is published. The review (docs/OPUS_TASK.md task B) looked for
 ways a printed sheet could leave out or misdraw airspace, obstacles or sites without telling
 the reader. This file is the work plan for fixing what it found. Each fix below says what
 is wrong, what to change, what the cautious behaviour is, and how to check it.

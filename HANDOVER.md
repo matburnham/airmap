@@ -4,7 +4,7 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 ## Where we are
 
-- Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 to 12 built, **not yet reviewed** (rounds 10 to 12 are in PLAN 7.5; Solent sheet rebuilt after each). Phase 4 started: `airmap sheet`.
+- Safety fixes 1 to 9 done (see Next work). Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 to 12 built, **not yet reviewed** (rounds 10 to 12 are in PLAN 7.5; Solent sheet rebuilt after each). Phase 4 started: `airmap sheet`.
 - Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built; Solent region tiles in `build/web/solent/`. Tried with the compose file on this machine and a headless browser; **not deployed, not reviewed** (PLAN 7.5).
 - 170 tests pass (no new tests for round 10). QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
 - `build/aero/` and `build/sheet/solent.pdf` are current with the code; the review squares in `build/chart/` predate the ground-geometry site circle (they should look the same).
@@ -12,7 +12,7 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 ## For the organiser (nothing below is answered yet)
 
-1. Push, then deploy from git: [deploy/README.md](deploy/README.md). The safety review ([docs/OPUS_TASK.md](docs/OPUS_TASK.md) task B) has not been run, and a public address hands out unchecked airspace.
+1. Push, then deploy from git: [deploy/README.md](deploy/README.md). Task B ([docs/OPUS_TASK.md](docs/OPUS_TASK.md)) found faults, now fixed; run it again before a public address hands out airspace.
 2. Look at the web map: text size on your screens and phone; which area it should cover.
 3. Next for the web: a national build with good joins, or something else?
 4. Look at `build/sheet/solent.pdf`: dashed class D edges, circle sizes, the "VRP" boxes at Beaulieu and Stoney Cross. Should class E (Farnborough CTA) stay solid? Should the heliport circle change?
@@ -36,8 +36,8 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 Start with any review. Otherwise, in the order below unless the organiser says differently.
 
-- **Safety fixes first** ([docs/SAFETY_FIXES.md](docs/SAFETY_FIXES.md), from task B run on 2026-12-06): an unreadable airspace base removed the Stansted CTR in a test; empty or misplaced sources and unknown CAS classes go unwarned; sheet warnings are national and capped at 8. Nine fixes, in order, with organiser questions marked; publish nothing before they are done.
-
+- **Safety fixes: built, not reviewed** ([docs/SAFETY_FIXES.md](docs/SAFETY_FIXES.md); results in PLAN 7.5). Next: run task B ([docs/OPUS_TASK.md](docs/OPUS_TASK.md)) again; publish nothing before that. Organiser questions, each built with its default: (a) stop the build when under 50% of a source's checked count (fix 2), and print a count difference on every sheet until `EXPECTED` in `airmap/aero/sanity.py` is updated; (b) an unknown site kind is a magenta ring and "?" (fix 6); (c) check RAASAY and CAPE WRATH (SOUTH EAST) against the current chart, then record them in `reference/coast_checked.yaml`: both warn on every sheet that reaches them until then (fix 7); (d) the 150 mm² floor for naming airspace on a sheet; 600 was the old floor (fix 8); (e) an obstacle with no height is not drawn and is warned (fix 9). Also: look at the Farnborough test sheet, which now says that CTA 3 and CTA 6 are not named (thin strips); the web viewer's warnings now list only those in the tiled area.
+- After the fixes, `aero-build` warns twice on the 2026-11-26 data (RAASAY, CAPE WRATH): that is correct until (c) is done. Rebuilding the review squares and the Solent PDF for a pixel comparison has not been done; the Solent sheet was redrawn (`resheet.py solent`) and has no airspace names missing.
 - Web map: fix anything from deployment first. Then national coverage: ground map in blocks with good joins; label-safe joins between tile blocks (today only an area of up to 20 × 48 zoom-12 tiles is seamless, `airmap/web/tilemath.py`); a sea background for empty blocks; airspace named inside, as `sheet_edges` does; water-name placement moved out of the aero-dependent ground build, so that an AIRAC change redraws tiles only.
 - Later, not now (organiser): 1:500,000 chart switched by zoom; airspace overlay for other maps (probably OS 1:50,000).
 - Phase 4 exit (PLAN 7, 8): rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.

@@ -55,3 +55,26 @@ def test_vrp_boxes_stay_inside_the_frame():
     assert len(got) == 1
     a, p = got[0]
     assert FRAME.contains(E.box_of(p, a))
+
+
+def test_airspace_with_no_placed_name_is_found():
+    """A region whose name lines were not placed by QGIS is reported, however many
+    names the build planned; one named by a label of its own text is not; slivers at
+    the frame are left."""
+    named, bare, sliver = (region(box(-30000, -20000, -10000, 0)),
+                           region(box(10000, -20000, 30000, 0)),
+                           region(box(34400, 0, 40000, 20000)))
+    named[0]["label"], bare[0]["label"] = "D 1500'+", "D SFC-2000'"
+    placed = [("D 1500'+", LineString([(-25000, -10000), (-15000, -10000)])),
+              ("D SFC-2000'", LineString([(-25000, -10000), (-15000, -10000)]))]  # in another
+    got = E.unnamed([named, bare, sliver], placed, FRAME)
+    assert [a["label"] for a, _ in got] == ["D SFC-2000'"]
+
+
+def test_name_added_for_a_missing_region(tmp_path):
+    big = region(box(-30000, -20000, 30000, 20000))
+    (a, seen), = E.unnamed([big], [], FRAME)
+    edges = E.Edges(tmp_path / "e.gpkg", lambda x, y: (x / 1e5, y / 1e5), FRAME, [],
+                    [big], [])
+    assert edges.name_missing([(a, seen)]) == [] and len(edges) == 1
+    assert edges.name_missing([(a, box(0, 0, 100, 100))]) == [(a, box(0, 0, 100, 100))]

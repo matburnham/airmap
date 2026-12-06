@@ -35,6 +35,14 @@ def _union(a, b):
     return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
 
 
+def _text(item, problem):
+    """The problem as one line: without the quotes a KeyError adds, and without the
+    item's name where the message begins with it (the warning says the item first)."""
+    text = problem.args[0] if isinstance(problem, KeyError) and problem.args else str(problem)
+    text = str(text)
+    return text[len(item) + 2:] if text.startswith(f"{item.strip()}: ") else text
+
+
 class Issues:
     """The build's warnings: one per item and source. A second problem with the same
     item joins the first (problems joined, the effect of the more serious one)."""
@@ -43,7 +51,7 @@ class Issues:
         self.items = []
 
     def add(self, source, item, problem, effect, bbox=None):
-        item, problem = item.strip(), str(problem)
+        item, problem = item.strip(), _text(item, problem)
         bbox = tuple(bbox) if bbox is not None else None
         for n, old in enumerate(self.items):
             if (old.source, old.item) != (source, item):
@@ -77,7 +85,7 @@ class Pending:
         self.items = []
 
     def add(self, source, item, problem, effect, bbox=None):
-        self.items.append(Issue(source, item.strip(), str(problem), effect, bbox))
+        self.items.append(Issue(source, item.strip(), _text(item, problem), effect, bbox))
 
     def __len__(self):
         return len(self.items)

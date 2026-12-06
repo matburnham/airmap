@@ -26,7 +26,7 @@ from airmap.paths import BUILD, MANIFEST, SRC
 from airmap.render import aero_style as A
 from airmap.render import chart_sheet as CH
 from airmap.render import compare_sheet as CS
-from airmap.render import sheet_edges
+from airmap.render import label_check, sheet_edges
 from airmap.render import style as S
 from airmap.settings import get
 
@@ -187,7 +187,7 @@ def graticule(mp):
     mp.grids().addGrid(g)
 
 
-def map_room(paper, portrait, area):
+def map_room(paper, portrait, area, extra=()):
     """(warning lines, the height they take, map width, map height, warning lines for
     page 2), mm. The warnings take their room from the map, never from its scale. The
     warnings are those that concern the area at its full height, so every one that
@@ -196,6 +196,7 @@ def map_room(paper, portrait, area):
     mw, mh = map_mm(paper, portrait)
     aip, _ = data_dates()
     found, others = CH.concerning(CH.warnings_found(), CH.sheet_bounds(area))
+    found = found + list(extra)     # found on this sheet, concerning only it
     warned, page2 = warning_lines(aip, date.today(), found,
                                   int((pw - 2 * MARGIN_MM) / (WARNING_PT * MM_PER_PT * CHAR_EM)),
                                   others)
@@ -211,11 +212,11 @@ def under_check_line(area, mh):
                area.half_w, min(CHECK_MM + 3, mh) / 2 * per_mm)
 
 
-def layout_page(project, crs, area, layers, paper, portrait):
+def layout_page(project, crs, area, layers, paper, portrait, extra=()):
     pw, ph = page_mm(paper, portrait)
     full = pw - 2 * MARGIN_MM
     aip, dates = data_dates()
-    warned, warned_mm, mw, mh, page2 = map_room(paper, portrait, area)
+    warned, warned_mm, mw, mh, page2 = map_room(paper, portrait, area, extra)
     half_h = mh * SCALE / 2000
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
@@ -294,6 +295,36 @@ def warnings_page(layout, pw, ph, lines, aip):
         y += 8
 
 
+def sheet_layers(P, edges_file):
+    """The sheet's layers, top first, and the layer of names inside airspace."""
+    layers = CH.chart_layers(P, vrp_source=edges_file)
+    clear = P.vec(edges_file, "keep_clear", "under the check line")
+    S.style(clear, "keep_clear")
+    inner = P.vec(edges_file, "cas_label_inner", "airspace names inside")
+    A.style(inner, "cas_label_inner")
+    return [clear, inner] + layers, inner
+
+
+def unnamed_airspace(project, crs, area, mh, layers, edges, inner):
+    """Draw the map to see which airspace names QGIS placed. Airspace left without one
+    is named inside it, where there is room, and the map drawn again; what is still
+    unnamed is returned as warnings for the sheet (SAFETY_FIXES 8)."""
+    half_h = mh * SCALE / 2000
+
+    def missing():
+        placed = label_check.placed_names(project, layers, crs, area.half_w, half_h)
+        return sheet_edges.unnamed(edges.regions, placed, edges.frame)
+    gaps = missing()
+    if gaps:
+        edges.name_missing(gaps)
+        inner.reload()
+        gaps = missing()
+    return [{"source": "sheet", "item": a["name"].strip(),
+             "problem": f"its name could not be placed ({a['label']})",
+             "effect": f"limits not printed on this sheet ({a['label']})", "bbox": None}
+            for a, _ in gaps]
+
+
 def render(area, paper="a4", portrait=False):
     """Write build/sheet/<area id>.pdf and .qgs; returns the PDF path."""
     QgsApplication.setPrefixPath("/usr", True)
@@ -304,18 +335,22 @@ def render(area, paper="a4", portrait=False):
     crs = QgsCoordinateReferenceSystem.fromProj(area.proj)
     project.setCrs(crs)
     P = CS.Panels(project, area)
-    _, _, _, mh, _ = map_room(paper, portrait, area)
-    edges = OUT / f"{area.id}_edges.gpkg"
-    edges.unlink(missing_ok=True)
-    sheet_edges.build(area, mh * SCALE / 2000, [under_check_line(area, mh)], CH.AERO,
-                      P.d / "D.gpkg", edges)
-    layers = CH.chart_layers(P, vrp_source=edges)
-    clear = P.vec(edges, "keep_clear", "under the check line")
-    S.style(clear, "keep_clear")
-    inner = P.vec(edges, "cas_label_inner", "airspace names inside")
-    A.style(inner, "cas_label_inner")
-    layers = [clear, inner] + layers
-    layout = layout_page(project, crs, area, layers, paper, portrait)
+    edges_file = OUT / f"{area.id}_edges.gpkg"
+    extra = []
+    for attempt in range(2):      # the second time with room made for what the first found
+        _, _, _, mh, _ = map_room(paper, portrait, area, extra)
+        edges_file.unlink(missing_ok=True)
+        edges = sheet_edges.build(area, mh * SCALE / 2000, [under_check_line(area, mh)],
+                                  CH.AERO, P.d / "D.gpkg", edges_file)
+        layers, inner = sheet_layers(P, edges_file)
+        found = unnamed_airspace(project, crs, area, mh, layers, edges, inner)
+        if attempt == 0 and found:
+            project.removeMapLayers([l.id() for l in layers])
+            extra = found
+            continue
+        extra = found
+        break
+    layout = layout_page(project, crs, area, layers, paper, portrait, extra)
     pdf = OUT / f"{area.id}.pdf"
     CH.export(layout, pdf)
     CH.fill_layer_tree(project, area, layers, None)
