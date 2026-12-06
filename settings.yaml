@@ -188,6 +188,7 @@ air:
   unknown:                         # airspace the build does not know
     edge_mm: 0.9
     dash_mm: [4.0, 1.5]
+    mark_mm: 3.0                   # cross on a point of a kind the style has no rule for
   wind_farm:
     edge_mm: 0.15
   cable:

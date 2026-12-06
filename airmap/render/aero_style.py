@@ -18,7 +18,7 @@ blend modes or effects. Symbols are original artwork; conventions follow the leg
 """
 from qgis.core import (Qgis, QgsFillSymbol, QgsFontMarkerSymbolLayer, QgsSimpleLineSymbolLayer,
                        QgsLinePatternFillSymbolLayer, QgsLineSymbol, QgsMarkerLineSymbolLayer,
-                       QgsMarkerSymbol, QgsPalLayerSettings, QgsProperty,
+                       QgsMarkerSymbol, QgsPalLayerSettings, QgsProperty, QgsRuleBasedRenderer,
                        QgsSimpleFillSymbolLayer, QgsSimpleMarkerSymbolLayer,
                        QgsVectorLayerSimpleLabeling)
 from qgis.PyQt.QtCore import Qt
@@ -189,8 +189,40 @@ def text_color_expr(table, attr="cls", default=None):
             + f" ELSE {S.rgb(default)} END")
 
 
+# Layers drawn by rules: a value that matches no rule would not be drawn at all, so each
+# gets an ELSE rule that draws it in the "unknown" colour (SAFETY_FIXES 3).
+RULE_LAYERS = {"cas_band", "cas_edge", "airspace", "obstacle", "aerodrome", "site",
+               "runway", "field", "wind_farm"}
+
+
+def _unknown_symbol(lyr):
+    col = AC["unknown"]
+    kind = lyr.geometryType()
+    if kind == Qgis.GeometryType.Point:
+        m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Cross, get("air.unknown.mark_mm"))
+        m.setStrokeColor(col)
+        m.setStrokeWidth(get("air.unknown.edge_mm"))
+        return QgsMarkerSymbol([m])
+    if kind == Qgis.GeometryType.Line:
+        return QgsLineSymbol([S.line(col, get("air.unknown.edge_mm"))])
+    return QgsFillSymbol([_dashed(col, get("air.unknown.edge_mm"), *get("air.unknown.dash_mm"))])
+
+
+def add_else_rule(lyr):
+    root = lyr.renderer().rootRule()
+    rule = QgsRuleBasedRenderer.Rule(_unknown_symbol(lyr), label="not understood: unknown")
+    rule.setIsElse(True)
+    root.appendChild(rule)
+
+
 def style(lyr, name):
     """Style a chart layer from aero.gpkg by its layer name."""
+    _style(lyr, name)
+    if name in RULE_LAYERS:
+        add_else_rule(lyr)
+
+
+def _style(lyr, name):
     if name == "sfc_tint":
         lyr.setRenderer(S.single(QgsFillSymbol([_fill(AC["surface_tint"])])))
     elif name == "matz_union":
@@ -268,6 +300,10 @@ def style(lyr, name):
             ("unclassified", "\"layer\" = 'unclassified'",
              [_dashed(AC["unknown"], get("air.unknown.edge_mm"),
                       *get("air.unknown.dash_mm"))]),
+            # Drawn by cas_edge, cas_band and atz_dot; named here so that the ELSE rule
+            # (a value the style does not know) does not draw them a second time.
+            ("drawn by other layers", "\"layer\" IN ('cas','atz','hang_glider')",
+             [_nofill(QColor(0, 0, 0, 0), 0.1)]),
             # Hang-glider sites: the AIXM 2 NM circle is not drawn; the chart shows a
             # fixed-size site symbol (site layer, HG_SYMBOL_MM). Organiser, 2026-12-04.
         ]))
@@ -311,6 +347,12 @@ def style(lyr, name):
         for rule in root.children():
             rule.setFilterExpression(f"({rule.filterExpression()}) AND "
                                      "NOT (\"farm_major\" AND NOT \"farm_top\")")
+        # The other turbines of a major farm are the farm's area and its top turbine
+        # (a rule of their own, so that the ELSE rule does not draw them).
+        hidden = QgsRuleBasedRenderer.Rule(QgsMarkerSymbol([_invisible()]),
+                                           filterExp="\"farm_major\" AND NOT \"farm_top\"",
+                                           label="farm turbine drawn by the farm")
+        root.appendChild(hidden)
         s = lyr.labeling().settings()
         # Obstacle heights are always printed: overlap other text when there is no room.
         s.placementSettings().setOverlapHandling(Qgis.LabelOverlapHandling.AllowOverlapIfRequired)

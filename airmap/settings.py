@@ -151,6 +151,7 @@ DECLARED = {
     "air.parachute_area.edge_mm": LINE,
     "air.unknown.edge_mm": _num(0.3, 3.0),
     "air.unknown.dash_mm": _nums(2, 0.2, 20.0),
+    "air.unknown.mark_mm": _num(1.0, 8.0),
     "air.wind_farm.edge_mm": LINE,
     "air.cable.width_mm": LINE,
     "air.obstacle.symbol_mm.turbine": _num(1.0, 12.0),
