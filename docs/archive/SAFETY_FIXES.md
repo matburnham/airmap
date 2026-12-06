@@ -1,4 +1,4 @@
-> Archived 2026-12-06: all nine fixes built, task B run again afterwards. Results in PLAN 7.5 "Safety fixes". Kept as the record of what each fix was meant to do.
+> Archived 2026-12-06: all nine fixes built; task B still to be run again. Results in PLAN 7.5 "Safety fixes". Kept as the record of what each fix was meant to do.
 
 # Safety fixes from the review of rounds 6 to 13
 

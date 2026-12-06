@@ -1,4 +1,4 @@
-> Archived 2026-12-06: both tasks were run (A: docs/LABELS.md; B: findings in PLAN 7.5, second run done by the organiser). Kept as the record of what was asked.
+> Archived 2026-12-06: both tasks were run (A: docs/LABELS.md; B: first run's findings in PLAN 7.5; the second run, after the fixes, is still to do). Kept as the record of what was asked.
 
 # One task for Opus
 

@@ -4,47 +4,60 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 ## Where we are
 
-- Safety fixes 1 to 9 done and task B run again (see Next work). Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 to 12 built, **not yet reviewed** (rounds 10 to 12 are in PLAN 7.5; Solent sheet rebuilt after each). Phase 4 started: `airmap sheet`.
-- Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built; Solent region tiles in `build/web/solent/`. Tried with the compose file on this machine and a headless browser; **not deployed, not reviewed** (PLAN 7.5).
+- Safety fixes 1 to 9 done; **task B (the safety review) has not been run again since** (see Next work). Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 to 12 built, **not yet reviewed** (rounds 10 to 12 are in PLAN 7.5; Solent sheet rebuilt after each). Phase 4 started: `airmap sheet`.
+- Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built. **Deployed on Dokploy (organiser, 2026-12-06)**; auto-deploy on push is not set up yet. Not reviewed.
 - 231 tests pass. QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
 - `build/aero/` and `build/sheet/solent.pdf` are current with the code; the review squares in `build/chart/` were redrawn with the placer on 2026-12-06.
 - Commits are local: check `git status -sb` before assuming `origin/main` has them.
 
-## For the organiser (nothing below is answered yet)
+## Organiser's answers (2026-12-06) and what follows from them
 
-1. Push, then deploy from git: [deploy/README.md](deploy/README.md). Task B found faults, now fixed, and was run again afterwards (the organiser reports it done; **its findings are not in the repository: put them in PLAN 7.5 or tell the next session**). Plans are in [docs/archive/](docs/archive/).
-2. Look at the web map: text size on your screens and phone; which area it should cover.
-3. Next for the web: a national build with good joins, or something else?
-4. Look at `build/sheet/solent.pdf`: dashed class D edges, circle sizes, the "VRP" boxes at Beaulieu and Stoney Cross. Should class E (Farnborough CTA) stay solid? Should the heliport circle change?
-5. From round 8: ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside.
-6. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
+Answered: count checks as built (stop under 50%, warn on every sheet on any other difference); unknown site kind as a magenta ring and "?"; 150 mm² floor; class D dashes, circle sizes and the heliport circle all good, class E (Farnborough CTA) stays solid; POOLE BAY dropped is fine; Rowridge masts unlit on the organiser's 2024 chart (the data is right); the GitHub repository is public. Not answered: (e) an obstacle with no height (built: not drawn, warned).
+
+To do, in the order I would take them:
+
+1. **Task B again** ([docs/archive/OPUS_TASK.md](docs/archive/OPUS_TASK.md), prompt B, in a new session). The first run's findings are in PLAN 7.5 and were fixed; the run after the fixes has **not** been done. The deployed web map hands out airspace, so this is the gate for telling anyone about the address.
+2. **Auto-deploy on push in Dokploy.** The organiser is setting this up (webhook from GitHub, or Dokploy's auto-deploy option). Only the web app image builds from git; the map data (`airmap.pmtiles`, `airmap-info.json`) is uploaded separately ([deploy/README.md](deploy/README.md)). Push first (commits are local).
+3. **Show the organiser which files are current** (they are confused about new against old). Current outputs: `build/sheet/solent.pdf` (the Solent sheet), `build/sheet/scratch_farnborough.pdf` (dense test sheet), `build/chart/review_<square>.pdf` for the eight squares (bournemouth, bristol, iow_west, malvern, portland, reading, salisbury_plain, southampton), `build/web/solent/publish/` (tiles). Everything else in `build/` is working data. Move stale files (`*.qgs~`, `scratch_park.*`, old `build/compare/` squares nobody reviews, anything in `build/scratch/` older than today) into `build/archive/<date>/` (see `build/archive/README.md`), and put a short `build/README.md` listing what is what. Ask before moving the organiser's `build/chart/iow_west-tmp.qgs.qgz`: do not touch it.
+4. **Sheets for checking RAASAY and CAPE WRATH (SOUTH EAST)** (fix 7). The organiser needs to see them against the current chart. Make an A4 sheet centred on each with `airmap sheet --centre <lat>,<lon> --paper a4 --name <name>`; RAASAY is about 57.4,-6.08 and Cape Wrath about 58.6,-5.0. Then the organiser says whether the boundary is right, and the airspace goes into `reference/coast_checked.yaml` (airspace, note, coast_m, checked). Until then both warn on every sheet that reaches them.
+5. **Farnborough CTA 3 and CTA 6 must be named.** They are thin strips with no room for a name, and the sheet now warns of that, but they are on the CAA chart: fit them in (a name along the strip, smaller if need be, or in the nearest open space with a leader line). Placer: `airmap/labels/kinds.py`, `FLOOR_MM2`, and LABELS.md 6e. Test with `scratch_farnborough`.
+6. **Graticule in degrees and minutes at 30' intervals.** The CAA and OS charts mark every half degree (2°W, 1°30'W, 1°W). Check what `render/sheet.py` `graticule` draws now (the figures seen are like 50°40'N, so the interval is probably 10') and change it to match the chart. The placer's figure boxes (`labels/graticule.py`) follow the same formula.
+7. **Disused airfields and labels the same size as in-use ones** (rounds 12 and 13 made them different). Beaulieu's text is a bit too small: look at the aerodrome style key in `labels/formats.py`.
+8. **One name for the Farnborough airspace, not the CTR named twice.** Round 8's inside names: where a CTR and the CTA of the same name show together, print one label.
+9. **Dual carriageways drawn no wider than single ones**, with the white centre line only (`mark_dual`, `render/style.py`). The change from dual to single then looks natural.
+10. **How long would a national build take, and how to speed it up.** Time the stages first (ground map about 10 min for the Solent region; tiles 6 to 15 s; placer 3 to 8 s per A4 sheet) and extrapolate by area; then look for what can be parallel or skipped (ground map in blocks across processes, zoom 12 only drawn once, caching unchanged blocks when only the AIRAC cycle changes).
+11. **Tidy before the organiser reviews the whole codebase** (they want that, then the questions of the `settings.yaml` split and sharing with others, [docs/DECISIONS.md](docs/DECISIONS.md)). See Tidy, below. Aim for a code base without dead programs.
+
+To look at the web map yourself: `AIRMAP_FILES=$PWD/build/web/solent/publish PUBLIC_URL=http://localhost:8088 docker compose -f deploy/docker-compose.yml -f deploy/local.yml up --build`, then open <http://localhost:8088/> (also in deploy/README.md, "Trying it without a server"). Redraw tiles: `bin/airmap tiles --bbox=-2.2,50.5,-0.7,51.2 --name solent --skip-build`. The organiser still has to judge text size on their screens and phone, and which area it should cover.
+
+Still to look at on paper (not reviewed): the label placer on the Solent and Farnborough sheets and the Bristol and Isle of Wight squares (AVONMOUTH and PORTISHEAD over the sea, the M5 AVON BRIDGE box, Colwell Bay, nothing on a graticule figure); round 8's ATZs at Lee-on-Solent.
 
 ## Round 10 to 12 follow-ups
 
-- Look at the Solent sheet for: roundabout holes (rule is our guess at the OS one), dual carriageway width, extra runways at other aerodromes (74 added nationally; duplicates not checked), ICAO codes, glider-site names in busy areas, "SOLENT CTA" names inside CTRs, label direction on steep lines (only the Solent sheet seen).
+- The organiser saw the Solent sheet and said "not bad" (roundabout holes, extra runways, ICAO codes, glider-site names, label direction on steep lines). Duplicates among the 74 added runways are not checked; only the Solent sheet has been seen.
 - No tests were added for rounds 10 to 12 (services, minor runways, `mark_dual`, `above_names`, roundabout holes).
 - Tiles: `build/web/solent/` was rebuilt on 2026-12-06 with the placed labels; not reviewed.
 
 ## Earlier answers worth keeping
 
 - Coast hand traces and the hand-drawn Solent lettering are now general rules. Still special: "LTMA" (confirmed) and [reference/matz_overrides.yaml](reference/matz_overrides.yaml) (AIP free text). Also hand-set: the boxes excluding Northern Ireland, the Isle of Man and the Channel Islands (`airmap/aero/gb.py`); an empty NOTAM override list.
-- Whether the GitHub repository is public has not been checked (it matters for GitHub Pages).
+- The GitHub repository is public (organiser), so GitHub Pages is possible.
 - The "dashed airspace lines" asked about after the first print: none were dashed then; whether that question is settled by round 9 was not said.
 
 ## Next work
 
 Start with any review. Otherwise, in the order below unless the organiser says differently.
 
-- **Safety fixes: done, plan archived** ([docs/archive/SAFETY_FIXES.md](docs/archive/SAFETY_FIXES.md); results in PLAN 7.5). Organiser questions, each built with its default: (a) stop the build when under 50% of a source's checked count (fix 2), and print a count difference on every sheet until `EXPECTED` in `airmap/aero/sanity.py` is updated; (b) an unknown site kind is a magenta ring and "?" (fix 6); (c) check RAASAY and CAPE WRATH (SOUTH EAST) against the current chart, then record them in `reference/coast_checked.yaml`: both warn on every sheet that reaches them until then (fix 7); (d) the 150 mm² floor for naming airspace on a sheet; 600 was the old floor (fix 8); (e) an obstacle with no height is not drawn and is warned (fix 9). Also: look at the Farnborough test sheet (CTA 3 and CTA 6 not named, thin strips); the web viewer's warnings list only those in the tiled area. `aero-build` warns twice on the 2026-11-26 data (RAASAY, CAPE WRATH): correct until (c).
+- **Safety fixes: done, plan archived** ([docs/archive/SAFETY_FIXES.md](docs/archive/SAFETY_FIXES.md); results in PLAN 7.5). Organiser questions, each built with its default: (a) stop the build when under 50% of a source's checked count (fix 2), and print a count difference on every sheet until `EXPECTED` in `airmap/aero/sanity.py` is updated; (b) an unknown site kind is a magenta ring and "?" (fix 6); (c) check RAASAY and CAPE WRATH (SOUTH EAST) against the current chart, then record them in `reference/coast_checked.yaml`: both warn on every sheet that reaches them until then (fix 7); (d) the 150 mm² floor for naming airspace on a sheet; 600 was the old floor (fix 8); (e) an obstacle with no height is not drawn and is warned (fix 9). Answers are in the section above. The web viewer's warnings list only those in the tiled area. `aero-build` warns twice on the 2026-11-26 data (RAASAY, CAPE WRATH): correct until (c).
 - After the fixes, `aero-build` warns twice on the 2026-11-26 data (RAASAY, CAPE WRATH): that is correct until (c) is done. Rebuilding the review squares and the Solent PDF for a pixel comparison has not been done; the Solent sheet was redrawn (`resheet.py solent`) and has no airspace names missing.
 - Web map: fix anything from deployment first. Then national coverage: ground map in blocks with good joins; label-safe joins between tile blocks (today only an area of up to 20 × 48 zoom-12 tiles is seamless, `airmap/web/tilemath.py`); a sea background for empty blocks; airspace named inside, as `sheet_edges` does; water-name placement moved out of the aero-dependent ground build, so that an AIRAC change redraws tiles only.
 - Later, not now (organiser): 1:500,000 chart switched by zoom; airspace overlay for other maps (probably OS 1:50,000).
 - Phase 4 exit (PLAN 7, 8): rebuild on the 2026-12-24 AIRAC cycle; rebuild from scratch on a clean machine.
 - **Label placement** ([docs/LABELS.md](docs/LABELS.md), approved 2026-12-06; progress in its section 11): steps 0 to 11 are built and the QGIS-label fallback is removed (organiser, 2026-12-06). Sheets, review squares and tiles place every name except road numbers, river names and contour figures with the build's placer; not reviewed by the organiser. Graticule figures are hard limits and tier 1 problems are sheet warnings. National tiles are placed in blocks of 150 km that hold earlier labels fixed (tried only on Solent with small blocks). Left: a real national build to try; the older sheet programs (below, Tidy). A ground map built before 2026-12-06 must be rebuilt (it lacks `water_anchor`). Look at the Solent and Farnborough sheets first. What is left of the design is listed in LABELS.md section 12.
-- Sheet labels: POOLE BAY is now dropped on Solent (it only fitted under a graticule figure); an inside airspace name may print over a village name in tight airspace; aerodrome names are now allowed to overlap.
+- Sheet labels: POOLE BAY is dropped on Solent (it only fitted under a graticule figure; organiser: fine); an inside airspace name may print over a village name in tight airspace; aerodrome names are now allowed to overlap.
 - Open from round 5: rock ledges off Brook; unnamed dock roads at Portishead; Colwell Bay's name; Terrain 50 summits where VectorMap has no spot height.
 - Tidy: candidates B and C are removed (2026-12-06; A stays because D builds on it). Still to remove: the two older sheet programs `render/compare_sheet.py` and `aero_sheet.py`; `chart_sheet`, `sheet` and `tiles` borrow `Panels`, `add_map`, `add_label` and the page constants from them, and `chart_sheet` borrows `square_listing`, so move those first. Removing them is checked by the review squares and the Solent sheet coming out pixel-identical (`build/scratch/full.sh`, `diff.py`).
-- From earlier rounds: Rowridge masts unlit in the NATS data (organiser to check a current chart); village names (Shalcombe, Mottistone, Yafford); frequencies and squawk codes; railway and road order; new review squares (TMZ, wind farm, cable, microlight site); ICAO codes; CONTRIBUTING.md; the PLAN 7.3 chart checks.
+- From earlier rounds: village names (Shalcombe, Mottistone, Yafford); frequencies and squawk codes; railway and road order; new review squares (TMZ, wind farm, cable, microlight site); ICAO codes; CONTRIBUTING.md; the PLAN 7.3 chart checks.
 - Accepted oddities and limits are in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
 ## How to run
