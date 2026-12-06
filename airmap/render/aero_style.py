@@ -434,10 +434,8 @@ def style(lyr, name):
         dd.setProperty(QgsPalLayerSettings.Property.Size, QgsProperty.fromExpression(
             f"CASE WHEN \"category\" = 'disused' THEN {LABEL_PT['disused']} "
             f"ELSE {LABEL_PT['aerodrome']} END"))
-        dd.setProperty(QgsPalLayerSettings.Property.Bold,
-                       QgsProperty.fromExpression("\"category\" <> 'disused'"))
-        dd.setProperty(QgsPalLayerSettings.Property.Italic,
-                       QgsProperty.fromExpression("\"category\" = 'disused'"))
+        # Disused sites are named like a VRP, without the box: bold, upright (organiser,
+        # round 12; they were italic).
         _color_by(s, f"CASE WHEN \"category\" = 'military' THEN {S.rgb(AC['government'])} "
                      f"WHEN \"category\" = 'disused' THEN {S.rgb(AC['disused'])} "
                      f"ELSE {S.rgb(AC['civil'])} END")

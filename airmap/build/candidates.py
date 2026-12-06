@@ -770,8 +770,32 @@ def cas_label_strips(b):
                  (min(xs), min(ys), max(xs), max(ys)))]
 
 
+DUAL_NEAR_M = 30.0   # a Zoomstack road this near an Open Roads dual carriageway is one
+
+
+def mark_dual(rows, b):
+    """Zoomstack roads carry no carriageway form; Open Roads does. Split each road at
+    the dual carriageways of Open Roads and mark the parts on them `dual`."""
+    path = next(ROADS_DIR.rglob("*.gpkg"))
+    dual = [g for a, g in read(path, "road_link", b,
+                               "form_of_way IN ('Collapsed Dual Carriageway')",
+                               fields=["form_of_way"])]
+    if not dual:
+        return rows
+    near = unary_union([g.buffer(DUAL_NEAR_M, quad_segs=2) for g in dual])
+    out = []
+    for a, g in rows:
+        if a["cls"] == "minor":
+            out.append((a, g))
+            continue
+        for is_dual, part in ((True, g.intersection(near)), (False, g.difference(near))):
+            out += [({**a, "dual": is_dual}, p) for p in G.lines(part)]
+    return out
+
+
 def candidate_d(b, clip, landmarks=None):
     out = candidate_a(b, clip)
+    out["road"] = mark_dual(out["road"], b)
     out["urban"] = vmd_urban(b, clip, villages=True)
     towns = [g for _, g in out["urban"] if g.area >= TOWN_M2]   # village roads stay
     out["road"] += named_roads(b, clip, towns)

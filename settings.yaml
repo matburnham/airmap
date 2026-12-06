@@ -86,8 +86,8 @@ ground:
     edge_mm: 0.12                  # ringed black (organiser, round 4)
   road:
     width_mm: {motorway: 0.85, primary: 0.75, a: 0.62, b: 0.48, minor: 0.3}
-    dual_extra_mm: 0.2
-    dual_sliver_mm: 0.12           # white line down a dual carriageway (organiser, round 11)
+    dual_extra_mm: 0.5
+    dual_sliver_mm: 0.15           # white line down a dual carriageway (organiser, round 11)
     casing_extra_mm: 0.25          # both edges together
     number_pt: 5.5                 # in the road's colour (organiser, round 1)
     number_halo_mm: 0.5
@@ -96,7 +96,7 @@ ground:
   roundabout:                      # larger than life, to read (organiser, rounds 1, 2)
     ring_mm: 1.53                  # 15% smaller (organiser, round 11)
     ring_edge_mm: 0.15
-    hole_mm: 0.45                  # transparent centre where a lesser road joins
+    hole_mm: 0.22                  # transparent centre where a lesser road joins
   cliff:
     tooth_mm: 0.7
     tooth_every_mm: 1.6

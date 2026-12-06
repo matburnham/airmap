@@ -4,7 +4,7 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 ## Where we are
 
-- Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 and 10 built, **not yet reviewed** (round 10 is in PLAN 7.5: nine review notes, Solent sheet rebuilt). Phase 4 started: `airmap sheet`.
+- Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 to 12 built, **not yet reviewed** (rounds 10 to 12 are in PLAN 7.5; Solent sheet rebuilt after each). Phase 4 started: `airmap sheet`.
 - Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built; Solent region tiles in `build/web/solent/`. Tried with the compose file on this machine and a headless browser; **not deployed, not reviewed** (PLAN 7.5).
 - 170 tests pass (no new tests for round 10). QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
 - `build/aero/` and `build/sheet/solent.pdf` are current with the code; the review squares in `build/chart/` predate the ground-geometry site circle (they should look the same).
@@ -18,6 +18,13 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 4. Look at `build/sheet/solent.pdf`: dashed class D edges, circle sizes, the "VRP" boxes at Beaulieu and Stoney Cross. Should class E (Farnborough CTA) stay solid? Should the heliport circle change?
 5. From round 8: ATZs at Lee-on-Solent; SOLENT CTA 3500' and FARNBOROUGH CTA named inside.
 6. Confirm the split of rules between `settings.yaml` and the code, and how far to go in making this available to others ([docs/DECISIONS.md](docs/DECISIONS.md)).
+
+## Round 10 to 12 follow-ups
+
+- Look at the Solent sheet for: roundabout holes (rule is our guess at the OS one), dual carriageway width, extra runways at other aerodromes (74 added nationally; duplicates not checked), ICAO codes, glider-site names in busy areas, "SOLENT CTA" names inside CTRs, label direction on steep lines (only the Solent sheet seen).
+- No tests were added for rounds 10 to 12 (services, minor runways, `mark_dual`, `above_names`, roundabout holes).
+- Tiles (`airmap tiles`) were not rebuilt after these rounds: `build/web/solent/` is stale.
+- Candidate D rebuilds are needed for other review squares too (`compare-build`), for dual carriageways and services.
 
 ## Earlier answers worth keeping
 

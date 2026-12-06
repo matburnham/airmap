@@ -95,7 +95,7 @@ DECLARED = {
     "ground.road.number_min_road_mm": _num(0.0, 200.0),
     "ground.roundabout.ring_mm": SYMBOL,
     "ground.roundabout.ring_edge_mm": LINE,
-    "ground.roundabout.hole_mm": SYMBOL,
+    "ground.roundabout.hole_mm": _num(0.1, 3.0),
     "ground.road.dual_sliver_mm": LINE,
     "ground.cliff.tooth_mm": SYMBOL,
     "ground.cliff.tooth_every_mm": GAP,
