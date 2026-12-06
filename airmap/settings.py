@@ -197,6 +197,17 @@ DECLARED = {
     "air.vrp.box_pad_mm": _nums(2, 0.0, 5.0),
     "air.vrp.tag_mm": _num(0.0, 5.0),
     "air.vrp.leader_mm": LINE,
+    # ---- label placement
+    "labels.placed_by_build": Spec("words"),
+    "labels.cell_mm": _num(0.1, 1.0),
+    "labels.frame_clear_mm": _num(0.0, 5.0),
+    "labels.margin_mm": _num(0.0, 50.0),
+    **_many("labels.weights", _num(0.0, 100.0),
+            "airspace symbol line built_up minor strip land label"),
+    **_many("labels.reach", _num(0.0, 30.0), "symbol town village water"),
+    "labels.distance_cost": _num(0.0, 20.0),
+    "labels.order_cost": _num(0.0, 5.0),
+    "labels.leader_min_mm": _num(0.0, 10.0),
     # ---- sheet layout
     "sheet.margin_mm": _num(6.0, 25.0),
     "sheet.strip_landscape_mm": _num(16.0, 60.0),

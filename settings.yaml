@@ -246,6 +246,31 @@ air:
     tag_mm: 1.1                    # "VRP" stands this far above the box
     leader_mm: 0.25
 
+# ---------------------------------------------------------------- label placement
+# The placer in airmap/labels (docs/LABELS.md). Distances are paper millimetres.
+labels:
+  placed_by_build: []              # kinds drawn where the placer put them: vrp, ...
+  cell_mm: 0.25                    # grid of the cost map
+  frame_clear_mm: 1.5              # a label keeps this far inside the frame
+  margin_mm: 10.0                  # what is read beyond the frame
+  weights:                         # cost per mm2 of label over each kind of thing
+    airspace: 10.0                 # airspace edges, bands, ATZ dots, P/R/D lines
+    symbol: 8.0                    # symbols other than the must-show ones
+    line: 3.0                      # motorway, A road, railway, power line, coast
+    built_up: 1.5                  # docks and towns
+    minor: 0.5                     # woodland, minor roads, rivers
+    strip: 2.0                     # where airspace names run
+    land: 0.15                     # land, for names of water
+    label: 20.0                    # another label (a tier 1 overlap)
+  reach:                           # how far a label may move from its feature
+    symbol: 6.0
+    town: 6.0
+    village: 3.0
+    water: 10.0
+  distance_cost: 3.0               # per mm moved further out
+  order_cost: 0.2                  # per step down the list of positions
+  leader_min_mm: 2.0               # a VRP box this far from its marker is joined to it
+
 # ---------------------------------------------------------------- the printed sheet
 sheet:
   margin_mm: 6.0                   # the printer's margin (Phase 0 trial); not less

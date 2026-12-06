@@ -1,0 +1,35 @@
+"""What the placer works with (docs/LABELS.md 4.2): labels, their tiers and positions."""
+from dataclasses import dataclass, field
+
+# Tier 1: an aeronautical fact a pilot needs, never dropped. 2: navigation. 3: detail.
+MUST, NAVIGATION, DETAIL = 1, 2, 3
+
+
+@dataclass
+class Candidate:
+    """One position of a label: the box it fills on the page (x0, y0, x1, y1, mm), its cost
+    for where it sits, and a leader line (x0, y0, x1, y1) from the feature to the box, if any."""
+    box: tuple
+    cost: float = 0.0
+    leader: tuple = None
+    note: str = ""
+
+
+@dataclass
+class Label:
+    id: str
+    kind: str                       # vrp, town, village, water, aerodrome, ...
+    text: str
+    tier: int
+    anchor: tuple                   # the feature's point on the page (mm)
+    candidates: list = field(default_factory=list)
+    attrs: dict = field(default_factory=dict)
+    style: str = ""                 # key of labels.formats
+    # What the solver decides
+    chosen: Candidate = None
+    overlap: bool = False           # placed over another tier 1 label, as a last resort
+    dropped: str = ""               # why it was not placed
+
+    @property
+    def placed(self):
+        return self.chosen is not None
