@@ -95,8 +95,6 @@ ground:
   roundabout:                      # larger than life, to read (organiser, rounds 1, 2)
     ring_mm: 1.8
     ring_edge_mm: 0.15
-    hole_mm: 0.7
-    hole_edge_mm: 0.12
   cliff:
     tooth_mm: 0.7
     tooth_every_mm: 1.6
@@ -109,10 +107,10 @@ ground:
     village_pt: 5
     halo_mm: 0.4
   water_name:                      # bays and lakes, blue italic
-    pt: 6
+    pt: 5.2
     wrap_chars: 10
-    char_mm: 1.04                  # width of a character, to find room for a name
-    line_mm: 2.64
+    char_mm: 0.9                   # width of a character, to find room for a name
+    line_mm: 2.3 
     halo_mm: 0.3
   sea_name:                        # large waters, spaced capitals (organiser, round 3)
     pt: 9
@@ -146,8 +144,8 @@ air:
     tmz: [190, 40, 140, 170]
     rmz: [90, 80, 185, 170]
     atz: [145, 41, 88, 255]        # organiser, round 1
-    surface_tint: [150, 110, 170, 58]   # controlled airspace to the ground, and ATZs
-    matz_fill: [110, 100, 190, 42]
+    surface_tint: [150, 110, 170, 78]   # controlled airspace to the ground, and ATZs
+    matz_fill: [110, 100, 190, 60]
     wind_farm: [110, 100, 190, 60]
   # Tint bands inside controlled airspace by class (round 4: darker, more transparent).
   # The legend has no class C: drawn as D until decided otherwise.
@@ -206,6 +204,7 @@ air:
     width_mm: 0.45                 # white on a filled field (organiser, round 4)
     edge_mm: 0.15                  # in the aerodrome's colour (organiser, round 6)
     off_field_width_mm: 1.0
+    minor_width_mm: 0.5            # further runways, in the aerodrome's colour (round 10)
   field:
     fill_alpha: 85
     edge_mm: 0.3

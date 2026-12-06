@@ -43,6 +43,8 @@ class Aerodrome:
     sheets: list = field(default_factory=list)
     remarks: str = ""
     osm_runways: list = field(default_factory=list)
+    minor_runways: list = field(default_factory=list)   # further OSM runways, drawn thin
+    heli: bool = False        # a helicopter site (CSV HELI), whatever its category
 
 
 def _dist(a, b):
@@ -144,7 +146,7 @@ def parse_csv(path=None):
                                      r["UK Location Indicators - UK AIP GEN 2.4"].strip(),
                                      float(elev) if re.fullmatch(r"-?\d+(\.\d+)?", elev) else None,
                                      ["csv"], [], [s for s in SHEETS if r.get(s, "").strip()],
-                                     r.get("REMARKS", "").strip())))
+                                     r.get("REMARKS", "").strip(), heli=typ == "HELI")))
     return out
 
 
@@ -190,6 +192,7 @@ def combine(aixm_ads=None, csv_rows=None):
             used.add(id(c))
             x.sources.append("csv")
             x.sheets = c.sheets
+            x.heli = c.heli
             if c.category == "military":
                 x.category = "military"
             report["aixm_matched"].append(f"{x.name} = {c.name}")
@@ -346,3 +349,31 @@ def add_osm_runways(ads, lines=None):
             a.sources.append("osm")
     rep["attached"] = dict(rep["attached"])
     return rep
+
+
+SAME_RUNWAY_DEG = 0.0025   # about 200 m: an OSM line this close to a known runway is it
+
+
+def add_minor_runways(ads, lines):
+    """The other runways of an aerodrome that has some (grass, or hard but not in AIXM):
+    the chart draws them in the aerodrome's colour, not white (organiser, round 10).
+    OSM lines of OSM_RUNWAY_MIN_M or more, within OSM_RUNWAY_M of the nearest aerodrome
+    with runways, and not the same as one it has. Returns the number attached."""
+    cands = [a for a in ads if a.runways and a.category != "heliport"]
+    n = 0
+    for _, g in lines:
+        if GEOD.geometry_length(g) < OSM_RUNWAY_MIN_M:
+            continue
+        m = g.interpolate(0.5, normalized=True)
+        near = [(d, a) for a in cands
+                if abs(a.lat - m.y) < 0.03 and abs(a.lon - m.x) < 0.05
+                and (d := _dist((a.lon, a.lat), (m.x, m.y))) <= OSM_RUNWAY_M]
+        if not near:
+            continue
+        a = min(near, key=lambda da: da[0])[1]
+        if any(r.hausdorff_distance(g) < SAME_RUNWAY_DEG
+               for r in [*a.runways, *a.minor_runways]):
+            continue
+        a.minor_runways.append(g)
+        n += 1
+    return n

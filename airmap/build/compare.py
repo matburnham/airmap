@@ -7,7 +7,7 @@ from airmap.paths import BUILD
 from airmap.build import candidates as C
 from airmap.build import terrain
 from airmap.build.area import Area
-from airmap.build.gio import write
+from airmap.build.gio import read, write
 from airmap.fetch.common import log
 from airmap.reference.mapwarper import load_squares
 
@@ -49,6 +49,8 @@ def build_area(area, cands=None, skip_terrain=False):
             kind, schema = C.SCHEMA[name]
             counts[name] = write(d / f"{c}.gpkg", name, kind, 27700, rows, schema)
         log(f"{area.id} {c}: {counts} ({time.time() - t0:.0f} s)")
+        if c == "D":
+            classify_services(area, d)
 
 
 def build_landmarks(area, d):
@@ -91,3 +93,34 @@ def dedupe(rows, area, metres=300):
         near.append((x, y))
         kept.append((a, g))
     return kept
+
+
+SERVICES_ROAD_M = 250.0                     # a service area lies this near its road
+SERVICES_ROADS = ("motorway", "primary", "a")   # others are not shown
+
+
+def classify_services(area, d):
+    """Services take the class of the best road within SERVICES_ROAD_M ('services_motorway',
+    'services_primary', 'services_a'), and are dropped on lesser roads: not every service
+    area is on a motorway (organiser, round 10)."""
+    from pyproj import Transformer
+    from shapely.geometry import Point
+    from shapely.ops import transform
+    from shapely.strtree import STRtree
+    src = d / "landmarks.gpkg"
+    pts = list(read(src, "point"))
+    roads = [(a["cls"], g) for a, g in read(d / "D.gpkg", "road") if a["cls"] in SERVICES_ROADS]
+    tree = STRtree([g for _, g in roads])
+    to_m = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True).transform
+    kept = []
+    for a, g in pts:
+        if a["cls"] != "services":
+            kept.append((a, g))
+            continue
+        near = tree.query(transform(to_m, g).buffer(SERVICES_ROAD_M), predicate="intersects")
+        best = min((SERVICES_ROADS.index(roads[int(i)][0]) for i in near), default=None)
+        if best is not None:
+            kept.append(({**a, "cls": "services_" + SERVICES_ROADS[best]}, g))
+    log(f"{area.id} services: {sum(a['cls'] == 'services' for a, _ in pts)} found, "
+        f"{sum(a['cls'].startswith('services_') for a, _ in kept)} on main roads")
+    write(src, "point", "Point", 4326, kept, {"cls": str, "name": str, "ref": str, "surface": str})

@@ -66,23 +66,52 @@ def inner_names(regions, label_lines, label_points, frame, avoid=()):
             continue
         if any(region.contains(p) and inside.contains(p) for p in label_points):
             continue
-        key = a["label"]
-        text = {"label": key, "name": bands.short_name(a["name"]), "cls": a["cls"],
-                "limits": key.split(" ", 1)[1] if " " in key else key}
-        # On one line, or else on two, which takes less width.
-        one = (NAME_CHAR_MM * (len(text["name"]) + len(text["limits"]) + 1) + NAME_EXTRA_MM,
-               NAME_HIGH_MM)
-        two = (NAME_CHAR_MM * max(len(text["name"]), len(text["limits"])) + NAME_EXTRA_MM,
-               STACKED_HIGH_MM)
-        for stacked, (w, h), shape in ((s, size, seen.difference(a_) if a_ else seen)
-                                       for a_ in [*avoid, None]
-                                       for s, size in enumerate((one, two))):
-            places = (room_for(p, w * M_PER_MM, h * M_PER_MM)
-                      for p in sorted(bands._polys(shape), key=lambda p: -p.area))
-            at = next((p for p in places if p is not None), None)
+        at = _place(a["label"], a["name"], a["cls"], seen, avoid)
+        if at is not None:
+            out.append(at)
+    return out
+
+
+def _place(key, name, cls, seen, avoid):
+    """(attrs, Point) for a name on the ground `seen`, or None: on one line, or else on
+    two, which takes less width; clear of `avoid` where there is room."""
+    text = {"label": key, "name": bands.short_name(name), "cls": cls,
+            "limits": key.split(" ", 1)[1] if " " in key else key}
+    one = (NAME_CHAR_MM * (len(text["name"]) + len(text["limits"]) + 1) + NAME_EXTRA_MM,
+           NAME_HIGH_MM)
+    two = (NAME_CHAR_MM * max(len(text["name"]), len(text["limits"])) + NAME_EXTRA_MM,
+           STACKED_HIGH_MM)
+    for stacked, (w, h), shape in ((s, size, seen.difference(a_) if a_ else seen)
+                                   for a_ in [*avoid, None]
+                                   for s, size in enumerate((one, two))):
+        places = (room_for(p, w * M_PER_MM, h * M_PER_MM)
+                  for p in sorted(bands._polys(shape), key=lambda p: -p.area))
+        at = next((p for p in places if p is not None), None)
+        if at is not None:
+            return {**text, "stacked": bool(stacked)}, at
+    return None
+
+
+def above_names(rows, frame, avoid=()):
+    """[(attrs, Point)]: the airspace stacked directly on a control zone, named inside
+    the zone (the zone's own edge names it only as far as its top). rows: [(attrs,
+    polygon)] of the `cas` airspace on the sheet, in metres."""
+    out = []
+    inside = frame.buffer(-FRAME_CLEAR_MM * M_PER_MM, join_style="mitre")
+    for z, zone in rows:
+        if z["type"] != "CTR" or not z["upper_ft"]:
+            continue
+        for a in {r["label"]: r for r, _ in rows if r["lower_ft"] == z["upper_ft"]
+                  and r["type"] != "CTR"}.values():
+            seen = unary_union([g for r, g in rows if r["label"] == a["label"]
+                                and r["lower_ft"] == z["upper_ft"]]) \
+                .intersection(zone).intersection(inside)
+            if seen.area < INNER_MIN_MM2 * M_PER_MM ** 2:
+                continue
+            at = _place(a["label"], a["name"], (a["classes"] or "").split(",")[0], seen,
+                        avoid)
             if at is not None:
-                out.append(({**text, "stacked": bool(stacked)}, at))
-                break
+                out.append(at)
     return out
 
 
@@ -159,7 +188,8 @@ def build(area, half_h, keep_clear, aero, places, out):
     # Leave clear every name if there is room, otherwise at least the towns.
     avoid = [unary_union([symbols] + [r for rank, r in named if rank <= worst])
              for worst in (9, 2)] + [symbols]
-    names = inner_names(on_sheet("cas_region"),
+    cas = [(a, g) for a, g in on_sheet("airspace") if a["layer"] == "cas"]
+    names = above_names(cas, frame, avoid) + inner_names(on_sheet("cas_region"),
                         [g for _, g in on_sheet("cas_label_line")],
                         [Point(g.centroid) for _, g in on_sheet("cas_label_point")], frame,
                         avoid)

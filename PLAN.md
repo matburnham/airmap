@@ -667,6 +667,16 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Web map: zoom 12 sufficient for now. Asked for the trade-offs (tiles, raster or vector, single QGIS file, PMTiles, Hetzner CX33 or Cloudflare, data for PDFs, projections): [docs/WEB.md](docs/WEB.md). Its recommendations are not yet decisions. Found: the 1 NM site circle is a fixed paper size and must be drawn on the ground before national tiles.
 - Follow-up (same day): raster tiles agreed ("I think I agree"). About 5 GB on the server for PDFs from national layers is acceptable, smaller preferred. Undecided about PMTiles (recommendation given for a Docker container on the CX33). Later, not now: a 1:500,000 chart switched by zoom, and airspace over other maps (probably OS 1:50,000).
 
+**Round 10 (organiser, 2026-12-06)**, built on the Solent sheet, awaiting review:
+- Bembridge's circle is the 1 NM glider ring (it is a glider site); Sandown is only a training-aerodrome mark in ENR 5.5, so it had no ring. It now has the minor-aerodrome circle: an aerodrome with an OSM field but no hard runway keeps the circle (before, a field replaced it).
+- Roundabouts: the white centre dot removed (`hole_mm` settings gone).
+- Fleetlands (CSV type HELI, MILITARY) shows the heliport H in the government colour (`heli` flag on `aerodrome`).
+- CTR and MATZ shades deeper: `surface_tint` alpha 58 to 78, `matz_fill` 42 to 60. Bay names 6 to 5.2 pt.
+- Services take the colour of the road they are on (within 250 m: motorway, primary, A) and are not shown on other roads (`classify_services`, `airmap/build/compare.py`; classes `services_motorway`, etc.).
+- Other runways: OSM runways of 300 m or more at an aerodrome that has runways, not already known, are drawn thin in the aerodrome's colour (`minor` in the `runway` layer, `air.runway.minor_width_mm`). Grass strips at aerodromes with none are still not drawn.
+- Glider sites on their own are named ("THE PARK", from "THE PARK GLIDER SITE, KINGSTON DEVERILL, WILTS (W)"); before, only the winch figure was printed.
+- Southampton CTR D 2000'-5500': the data had it (SOLENT CTA 2) but it was named only on a far edge. Airspace stacked directly on a CTR is now named inside the CTR (`above_names` in `sheet_edges.py`). Not checked against the earlier chart the organiser has.
+
 **Web map built for a region (2026-12-05/06).** Organiser: go ahead with the fixes; the CX33 runs Dokploy, with Traefik in front of the containers; a docker-compose file is wanted.
 - The 1 NM site circle is ground geometry (`site_ring` in the aero build). The Solent sheet changed by 262 pixels at 150 dpi, all within the area holding sites.
 - `airmap tiles` ([airmap/web/](airmap/web/)): builds the ground map of a box, draws zoom 12 at a resolution set by latitude, averages zooms 8 to 11 from it, writes MBTiles, PMTiles and a viewer page carrying the notices. Solent region (-2.2,50.5,-0.7,51.2): ground map about 6 min, tiles under 15 s, 392 tiles, 6.6 MB.

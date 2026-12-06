@@ -321,7 +321,9 @@ def run(log=print):
 
     ads, adrep = AD.combine()
     ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]
-    adrep["osm_runways"] = AD.add_osm_runways(ads)
+    osm_lines = AD.osm_runway_lines()
+    adrep["osm_runways"] = AD.add_osm_runways(ads, osm_lines)
+    adrep["minor_runways"] = AD.add_minor_runways(ads, osm_lines)
     fl = AD.fields(ads)
     with_field = {id(a) for a, _ in fl}
     write(gpkg, "field", "Polygon", 4326,
@@ -332,17 +334,21 @@ def run(log=print):
           [({"name": a.name, "category": a.category, "icao": a.icao,
              "elevation_ft": int(a.elevation_ft) if a.elevation_ft is not None else None,
              "sources": "+".join(a.sources), "has_runways": bool(a.runways),
-             "has_field": id(a) in with_field},
+             "has_field": id(a) in with_field, "heli": a.heli},
             Point(a.lon, a.lat)) for a in ads],
           {"name": str, "category": str, "icao": str, "elevation_ft": int, "sources": str,
-           "has_runways": bool, "has_field": bool})
+           "has_runways": bool, "has_field": bool, "heli": bool})
     outline = {id(a): g for a, g in fl}
     write(gpkg, "runway", "Line", 4326,
           [({"aerodrome": a.name, "category": a.category,
-             "source": "osm" if "osm" in a.sources else "aixm", "on_field": on}, part)
-           for a in ads for r in a.runways
-           for on, part in AD.split_by_field(r, outline.get(id(a)))],
-          {"aerodrome": str, "category": str, "source": str, "on_field": bool})
+             "source": "osm" if "osm" in a.sources else "aixm", "on_field": on,
+             "minor": minor}, part)
+           for a in ads
+           for minor, rs in ((False, a.runways), (True, a.minor_runways)) for r in rs
+           for on, part in (AD.split_by_field(r, outline.get(id(a))) if not minor
+                            else [(False, r)])],
+          {"aerodrome": str, "category": str, "source": str, "on_field": bool,
+           "minor": bool})
     report["aerodromes"] = {"by_category": dict(Counter(a.category for a in ads)), **adrep}
 
     obs = list(obstacles.parse(issues=issues))
@@ -494,7 +500,9 @@ def _markdown(r):
           f"- Near but different (kept both): {'; '.join(ad['name_conflicts'])}",
           f"- Field outlines from OSM: {ad['fields']}",
           f"- OSM runway patterns (hard surfaces, within {AD.OSM_RUNWAY_M:.0f} m): "
-          f"{ad['osm_runways']}", ""]
+          f"{ad['osm_runways']}",
+          f"- further OSM runways drawn thin at aerodromes with runways: "
+          f"{ad['minor_runways']}", ""]
     o = r["obstacles"]
     L += ["## Obstacles", "", f"Points (GB, cranes excluded): {o['points']}",
           f"Wind farms: {o['wind_farms']} ({o['major_wind_farms']} with 10+ turbines)", "",

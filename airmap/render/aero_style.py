@@ -328,7 +328,14 @@ def style(lyr, name):
             sym.symbolLayer(0).setRenderingPass(0)
             sym.symbolLayer(1).setRenderingPass(1)
             return sym
-        items = [(f"on field {label}", f"\"on_field\" AND {expr}", edged(col))
+        # Further runways: thin, in the aerodrome's colour (organiser, round 10).
+        items = [(f"minor {label}", f"\"minor\" AND {expr}",
+                  QgsLineSymbol([S.line(col, get("air.runway.minor_width_mm"),
+                                        cap=Qt.PenCapStyle.FlatCap)]))
+                 for label, expr, col in [
+                     ("military", "\"category\" = 'military'", AC["government"]),
+                     ("other", "\"category\" <> 'military'", AC["civil"])]]
+        items += [(f"on field {label}", f"NOT \"minor\" AND \"on_field\" AND {expr}", edged(col))
                  for label, expr, col in [
                      ("military", "\"category\" = 'military'", AC["government"]),
                      ("other", "\"category\" <> 'military'", AC["civil"])]]
@@ -336,7 +343,7 @@ def style(lyr, name):
                 ("civil", "\"category\" IN ('licensed','unlicensed')", AC["civil"]),
                 ("government", "\"category\" = 'military'", AC["government"]),
                 ("disused", "\"category\" = 'disused'", AC["disused"])]:
-            items.append((label, f"{expr} AND NOT \"on_field\"",
+            items.append((label, f"NOT \"minor\" AND {expr} AND NOT \"on_field\"",
                           QgsLineSymbol([S.line(col, get("air.runway.off_field_width_mm"),
                                                cap=Qt.PenCapStyle.FlatCap)])))
         renderer = S.rules(items)
@@ -367,6 +374,15 @@ def style(lyr, name):
         heli.setStrokeWidth(get("air.heliport.edge_mm"))
         hf = QgsFontMarkerSymbolLayer(FONT_C, "H", get("air.heliport.letter_mm"), AC["civil"])
         hf.setFontStyle("Bold")
+        # A military helicopter site: the same H in the government colour.
+        mheli = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
+                                           get("air.heliport.circle_mm"))
+        mheli.setColor(QColor(255, 255, 255))
+        mheli.setStrokeColor(AC["government"])
+        mheli.setStrokeWidth(get("air.heliport.edge_mm"))
+        mhf = QgsFontMarkerSymbolLayer(FONT_C, "H", get("air.heliport.letter_mm"),
+                                       AC["government"])
+        mhf.setFontStyle("Bold")
         dis = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
                                          get("air.disused.circle_mm"))
         dis.setColor(QColor(255, 255, 255, 0))
@@ -375,14 +391,17 @@ def style(lyr, name):
         dis.setStrokeStyle(Qt.PenStyle.DashLine)
         lyr.setRenderer(_rule_symbols([
             ("heliport", "\"category\" = 'heliport'", [heli, hf]),
-            ("minor civil", "\"category\" IN ('licensed','unlicensed') AND NOT \"has_runways\" AND NOT \"has_field\"",
+            ("military heliport", "\"category\" = 'military' AND \"heli\" AND NOT \"has_runways\"",
+             [mheli, mhf]),
+            # A field with no hard runway keeps the minor-aerodrome circle (Sandown).
+            ("minor civil", "\"category\" IN ('licensed','unlicensed') AND NOT \"has_runways\"",
              disc(AC["civil"])),
-            ("minor government", "\"category\" = 'military' AND NOT \"has_runways\" AND NOT \"has_field\"",
+            ("minor government", "\"category\" = 'military' AND NOT \"heli\" AND NOT \"has_runways\"",
              disc(AC["government"])),
             ("disused", "\"category\" = 'disused' AND NOT \"has_runways\"", [dis]),
             # Drawn by the runway layer; an invisible symbol so the label is placed
             # (QGIS does not label features that no rule renders).
-            ("drawn elsewhere", "\"category\" NOT IN ('heliport','disused') AND (\"has_runways\" OR \"has_field\")",
+            ("drawn elsewhere", "\"category\" NOT IN ('heliport','disused') AND \"has_runways\"",
              [_invisible()]),
             ("disused with runways", "\"category\" = 'disused' AND \"has_runways\"", [_invisible()]),
         ], fill=False))
@@ -409,7 +428,7 @@ def style(lyr, name):
         dd.setProperty(QgsPalLayerSettings.Property.LabelDistance, QgsProperty.fromExpression(
             f"CASE WHEN \"has_runways\" THEN {gap} "
             f"WHEN \"category\" = 'disused' THEN {disused} "
-            f"WHEN \"category\" = 'heliport' OR \"has_field\" THEN {gap} "
+            f"WHEN \"category\" = 'heliport' OR \"heli\" THEN {gap} "
             f"ELSE {minor} END"))
         dd.setProperty(QgsPalLayerSettings.Property.Size, QgsProperty.fromExpression(
             f"CASE WHEN \"category\" = 'disused' THEN {LABEL_PT['disused']} "
@@ -451,7 +470,10 @@ def style(lyr, name):
         # altitude; T/U marks at training/unusual-activity aerodromes.
         expr = ("CASE WHEN \"kind\" = 'glider' AND \"at_aerodrome\" THEN 'G' || "
                 "coalesce(nullif(\"winch_label\", ''), '') "
-                "WHEN \"kind\" = 'glider' THEN nullif(\"winch_label\", '') "
+                # A site on its own is named, without 'glider site' and the county
+                # (organiser, round 10: The Park).
+                "WHEN \"kind\" = 'glider' THEN trim(upper(regexp_replace(\"name\", "
+                "'( GLIDER SITE|,).*$', ''))) || coalesce('\\n' || nullif(\"winch_label\", ''), '') "
                 "WHEN \"kind\" = 'hang_glider' THEN coalesce(\"elevation_ft\" || '\\n', '') "
                 "|| \"winch_label\" "
                 "WHEN \"kind\" = 'aerodrome_mark' THEN trim(CASE WHEN \"training\" THEN 'T' "

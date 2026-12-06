@@ -4,9 +4,9 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 ## Where we are
 
-- Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 round 9 built, **not yet reviewed**. Phase 4 started: `airmap sheet`.
+- Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 and 10 built, **not yet reviewed** (round 10 is in PLAN 7.5: nine review notes, Solent sheet rebuilt). Phase 4 started: `airmap sheet`.
 - Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built; Solent region tiles in `build/web/solent/`. Tried with the compose file on this machine and a headless browser; **not deployed, not reviewed** (PLAN 7.5).
-- 170 tests pass. QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
+- 170 tests pass (no new tests for round 10). QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
 - `build/aero/` and `build/sheet/solent.pdf` are current with the code; the review squares in `build/chart/` predate the ground-geometry site circle (they should look the same).
 - Commits are local: check `git status -sb` before assuming `origin/main` has them.
 

@@ -334,12 +334,7 @@ def style(lyr, name):
             outer.setColor(C[cls])
             outer.setStrokeColor(C["casing"])
             outer.setStrokeWidth(get("ground.roundabout.ring_edge_mm"))
-            hole = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
-                                              get("ground.roundabout.hole_mm"))
-            hole.setColor(QColor(255, 255, 255))
-            hole.setStrokeColor(C["casing"])
-            hole.setStrokeWidth(get("ground.roundabout.hole_edge_mm"))
-            items.append((cls, f"\"cls\" = '{cls}'", QgsMarkerSymbol([outer, hole])))
+            items.append((cls, f"\"cls\" = '{cls}'", QgsMarkerSymbol([outer])))
         lyr.setRenderer(rules(items))
     elif name == "cliff":
         # Teeth along the cliff top, pointing down the face (to the right of the line).
@@ -413,15 +408,19 @@ def style(lyr, name):
             {"name": "diamond", "size": str(get("ground.landmark.diamond_mm")),
              "color": text_rgb(C["landmark"]),
              "outline_color": "255,255,255", "outline_width": "0.15"})
-        # Motorway services: blue diamond with a white S (organiser, round 1).
-        sd = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Diamond,
-                                        get("ground.landmark.services_mm"))
-        sd.setColor(C["motorway"].darker(130))
-        sd.setStrokeColor(QColor(255, 255, 255))
-        sd.setStrokeWidth(0.15)
-        letter = QgsFontMarkerSymbolLayer(FONT_C, "S", get("ground.landmark.services_letter_mm"),
-                                          QColor(255, 255, 255))
-        letter.setFontStyle("Bold")
+        # Services: a diamond with a white S in the colour of the road they are on
+        # (organiser, rounds 1 and 10).
+        def services(road):
+            sd = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Diamond,
+                                            get("ground.landmark.services_mm"))
+            sd.setColor(C[road].darker(130))
+            sd.setStrokeColor(QColor(255, 255, 255))
+            sd.setStrokeWidth(0.15)
+            letter = QgsFontMarkerSymbolLayer(FONT_C, "S",
+                                              get("ground.landmark.services_letter_mm"),
+                                              QColor(255, 255, 255))
+            letter.setFontStyle("Bold")
+            return QgsMarkerSymbol([sd, letter])
         # Lighthouses and windmills: symbols after the legend, no text (organiser, round 4).
         drawn = [(k, f"\"cls\" = '{k}'",
                   QgsMarkerSymbol([svg(f"{k}.svg", LANDMARK_MM, C["ink"], False)]))
@@ -430,10 +429,11 @@ def style(lyr, name):
         square = QgsMarkerSymbol.createSimple(
             {"name": "square", "size": str(get("ground.landmark.power_station_mm")),
              "color": text_rgb(C["ink"]), "outline_style": "no"})
-        lyr.setRenderer(rules([("services", "\"cls\" = 'services'", QgsMarkerSymbol([sd, letter])),
+        lyr.setRenderer(rules([*[(f"services_{r}", f"\"cls\" = 'services_{r}'", services(r))
+                                for r in ("motorway", "primary", "a")],
                                *drawn,
                                ("power", "\"cls\" = 'power_station'", square),
-                               ("other", "\"cls\" NOT IN ('services','lighthouse','windmill',"
+                               ("other", "\"cls\" NOT LIKE 'services%' AND \"cls\" NOT IN ('lighthouse','windmill',"
                                 "'power_station')", dia)]))
         abbrev = ("map_get(map('racecourse',"
                   "'Racecourse','hill_figure','Hill fig','hill_fort','Fort',"
