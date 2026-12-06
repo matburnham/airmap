@@ -217,8 +217,12 @@ def rule_labels(lyr, settings):
 
 
 def road_symbol(col, w, dual_extra=0.0):
-    return QgsLineSymbol([line(C["casing"], w + get("ground.road.casing_extra_mm") + dual_extra),
-                          line(col, w + dual_extra)])
+    layers = [line(C["casing"], w + get("ground.road.casing_extra_mm") + dual_extra),
+              line(col, w + dual_extra)]
+    if dual_extra:   # the gap between the carriageways
+        layers.append(line(QColor(255, 255, 255), get("ground.road.dual_sliver_mm"),
+                           cap=Qt.PenCapStyle.FlatCap))
+    return QgsLineSymbol(layers)
 
 
 def style(lyr, name):
@@ -305,6 +309,8 @@ def style(lyr, name):
             sym = rule.symbol()
             sym.symbolLayer(0).setRenderingPass(i)
             sym.symbolLayer(1).setRenderingPass(n + i)
+            if sym.symbolLayerCount() > 2:
+                sym.symbolLayer(2).setRenderingPass(2 * n + i)
         r.setUsingSymbolLevels(True)
         lyr.setRenderer(r)
         labels(lyr, '"number"', text_format(get("ground.road.number_pt"), bold=True,
@@ -328,13 +334,26 @@ def style(lyr, name):
         # A ring in the colour of its road, larger than life so it reads from the chart
         # (organiser, rounds 1 and 2).
         items = []
+        big = get("ground.roundabout.ring_mm") / 2
+        small = get("ground.roundabout.hole_mm") / 2
+        edge = get("ground.roundabout.ring_edge_mm")
+
+        def annulus(col, r_in, r_out):
+            m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, r_in + r_out)
+            m.setColor(QColor(0, 0, 0, 0))
+            m.setStrokeColor(col)
+            m.setStrokeWidth(r_out - r_in)
+            return m
         for cls in ("motorway", "primary", "a", "b"):
-            outer = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle,
-                                               get("ground.roundabout.ring_mm"))
+            outer = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 2 * big)
             outer.setColor(C[cls])
             outer.setStrokeColor(C["casing"])
-            outer.setStrokeWidth(get("ground.roundabout.ring_edge_mm"))
-            items.append((cls, f"\"cls\" = '{cls}'", QgsMarkerSymbol([outer])))
+            outer.setStrokeWidth(edge)
+            items.append((cls, f"\"cls\" = '{cls}' AND NOT \"hole\"", QgsMarkerSymbol([outer])))
+            # A hole shows what is under it: casing on both edges, the road colour between.
+            items.append((cls + " hole", f"\"cls\" = '{cls}' AND \"hole\"", QgsMarkerSymbol(
+                [annulus(C["casing"], small, big + edge / 2),
+                 annulus(C[cls], small + edge, big - edge / 2)])))
         lyr.setRenderer(rules(items))
     elif name == "cliff":
         # Teeth along the cliff top, pointing down the face (to the right of the line).

@@ -409,6 +409,7 @@ def style(lyr, name):
         nm = "regexp_replace(\"name\", ',.*$', '')"
         wrap = get("air.aerodrome.wrap_chars")
         s = S.pal(f"CASE WHEN \"category\" = 'disused' THEN {nm} ELSE wordwrap(upper({nm}), {wrap}) || "
+                  "coalesce('\\n' || nullif(\"icao\", ''), '') || "
                   "coalesce('\\n' || \"elevation_ft\", '') END",
                   _tf(LABEL_PT["aerodrome"], AC["civil"]),
                   Qgis.LabelPlacement.OrderedPositionsAroundPoint,

@@ -243,10 +243,11 @@ def split_at_corners(line):
     return parts
 
 
-# Reading direction of a label line (organiser, round 4): left to right, but on lines
-# near the vertical (within 35 degrees, e.g. the Solent CTA edge) top to bottom. Headings in degrees anticlockwise from east; a line
+# Reading direction of a label line (organiser, round 4): left to right, and on a
+# vertical line top to bottom; up to 10 degrees past the vertical, never further (round 11: a label on a line heading
+# 55 to 80 degrees was turned 35 degrees past the vertical, upside down). Headings in degrees anticlockwise from east; a line
 # is kept as drawn if it heads within [STEEP_DEG - 180, STEEP_DEG), else reversed.
-STEEP_DEG = 55.0
+STEEP_DEG = 80.0
 HEADING_STEP_M = 500.0
 
 

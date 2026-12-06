@@ -40,7 +40,7 @@ SCHEMA = {
     "etl": ("Line", {}),
     "place": ("Point", {"name": str, "rank": int}),     # rank 1-3 places, 5 water names
     "junction": ("Point", {"name": str, "rank": int}),  # motorway junction numbers
-    "roundabout": ("Point", {"diameter_m": int, "cls": str}),
+    "roundabout": ("Point", {"diameter_m": int, "cls": str, "hole": bool}),
     "water_name": ("Point", {"name": str}),
     "river_name": ("Line", {"name": str}),
     "sea_name": ("Line", {"name": str, "spacing": float}),
@@ -390,9 +390,16 @@ ROUNDABOUT_MIN_M = get("rules.roundabouts.min_diameter_m")
 ROUNDABOUT_SPACING_M = get("rules.roundabouts.spacing_m")
 
 
-def roundabout_points(rows):
+ROAD_RANK = {"Motorway": 0, "A Road": 1, "B Road": 2}   # others rank 3 (minor)
+
+
+def roundabout_points(rows, joins=()):
     """[(attrs, Point)] from (attrs, LineString) roundabout links in EPSG:27700: touching
-    links form one roundabout, placed at the centre of its bounding box."""
+    links form one roundabout, placed at the centre of its bounding box. joins: the other
+    road links near, (classification, LineString); a roundabout that a lesser road joins
+    has a hole in its centre (organiser, round 11: as on the OS maps)."""
+    from shapely.strtree import STRtree
+    tree = STRtree([g for _, g in joins]) if joins else None
     from shapely.ops import unary_union
     if not rows:
         return []
@@ -413,7 +420,12 @@ def roundabout_points(rows):
         x0, y0, x1, y1 = unary_union([g for _, g in mine]).bounds
         size = max(x1 - x0, y1 - y0)
         if size >= ROUNDABOUT_MIN_M:
-            out.append(({"diameter_m": int(round(size)), "cls": cls}, Point((x0 + x1) / 2, (y0 + y1) / 2)))
+            top = min(ROAD_RANK.get(c, 3) for c in got)
+            hole = tree is not None and any(
+                ROAD_RANK.get(joins[int(i)][0], 3) > top
+                for i in tree.query(blob.buffer(5.0), predicate="intersects"))
+            out.append(({"diameter_m": int(round(size)), "cls": cls, "hole": hole},
+                        Point((x0 + x1) / 2, (y0 + y1) / 2)))
     kept = []
     for a, p in sorted(out, key=lambda r: -r[0]["diameter_m"]):  # largest first
         if all(p.distance(q) >= ROUNDABOUT_SPACING_M for _, q in kept):
@@ -423,8 +435,12 @@ def roundabout_points(rows):
 
 def roundabouts(b):
     path = next(ROADS_DIR.rglob("*.gpkg"))
-    return roundabout_points(list(read(path, "road_link", b, "form_of_way = 'Roundabout'",
-                                       fields=["road_classification", "primary_route"])))
+    rows = list(read(path, "road_link", b, "form_of_way = 'Roundabout'",
+                     fields=["road_classification", "primary_route"]))
+    joins = [(a["road_classification"], g) for a, g in
+             read(path, "road_link", b, "form_of_way <> 'Roundabout'",
+                  fields=["road_classification"])]
+    return roundabout_points(rows, joins)
 
 
 # Bay and sea names are to be read over the water (organiser, round 2), beside the

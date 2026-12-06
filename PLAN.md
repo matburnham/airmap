@@ -677,6 +677,13 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Glider sites on their own are named ("THE PARK", from "THE PARK GLIDER SITE, KINGSTON DEVERILL, WILTS (W)"); before, only the winch figure was printed.
 - Southampton CTR D 2000'-5500': the data had it (SOLENT CTA 2) but it was named only on a far edge. Airspace stacked directly on a CTR is now named inside the CTR (`above_names` in `sheet_edges.py`). Not checked against the earlier chart the organiser has.
 
+**Round 11 (organiser, 2026-12-06)**, built on the Solent sheet, awaiting review:
+- Sandown's circle is the ordinary minor-aerodrome circle (no known reason beyond the chart convention). Aerodromes now print the ICAO code between name and elevation when they have one (not disused sites).
+- Roundabouts 15% smaller (`ring_mm` 1.53). A roundabout a lesser road joins has a transparent centre (`hole_mm` 0.45, `hole` in the `roundabout` layer; lesser = lower in motorway, A, B, other); the others stay solid. This is our reading of the OS maps, not their rule.
+- Dual carriageways have a thin white line down the middle (`ground.road.dual_sliver_mm`); seen only at small size so far.
+- Airspace label direction: lines heading 55 to 80 degrees were turned upside down (the Thorness Bay label); now no label is turned more than 10 degrees past the vertical (`STEEP_DEG` 80).
+- Checked on a test sheet near Kingston Deverill: THE PARK is named; extra runways show at Yeovilton.
+
 **Web map built for a region (2026-12-05/06).** Organiser: go ahead with the fixes; the CX33 runs Dokploy, with Traefik in front of the containers; a docker-compose file is wanted.
 - The 1 NM site circle is ground geometry (`site_ring` in the aero build). The Solent sheet changed by 262 pixels at 150 dpi, all within the area holding sites.
 - `airmap tiles` ([airmap/web/](airmap/web/)): builds the ground map of a box, draws zoom 12 at a resolution set by latitude, averages zooms 8 to 11 from it, writes MBTiles, PMTiles and a viewer page carrying the notices. Solent region (-2.2,50.5,-0.7,51.2): ground map about 6 min, tiles under 15 s, 392 tiles, 6.6 MB.
