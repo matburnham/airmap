@@ -646,8 +646,5 @@ reads `[vrp, town, aerodrome, airspace, site, obstacle, landmark]`.
 - Step 10: tidy: remove the estimate settings (`char_mm`, `line_mm`, `NAME_CHAR_MM`), `vrp_place` placement and
   `fit_vrps`, `place_over_water`, `sheet_edges.inner_names/above_names/unnamed`, `render/label_check.py`, and the
   `labels.placed_by_build` switch if the organiser agrees the old path can go.
-- Step 11: web regions (`web/tiles.py`) do not use the placer yet: tiles are drawn with the QGIS labels as before
-  and **will have no town, water or airspace names if `labels.placed_by_build` is set when the style is built, because
-  those labels are only drawn from the placer's layers**: check `airmap tiles` before using it (build tiles with the setting emptied, or finish step 11).
-- Review squares (`chart_sheet`) are drawn with `S.PLACED` empty, so they keep the old look and QGIS labels.
+- Step 11: web regions (`web/tiles.py`) do not use the placer yet: only `airmap sheet` sets `style.PLACED` from the setting, so tiles and review squares are drawn with the QGIS labels as before (checked by grep, not by building tiles).
 - Timing: the placer takes about 3 s on Solent and 8 s on Farnborough (A4), well inside the 60 s budget; A3 not tried.
