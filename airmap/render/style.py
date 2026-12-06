@@ -464,6 +464,8 @@ def style(lyr, name):
                   "'power_station','Power\\nStation','mineshaft','Mine','aerodrome','AD'), \"cls\")")
         words = text_format(get("ground.landmark.word_pt"), C["landmark"], bold=True,
                             family=FONT_C, halo=get("ground.landmark.word_halo_mm"))
+        if "landmark" in PLACED:
+            return
         labels(lyr, abbrev, words,
                Qgis.LabelPlacement.OrderedPositionsAroundPoint, priority="9",
                vary={QgsPalLayerSettings.Property.Color:
@@ -565,6 +567,11 @@ def style(lyr, name):
             [P.TopMiddle, P.TopSlightlyRight, P.TopSlightlyLeft, P.TopRight, P.TopLeft,
              P.MiddleRight, P.MiddleLeft, P.BottomMiddle])
         s.multilineAlign = Qgis.LabelMultiLineAlignment.Center
+        if "obstacle" in PLACED:       # the placer draws the figures; the symbol still keeps labels off
+            s.drawLabels = False
+            s.fieldName, s.isExpression = "'x'", True
+            s.dataDefinedProperties().setProperty(QgsPalLayerSettings.Property.Show,
+                                                  QgsProperty.fromValue(True))
         lyr.setLabeling(QgsVectorLayerSimpleLabeling(s))
         lyr.setLabelsEnabled(True)
     elif name == "junction":

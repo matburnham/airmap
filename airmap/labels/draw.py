@@ -8,7 +8,7 @@ from airmap.labels import formats
 from airmap.render import style as S
 
 # Keys whose text sits on several lines, centred
-CENTRED = {"cas", "vrp", "water", "aerodrome", "disused", "obstacle", "site"}
+CENTRED = {"cas", "landmark", "vrp", "water", "aerodrome", "disused", "obstacle", "site"}
 
 
 def _pinned(key, expr_filter):
@@ -29,6 +29,8 @@ def _pinned(key, expr_filter):
         dd.setProperty(P.Color, QgsProperty.fromExpression(A.text_color_expr(A.TEXT)))
     else:
         dd.setProperty(P.Color, QgsProperty.fromField("color"))
+    if key == "landmark":      # Power Station is not bold
+        dd.setProperty(P.Bold, QgsProperty.fromExpression("\"feature\" <> 'power_station'"))
     s.multilineAlign = (Qgis.LabelMultiLineAlignment.Center if key in CENTRED
                         else Qgis.LabelMultiLineAlignment.Left)
     s.dataDefinedProperties().setProperty(P.LabelRotation, QgsProperty.fromValue(0))

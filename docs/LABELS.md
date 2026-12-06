@@ -594,3 +594,19 @@ list draws as before (QGIS places everything, except the VRP boxes of `fit_vrps`
   They go in step 10.
 - Not done in 6e: the check that QGIS drew every stretch (audit: `label line` 0 dropped on both sheets, but its
   counts are of curved pieces, not names); steep-line direction is still `bands.orient`.
+
+**Step 6d done (sites, obstacles, landmark words), 2026-12-06. Built, not reviewed.** `labels.placed_by_build` now
+reads `[vrp, town, aerodrome, airspace, site, obstacle, landmark]`.
+
+- Sites (`kinds.site_labels`): the winch figure, `G` and its figure at an aerodrome, a hang-glider height and
+  T/U marks are tier 1; a glider site's name is a separate tier 2 label (tier 1 for a site of an unknown kind). Figures
+  stand on the bottom of the ring first, then round it; names go round the outside of the ring, or inside it.
+  The two site figures QGIS dropped on the Solent sheet (`550 /2.6`, `T`) are now printed.
+- Obstacle figures (`kinds.obstacle_labels`): tier 1, above the symbol, then slightly to each side, beside it, below.
+  An obstacle without a height is still not drawn or labelled (fix 9).
+- Landmark words (Power Station, Racecourse, ...): tier 2 round the symbol.
+- A site's hard box is now its marker only; its ring counts as cost, so other labels may stand inside it.
+- Solent sheet: audit shows no `site` or `obstacle` label left to QGIS; the PDF check finds each pinned label inside its box.
+  Farnborough: tier 1 overlaps 0; still two airspace regions unnamed (as 6e).
+- Seen: the figures "565 (453)" print over "Southampton Water" (QGIS-placed water name): 6b.
+- Not done in 6d: obstacle figure positions for wind-farm groups were not looked at (no farm on either test sheet).

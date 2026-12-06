@@ -44,3 +44,29 @@ def test_every_aerodrome_is_named_with_its_code_and_height_and_is_tier_one():
     assert len(labs) == 2 and all(l.tier == MUST for l in labs)
     assert labs[0].text == "SOUTHAMPTON\nEGHI\n44"
     assert "\n" not in labs[1].text
+
+
+def test_a_glider_site_has_a_tier_one_figure_and_a_tier_two_name():
+    from airmap.dimensions import SITE_RING_MM
+    a = {"kind": "glider", "name": "THE PARK GLIDER SITE, HANTS", "winch_label": "550 /2.6",
+         "at_aerodrome": 0, "elevation_ft": None, "training": 0, "unusual": 0}
+    labs = {l.kind: l for l in kinds.site_labels(FakePage(), [(a, Point(0, 0))])}
+    assert labs["site"].tier == 1 and labs["site"].text == "550 /2.6"
+    assert labs["site_name"].tier == 2 and labs["site_name"].text == "THE PARK"
+    first = labs["site"].candidates[0].box          # on the bottom of the ring
+    assert (first[0] + first[2]) / 2 == pytest.approx(0, abs=1e-6)
+    assert (first[1] + first[3]) / 2 == pytest.approx(-SITE_RING_MM / 2, abs=1e-6)
+
+
+def test_a_glider_site_at_an_aerodrome_is_g_and_its_figure_and_a_mark_is_t_u():
+    g = {"kind": "glider", "name": "X", "winch_label": "/2.5", "at_aerodrome": 1}
+    m = {"kind": "aerodrome_mark", "name": "Y", "training": 1, "unusual": 1}
+    labs = kinds.site_labels(FakePage(), [(g, Point(0, 0)), (m, Point(40, 0))])
+    assert [l.text for l in labs] == ["G/2.5", "T U"]
+
+
+def test_obstacle_figures_go_above_the_symbol_first_and_a_height_less_obstacle_has_none():
+    a = {"cls": "single", "elev_ft": 565, "agl_ft": 453}
+    labs = kinds.obstacle_labels(FakePage(), [(a, Point(0, 0)), ({**a, "agl_ft": None}, Point(30, 0))])
+    assert len(labs) == 1 and labs[0].text == "565\n(453)" and labs[0].tier == MUST
+    assert labs[0].candidates[0].box[1] > 0

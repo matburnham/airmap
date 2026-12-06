@@ -546,7 +546,7 @@ def _style(lyr, name):
             QgsPalLayerSettings.Property.OffsetXY, QgsProperty.fromExpression(
                 f"CASE WHEN \"kind\" IN ('glider','hang_glider','unknown') THEN '0,{SITE_RING_MM / 2:.2f}' "
                 "ELSE '3,2' END"))
-        _labels(lyr, s, blocking=True)
+        _labels(lyr, s, blocking=True, draw=not ({"site"} & S.PLACED))
     else:
         raise KeyError(name)
 

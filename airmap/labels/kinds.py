@@ -266,3 +266,120 @@ def zone_labels(page, rows, matz_rows):
         out.append(Label(f"z{i}", "zone", text, MUST, (here.x, here.y), cands, style=style,
                          attrs={"name": a.get("name", ""), "layer": layer}))
     return out
+
+
+# ---- sites, obstacles, landmarks (docs/LABELS.md 6d)
+
+def _ring_positions(anchor, R, size, step_deg=22.5, near=0.0):
+    """Boxes centred on a circle of radius R round `anchor`, the bottom of the ring first and
+    then either side of it (the glider and hang-glider figures stand on the bottom of their ring)."""
+    import math
+    w, h = size
+    ax, ay = anchor
+    out, n = [], 0
+    for k in range(int(180 / step_deg) + 1):
+        for sign in ((1,) if k in (0, int(180 / step_deg)) else (1, -1)):
+            th = math.radians(sign * k * step_deg)
+            cx, cy = ax + R * math.sin(th), ay - R * math.cos(th)
+            out.append(Candidate((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2),
+                                 get("labels.order_cost") * n + 0.05 * k))
+            n += 1
+    return out
+
+
+def site_labels(page, rows):
+    """Winch figures, hang-glider heights and names of glider sites, T/U marks. rows: [(attrs of
+    the aero `site` layer; Point in mm)]. A figure (and G at an aerodrome, a hang-glider height, a
+    T or U) is tier 1; a glider site's name is tier 2 and may go round the ring."""
+    import re
+    from airmap.dimensions import SITE_RING_MM
+    R = SITE_RING_MM / 2
+    out = []
+    for i, (a, p) in enumerate(rows):
+        if not page.on_page(p.x, p.y):
+            continue
+        kind, win = a["kind"], (a.get("winch_label") or "").strip()
+        anchor = (p.x, p.y)
+        figure, name = None, None
+        if kind == "glider" and a.get("at_aerodrome"):
+            figure = "G" + win
+        elif kind == "glider":
+            name = re.sub(r"( GLIDER SITE|,).*$", "", (a.get("name") or "").upper()).strip()
+            figure = win or None
+        elif kind == "unknown":
+            name = re.sub(r",.*$", "", (a.get("name") or "").upper()).strip()
+        elif kind == "hang_glider":
+            figure = (f"{a['elevation_ft']}\n" if a.get("elevation_ft") not in (None, "") else "") + win
+        elif kind == "aerodrome_mark":
+            figure = ("T" if a.get("training") else "") + (" " if a.get("training") and a.get("unusual") else "") \
+                + ("U" if a.get("unusual") else "")
+        if figure:
+            w, h = measure.size_mm("site", figure)
+            if kind == "aerodrome_mark":
+                cands = C.around_symbol(anchor, (1.6, 1.6), (w, h), ["E", "W", "N", "S", "NE", "SE", "NW", "SW"],
+                                        gap=0.5, extras=(0.0, 1.0, 2.0, 3.0))
+            else:
+                cands = _ring_positions(anchor, R, (w, h))
+            out.append(Label(f"g{i}", "site", figure, MUST, anchor, cands, style="site",
+                             attrs={"name": a.get("name"), "kind": kind}))
+        if name:
+            w, h = measure.size_mm("site", name)
+            cands = C.around_symbol(anchor, (R, R), (w, h), ["S", "N", "E", "W", "SE", "SW", "NE", "NW"],
+                                    gap=0.2, extras=(0.0, 1.0, 2.0, 4.0))
+            # inside the ring is clear ground too
+            cands += [Candidate((p.x - w / 2, p.y - h / 2, p.x + w / 2, p.y + h / 2), 1.0)]
+            tier = 1 if kind == "unknown" else 2
+            out.append(Label(f"gn{i}", "site_name", name, tier, anchor, cands, style="site",
+                             attrs={"name": a.get("name"), "kind": kind}))
+    return out
+
+
+def obstacle_labels(page, rows):
+    """The figures of each obstacle on the page, as 'AMSL\\n(AGL)' (tier 1), above the symbol if there
+    is room, then slightly to either side, beside it, and below."""
+    from airmap.dimensions import FIGURES_GAP_MM, OBSTACLE_MM
+    out = []
+    for i, (a, p) in enumerate(rows):
+        if not page.on_page(p.x, p.y) or a.get("elev_ft") is None or a.get("agl_ft") is None:
+            continue
+        text = f"{a['elev_ft']}\n({a['agl_ft']})"
+        w, h = measure.size_mm("obstacle", text)
+        sw = OBSTACLE_MM.get(a["cls"], 2.0)
+        # The symbol stands on the point and is as high as it is wide times two (vrp_place.obstacle_footprint).
+        top, gap = p.y + 2 * sw, FIGURES_GAP_MM
+        cx = p.x
+        spec = [(cx - w / 2, top + gap), (cx - w / 2 + sw, top + gap), (cx - w / 2 - sw, top + gap),
+                (cx + sw / 2, top + gap), (cx - sw / 2 - w, top + gap),
+                (cx + sw / 2 + gap, p.y + sw - h / 2), (cx - sw / 2 - gap - w, p.y + sw - h / 2),
+                (cx - w / 2, p.y - gap - h)]
+        cands = []
+        for n, (x0, y0) in enumerate(spec):
+            cands.append(Candidate((x0, y0, x0 + w, y0 + h), get("labels.order_cost") * n))
+        cands += C.around_symbol((p.x, p.y + sw), (sw / 2, sw), (w, h),
+                                 ["N", "NE", "NW", "E", "W", "SE", "SW", "S"], gap=gap,
+                                 extras=(1.0, 2.0, 4.0))
+        out.append(Label(f"o{i}", "obstacle", text, MUST, (p.x, p.y), cands, style="obstacle",
+                         attrs={"name": f"{a['cls']}", "cls": a["cls"]}))
+    return out
+
+
+LANDMARK_WORDS = {"racecourse": "Racecourse", "hill_figure": "Hill fig", "hill_fort": "Fort",
+                  "power_station": "Power\nStation", "mineshaft": "Mine", "aerodrome": "AD"}
+
+
+def landmark_labels(page, rows):
+    """The words by landmark symbols (Power Station, Racecourse, ...): tier 2."""
+    from airmap.dimensions import LANDMARK_MM
+    out = []
+    for i, (a, p) in enumerate(rows):
+        text = LANDMARK_WORDS.get(a["cls"])
+        if text is None or not page.on_page(p.x, p.y):
+            continue
+        w, h = measure.size_mm("landmark", text)
+        half = LANDMARK_MM / 2
+        cands = C.around_symbol((p.x, p.y), (half, half), (w, h),
+                                ["E", "W", "N", "S", "NE", "SE", "NW", "SW"], gap=0.4,
+                                extras=(0.0, 1.0, 2.0, 3.0))
+        out.append(Label(f"m{i}", "landmark", text, 2, (p.x, p.y), cands, style="landmark",
+                         attrs={"name": a["cls"], "cls": a["cls"]}))
+    return out

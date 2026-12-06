@@ -1,4 +1,6 @@
 """Run the placer for a page (docs/LABELS.md 4.1)."""
+from pathlib import Path
+
 from shapely.geometry import Point, box as sbox
 
 from airmap.dimensions import M_PER_MM, VRP_MARKER_MM
@@ -70,6 +72,17 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
     if "aerodrome" in on:
         rows = [(a, flat(g)[0]) for a, g in page.rows(aero, "aerodrome", 4326)]
         labels += kinds.aerodrome_labels(page, rows)
+    if "site" in on:
+        rows = [(a, flat(g)[0]) for a, g in page.rows(aero, "site", 4326)]
+        labels += kinds.site_labels(page, rows)
+    if "obstacle" in on:
+        rows = [(a, flat(g)[0]) for a, g in page.rows(aero, "obstacle", 4326)]
+        labels += kinds.obstacle_labels(page, rows)
+    if "landmark" in on:
+        lm = Path(ground).parent / "landmarks.gpkg"
+        if lm.exists():
+            rows = [(a, flat(g)[0]) for a, g in page.rows(lm, "point", 4326)]
+            labels += kinds.landmark_labels(page, rows)
     unnamed = []
     if "airspace" in on:
         labels, unnamed = _airspace(page, scene, aero, labels, fixed)
@@ -87,6 +100,12 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
                  "unclassified": A.AC["unknown"]}.get(lab.attrs["layer"], A.AC["danger"])
         elif lab.kind in formats.COLOUR:
             c = S.C[formats.COLOUR[lab.kind]]
+        elif lab.kind in ("site", "site_name"):
+            c = A.AC["civil"]
+        elif lab.kind == "obstacle":
+            c = S.C["obstacle"]
+        elif lab.kind == "landmark":
+            c = S.C["ink"] if lab.attrs["cls"] == "power_station" else S.C["landmark"]
         elif lab.kind == "aerodrome":
             c = A.AC[kinds.AERODROME_COLOURS.get(lab.attrs["category"], "civil")]
         else:

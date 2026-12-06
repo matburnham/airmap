@@ -3,7 +3,7 @@
 from shapely.geometry import Point
 from shapely.ops import unary_union
 
-from airmap.dimensions import FIGURES_GAP_MM, FIGURES_H_MM, FIGURES_W_MM, OBSTACLE_MM, SITE_RING_MM
+from airmap.dimensions import OBSTACLE_MM
 from airmap.labels.costmap import CostMap
 from airmap.labels.page import flat
 from airmap.settings import get, group
@@ -51,14 +51,14 @@ class Scene:
             boxes["aerodrome"].append((q.x - 1.6, q.y - 1.6, q.x + 1.6, q.y + 1.6))
         for _, g in rows("site"):
             q = _first(g)
-            r_ = SITE_RING_MM / 2 + 0.3
-            boxes["site"].append((q.x - r_, q.y - r_, q.x + r_, q.y + r_))
+            boxes["site"].append((q.x - 1.3, q.y - 1.3, q.x + 1.3, q.y + 1.3))
         for at, g in rows("obstacle"):
             q = _first(g)
             w = OBSTACLE_MM[at["cls"]] if at["cls"] in OBSTACLE_MM else 2.0
             top = q.y + 2 * w
             boxes["obstacle"].append((q.x - w / 2 - 0.2, q.y, q.x + w / 2 + 0.2, top + 0.2))
         self.symbols = boxes
+        m.add_lines("symbol", [g.boundary for _, g in rows("site_ring")], 0.3)
         m.add_points("symbol", [Point((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for k in boxes
                                 for b in boxes[k]], 1.2)
 
@@ -76,6 +76,9 @@ class Scene:
         m.add_lines("minor", [g for a, g in roads if a["cls"] not in ("motorway", "primary", "a")], 0.3)
         m.add_lines("line", [g for a, g in rows("rail") if a["kind"] in ("rail", "narrow")], 0.3)
         m.add_polygons("minor", [g for _, g in rows("wood")])
+        lm = d.parent / "landmarks.gpkg"
+        if lm.exists():
+            m.add_points("symbol", [_first(g) for _, g in p.rows(lm, "point", 4326)], 1.0)
         m.add_lines("minor", [g for _, g in rows("river")], 0.3)
 
     def hard_boxes(self, kinds=("aerodrome", "site", "obstacle")):

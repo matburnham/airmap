@@ -249,7 +249,7 @@ air:
 # ---------------------------------------------------------------- label placement
 # The placer in airmap/labels (docs/LABELS.md). Distances are paper millimetres.
 labels:
-  placed_by_build: [vrp, town, aerodrome, airspace]            # kinds drawn where the placer put them: vrp, ...
+  placed_by_build: [vrp, town, aerodrome, airspace, site, obstacle, landmark]            # kinds drawn where the placer put them: vrp, ...
   cell_mm: 0.25                    # grid of the cost map
   frame_clear_mm: 1.5              # a label keeps this far inside the frame
   margin_mm: 10.0                  # what is read beyond the frame
