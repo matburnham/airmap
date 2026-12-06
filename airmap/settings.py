@@ -213,6 +213,7 @@ DECLARED = {
     "sheet.graticule.figure_pt": _num(5.0, 12.0),
     "sheet.warning.colour": RGB,
     "sheet.warning.pt": _num(6.0, 14.0),
+    "sheet.warning.max_lines": _int(4, 30),
     # ---- what is on the ground map (clutter rules)
     "rules.spot_heights.min_prominence_ft": _int(0, 2000),
     "rules.spot_heights.spacing_m": _num(0, 20000),

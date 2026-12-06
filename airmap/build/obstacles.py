@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 
 from shapely.geometry import Point
 
-from airmap.issues import flag
+from airmap.issues import around, flag
 from airmap.paths import SRC
 
 NS = {"aixm": "http://www.aixm.aero/schema/5.1", "gml": "http://www.opengis.net/gml/3.2"}
@@ -48,8 +48,17 @@ def parse(path=None, issues=None):
             yield _obstacle(ts, typ)
         except (ValueError, AttributeError) as e:
             flag(issues, e, "obstacles", ts.findtext("aixm:name", "", NS) or "unnamed",
-                 "OBSTACLE NOT DRAWN")
+                 "OBSTACLE NOT DRAWN", _where(ts))
         el.clear()
+
+
+def _where(ts):
+    """Bounds round the obstacle, or None when its position cannot be read."""
+    try:
+        lat, lon = map(float, ts.find(".//aixm:ElevatedPoint/gml:pos", NS).text.split()[:2])
+        return around(lon, lat, 2)
+    except (ValueError, AttributeError, TypeError):
+        return None
 
 
 def _obstacle(ts, typ):

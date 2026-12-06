@@ -21,7 +21,7 @@ from shapely.affinity import rotate, translate
 from shapely.geometry import Point, Polygon, box
 from shapely.ops import transform, unary_union
 
-from airmap.issues import flag
+from airmap.issues import around, flag
 from airmap.paths import CACHE, ROOT
 
 NM = 1852.0
@@ -93,6 +93,17 @@ def _limits(text):
     return int(up.group(1)), 0 if lo.group(1).upper() == "SFC" else int(lo.group(1))
 
 
+MATZ_REACH_KM = 40   # a MATZ, with its stubs, reaches less than this from the aerodrome
+
+
+def _row_bbox(m):
+    try:
+        return around(_dms(m.group(3), m.group(4), 3), _dms(m.group(1), m.group(2), 2),
+                      MATZ_REACH_KM)
+    except (ValueError, IndexError):
+        return None
+
+
 def _row(c, m, overrides, issues):
     """One table row (its cells, position match) -> Matz."""
     name = c[0][:m.start()].strip(" /")
@@ -102,12 +113,13 @@ def _row(c, m, overrides, issues):
     if ov is not None and not remark.startswith(ov["remark_starts"]):
         flag(issues, Enr22Error(f"{name}: remark changed; review "
                                 "reference/matz_overrides.yaml"), "ENR 2.2", name,
-             "drawn with the previously reviewed exception: SHAPE MAY BE WRONG")
+             "drawn with the previously reviewed exception: SHAPE MAY BE WRONG",
+             around(lon, lat, MATZ_REACH_KM))
     if ov is None and "non-standard" in remark.lower():
         # A shape described only in the remark would otherwise be drawn standard.
         flag(issues, Enr22Error(f"{name}: non-standard remark not reviewed; "
                                 "add it to reference/matz_overrides.yaml"), "ENR 2.2", name,
-             "drawn as a standard MATZ: SHAPE MAY BE WRONG")
+             "drawn as a standard MATZ: SHAPE MAY BE WRONG", around(lon, lat, MATZ_REACH_KM))
     if "rectangle" in (ov or {}):
         return Matz(name, lat, lon, int(c[1]), ov["core_radius"], ov["limits"]["upper"],
                     ov["limits"]["core_lower"], [], remark, ov)
@@ -125,7 +137,7 @@ def _row(c, m, overrides, issues):
                 raise Enr22Error(f"{name}: stub not understood: {cell!r}")
             su, sl = _limits(cell)
         except Enr22Error as e:
-            flag(issues, e, "ENR 2.2", name, "STUB NOT DRAWN")
+            flag(issues, e, "ENR 2.2", name, "STUB NOT DRAWN", around(lon, lat, MATZ_REACH_KM))
             continue
         stubs.append(Stub(float(sm.group(1)), float(sm.group(2)), su, sl))
     return Matz(name, lat, lon, int(c[1]), float(rad.group(1)), up, lo, stubs, remark, ov)
@@ -149,7 +161,8 @@ def parse(path=None, issues=None):
         try:
             out.append(_row(c, m, overrides, issues))
         except ValueError as e:
-            flag(issues, e, "ENR 2.2", c[0][:m.start()].strip(" /"), "MATZ NOT DRAWN")
+            flag(issues, e, "ENR 2.2", c[0][:m.start()].strip(" /"), "MATZ NOT DRAWN",
+                 _row_bbox(m))
     if len(out) != EXPECTED_ROWS:
         flag(issues, Enr22Error(f"{len(out)} MATZ rows, expected {EXPECTED_ROWS}: review "
                                 "the table"), "ENR 2.2", "MATZ table",

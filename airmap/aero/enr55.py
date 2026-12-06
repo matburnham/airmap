@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from airmap.issues import flag
+from airmap.issues import around, flag
 from airmap.paths import CACHE
 
 PAIR = re.compile(r'<span class="SD"[^>]*>(.*?)</span>\s*<span class="sdParams"[^>]*>(.*?)</span>',
@@ -101,6 +101,9 @@ def _dms(d, hemi, deg_digits):
     return -v if hemi in "SW" else v
 
 
+SITE_REACH_KM = 5   # the symbol and its 1 NM ring lie well inside this
+
+
 def _kind(name):
     for pat, k in KINDS:
         if re.search(pat, name):
@@ -135,7 +138,9 @@ def parse(path=None, issues=None):
                 raise Enr55Error(f"{name}: position not understood ({lat_s!r}, {lon_s!r})")
             kind = _kind(name)
         except Enr55Error as e:
-            flag(issues, e, "ENR 5.5", name, "SITE NOT DRAWN")
+            flag(issues, e, "ENR 5.5", name, "SITE NOT DRAWN",
+                 around(_dms(m2.group(1), m2.group(2), 3), _dms(m1.group(1), m1.group(2), 2),
+                        SITE_REACH_KM) if m1 and m2 else None)
             continue
         site = Site(kind, name, _dms(m2.group(1), m2.group(2), 3),
                     _dms(m1.group(1), m1.group(2), 2))
@@ -172,5 +177,5 @@ def parse(path=None, issues=None):
         else:
             continue
         flag(issues, Enr55Error(problem), "ENR 5.5", s.name,
-             "drawn with the cable altitude as '/?'")
+             "drawn with the cable altitude as '/?'", around(s.lon, s.lat, SITE_REACH_KM))
     return out

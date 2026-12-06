@@ -13,7 +13,7 @@ from datetime import date
 from pyproj import Proj
 from shapely.geometry import box
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem,
-                       QgsLayoutItemLabel, QgsLayoutItemMap, QgsLayoutItemMapGrid,
+                       QgsLayoutItemLabel, QgsLayoutItemMap, QgsLayoutItemMapGrid, QgsLayoutItemPage,
                        QgsLayoutItemPolyline, QgsLayoutMeasurement,
                        QgsLayoutPoint, QgsLayoutSize, QgsLineSymbol, QgsPrintLayout,
                        QgsProject, QgsRectangle, QgsUnitTypes)
@@ -69,17 +69,22 @@ def out_of_date(aip, today):
     return f"OUT OF DATE: aeronautical data of {aip}; the cycle of {current} is in force."
 
 
-def warning_lines(aip, today, found, chars):
-    """The warnings for the foot of the sheet, wrapped to `chars` a line: out-of-date
-    data, then the build's warnings (airmap.issues). [] when there are none."""
-    out = [t for t in [out_of_date(aip, today)] if t]
-    if found:
-        items = "; ".join(f"{i['item']}: {i['effect']}" for i in found[:CH.WARNINGS_SHOWN])
-        if len(found) > CH.WARNINGS_SHOWN:
-            items += f"; and {len(found) - CH.WARNINGS_SHOWN} more in build/aero/report.md"
-        out.append(f"WARNING: {len(found)} items in the source data were not fully "
-                   f"understood. Check them against the AIP before using this sheet. {items}.")
-    return [line for t in out for line in textwrap.wrap(t, chars)]
+def warning_lines(aip, today, found, chars, others=0, max_lines=None):
+    """(lines for the foot of the sheet, lines for a second page or []). `found` are the
+    build's warnings (airmap.issues) that concern the sheet, `others` how many more
+    concern the rest of GB. All of them are printed: on the sheet when they fit, else
+    as many as fit, then "CONTINUED ON PAGE 2" and the whole list on a second page.
+    ([], []) when there are no warnings."""
+    max_lines = max_lines or get("sheet.warning.max_lines")
+    head = [t for t in [out_of_date(aip, today)] if t]
+
+    def wrapped(blocks):
+        return [line for t in head + blocks for line in textwrap.wrap(t, chars)]
+    lines = wrapped(CH.warning_blocks(found, others, 10 ** 6))
+    if len(lines) <= max_lines:
+        return lines, []
+    full = wrapped(CH.warning_blocks(found, others, 10 ** 6, full=True))
+    return lines[:max_lines - 1] + ["CONTINUED ON PAGE 2"], full
 
 
 def max_convergence(area):
@@ -182,16 +187,20 @@ def graticule(mp):
     mp.grids().addGrid(g)
 
 
-def map_room(paper, portrait):
-    """(warning lines, the height they take, map width, map height), mm. The warnings
-    take their room from the map, never from its scale."""
+def map_room(paper, portrait, area):
+    """(warning lines, the height they take, map width, map height, warning lines for
+    page 2), mm. The warnings take their room from the map, never from its scale. The
+    warnings are those that concern the area at its full height, so every one that
+    concerns the shorter map is among them."""
     pw, _ = page_mm(paper, portrait)
     mw, mh = map_mm(paper, portrait)
     aip, _ = data_dates()
-    warned = warning_lines(aip, date.today(), CH.warnings_found(),
-                           int((pw - 2 * MARGIN_MM) / (WARNING_PT * MM_PER_PT * CHAR_EM)))
+    found, others = CH.concerning(CH.warnings_found(), CH.sheet_bounds(area))
+    warned, page2 = warning_lines(aip, date.today(), found,
+                                  int((pw - 2 * MARGIN_MM) / (WARNING_PT * MM_PER_PT * CHAR_EM)),
+                                  others)
     warned_mm = len(warned) * WARNING_PT * MM_PER_PT * LINE_EM + (1.0 if warned else 0.0)
-    return warned, warned_mm, mw, mh - warned_mm
+    return warned, warned_mm, mw, mh - warned_mm, page2
 
 
 def under_check_line(area, mh):
@@ -206,7 +215,7 @@ def layout_page(project, crs, area, layers, paper, portrait):
     pw, ph = page_mm(paper, portrait)
     full = pw - 2 * MARGIN_MM
     aip, dates = data_dates()
-    warned, warned_mm, mw, mh = map_room(paper, portrait)
+    warned, warned_mm, mw, mh, page2 = map_room(paper, portrait, area)
     half_h = mh * SCALE / 2000
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
@@ -258,7 +267,31 @@ def layout_page(project, crs, area, layers, paper, portrait):
     body = label(layout, notes, MARGIN_MM, notes_top, full, ph - MARGIN_MM - notes_top,
                  NOTE_PT, family=S.FONT_C)
     body.setMode(QgsLayoutItemLabel.Mode.ModeFont)
+    if page2:
+        warnings_page(layout, pw, ph, page2, aip)
     return layout
+
+
+def warnings_page(layout, pw, ph, lines, aip):
+    """A second page listing every warning that concerns the sheet."""
+    page = QgsLayoutItemPage(layout)
+    page.setPageSize(QgsLayoutSize(pw, ph, QgsUnitTypes.LayoutMillimeters))
+    layout.pageCollection().addPage(page)
+    full = pw - 2 * MARGIN_MM
+    y = MARGIN_MM
+    for text, size, bold in ((f"WARNINGS CONCERNING THIS SHEET (page 2). Aeronautical data of "
+                              f"{aip}.", get("sheet.title_pt"), True),
+                             ("\n".join(lines), WARNING_PT, True)):
+        item = QgsLayoutItemLabel(layout)
+        item.setText(text)
+        item.setTextFormat(S.text_format(size, QColor(*get("sheet.warning.colour")),
+                                         bold=bold, family=S.FONT_C))
+        item.attemptMove(QgsLayoutPoint(MARGIN_MM, y, QgsUnitTypes.LayoutMillimeters),
+                         True, False, 1)
+        h = 6 if size == get("sheet.title_pt") else ph - 2 * MARGIN_MM - 8
+        item.attemptResize(QgsLayoutSize(full, h, QgsUnitTypes.LayoutMillimeters))
+        layout.addLayoutItem(item)
+        y += 8
 
 
 def render(area, paper="a4", portrait=False):
@@ -271,7 +304,7 @@ def render(area, paper="a4", portrait=False):
     crs = QgsCoordinateReferenceSystem.fromProj(area.proj)
     project.setCrs(crs)
     P = CS.Panels(project, area)
-    _, _, _, mh = map_room(paper, portrait)
+    _, _, _, mh, _ = map_room(paper, portrait, area)
     edges = OUT / f"{area.id}_edges.gpkg"
     edges.unlink(missing_ok=True)
     sheet_edges.build(area, mh * SCALE / 2000, [under_check_line(area, mh)], CH.AERO,

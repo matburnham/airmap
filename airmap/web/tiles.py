@@ -199,13 +199,25 @@ def shrunk(bbox, by=1e-9):
     return w + by, s + by, e - by, n - by
 
 
-def notices():
-    """What the viewer must say beside the map: the sheet's notices (PLAN 2.1)."""
+def notices(bbox=None):
+    """What the viewer must say beside the map: the sheet's notices (PLAN 2.1). The
+    warnings are those that concern the tiled area (bbox: W, S, E, N), and how many
+    others there are."""
     from airmap.render import chart_sheet as CH
     from airmap.render import sheet
 
     aip, dates = sheet.data_dates()
-    warnings = [f"{i['item']}: {i['effect']}" for i in CH.warnings_found()]
+    padded = None
+    if bbox is not None:
+        w, s_, e, n = bbox
+        d = CH.PAD_KM / 111.0
+        padded = (w - d * 2, s_ - d, e + d * 2, n + d)
+    found, others = CH.concerning(CH.warnings_found(), padded)
+    warnings = [f"{i['item']}: {i['problem']}. {i['effect']}" for i in found]
+    if CH.incomplete(found):
+        warnings.insert(0, "INCOMPLETE MAP: something below may be missing or the wrong shape")
+    if others:
+        warnings.append(f"{others} other warnings concern the rest of GB: see the build report.")
     return {"airac": aip.isoformat(), "replaced": (aip + timedelta(days=28)).isoformat(),
             "built": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"),
             "dates": f"{dates} Built {date.today()}.", "not_depicted": sheet.NOT_DEPICTED,
@@ -239,7 +251,7 @@ def make(name, bbox, skip_build=False, skip_terrain=False):
     area = area_for(name, bbox)
     if not skip_build:
         compare.build_area(area, ["D", "L"], skip_terrain)
-    info = notices()
+    info = notices(bbox)
     out = OUT / name
     publish = out / "publish"
     publish.mkdir(parents=True, exist_ok=True)

@@ -265,6 +265,7 @@ sheet:
   warning:
     colour: [200, 0, 0]
     pt: 7
+    max_lines: 12                  # on the sheet; the rest go on a second page
 
 # ---------------------------------------------------------------- what is on the map
 rules:

@@ -41,7 +41,7 @@ Lighting is as in the NATS obstacle data.
 """
 
 
-WARNINGS_SHOWN = 8
+PAD_KM = 10.0   # warnings within this distance of a sheet's edge concern the sheet
 
 
 def warnings_found():
@@ -50,18 +50,55 @@ def warnings_found():
     return json.loads(report.read_text()).get("warnings", []) if report.exists() else []
 
 
-def warning_text():
-    """The build's warnings, to be printed on a review sheet: a sheet must not look
-    complete when the build did not understand all of its sources."""
-    found = warnings_found()
-    if not found:
-        return ""
-    out = [f"WARNING: {len(found)} items in the source data were not fully understood.",
-           "Check them against the AIP before using this sheet."]
-    out += [textwrap.fill(f"- {i['item']}: {i['effect']}", 55) for i in found[:WARNINGS_SHOWN]]
-    if len(found) > WARNINGS_SHOWN:
-        out.append(f"...and {len(found) - WARNINGS_SHOWN} more: build/aero/report.md")
-    return "\n".join(out) + "\n\n"
+def sheet_bounds(area, pad_km=PAD_KM):
+    """Lon/lat bounds (west, south, east, north) of an area, padded."""
+    return area.bounds(4326, pad_km * 1000.0)
+
+
+def concerning(found, bounds):
+    """(warnings that concern a sheet with these lon/lat bounds, how many others).
+    Those with no place (the whole source) concern every sheet. bounds None: all."""
+    if bounds is None:
+        return list(found), 0
+    w, s, e, n = bounds
+    mine = [i for i in found
+            if not i.get("bbox") or not (i["bbox"][2] < w or i["bbox"][0] > e
+                                         or i["bbox"][3] < s or i["bbox"][1] > n)]
+    return mine, len(found) - len(mine)
+
+
+def incomplete(found):
+    """True when something may be missing or the wrong shape on the sheet."""
+    return any("NOT DRAWN" in i["effect"] or "SHAPE" in i["effect"] and "WRONG" in i["effect"]
+               for i in found)
+
+
+def warning_blocks(found, others, chars, full=False):
+    """The sheet's warnings as paragraphs, each wrapped to `chars`: a header, then one
+    paragraph per warning (item and effect; with full=True the problem too). []
+    when there is nothing to say."""
+    if not found and not others:
+        return []
+    head = "INCOMPLETE SHEET: " if incomplete(found) else ""
+    out = []
+    if found:
+        out.append(f"{head}WARNING: {len(found)} items in the source data concerning this "
+                   "sheet were not fully understood. Check them against the AIP before "
+                   "using this sheet.")
+    if others:
+        out.append(f"{others} other warnings concern the rest of GB: build/aero/report.md.")
+    for i in found:
+        text = (f"{i['item']}: {i['problem']}. {i['effect']}" if full
+                else f"{i['item']}: {i['effect']}")
+        out.append("- " + text)
+    return [textwrap.fill(t, chars, subsequent_indent="  ") for t in out]
+
+
+def warning_text(area=None):
+    """The build's warnings that concern a review sheet, to be printed on it: a sheet
+    must not look complete when the build did not understand all of its sources."""
+    found, others = concerning(warnings_found(), sheet_bounds(area) if area else None)
+    return "\n".join(warning_blocks(found, others, 55)) + ("\n\n" if found or others else "")
 
 
 def chart_layers(P, names=True, vrp_source=AERO):
@@ -118,7 +155,7 @@ def page(sq):
     ours = chart_layers(P)
     CS.add_map(layout, crs, area, ours, xs[1], y1, size, "Ours")
     nx = xs[1] + size + CS.GAP
-    warned = warning_text()
+    warned = warning_text(area)
     CS.add_label(layout, warned + NOTES, nx, y1, PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M,
                  S.text_format(6, QColor(200, 0, 0) if warned else None, bold=bool(warned)))
     y2 = y1 + size + CS.CAP_H + CS.GAP

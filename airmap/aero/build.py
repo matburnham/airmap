@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 
 from pyproj import Geod, Transformer
 from shapely.geometry import Point, Polygon
+from shapely.geometry import box as shp_box
 from shapely.ops import transform, unary_union
 
 from airmap.aero import aerodromes as AD
@@ -34,7 +35,7 @@ from airmap.build import obstacles
 from airmap.build.candidates import ZS
 from airmap.build.gio import read, write
 from airmap.dimensions import SITE_RING_RADIUS_M
-from airmap.issues import Issues, flag, line as issue_line
+from airmap.issues import Issues, Pending, flag, line as issue_line
 from airmap.paths import BUILD, MANIFEST, SRC
 
 OUT = BUILD / "aero"
@@ -205,15 +206,28 @@ def airspace_layer(report, issues=None):
     repairs, reaching = [], []
     selected, extent = Counter(), sanity.Extent("AIXM", issues)
     for a in aixm.parse(issues=issues):
-        lyr = S.layer(a, issues)
+        # What is wrong with this airspace is told only if it reaches a chart: not for
+        # airspace never drawn, outside GB or above the chart limit (SAFETY_FIXES 4a).
+        local = None if issues is None else Pending()
+        if local is not None:
+            local.items += a.problems
+        lyr = S.layer(a, local)
         selected[lyr] += 1
         if lyr is None:
             continue
+        if a.segments is None:
+            box_ = shp_box(*a.bbox) if a.bbox else None
+            if (box_ is not None and gb.polygon_region(box_)) or \
+                    not S.within_chart_limit(a, local):
+                continue
+            local.release(issues, a.bbox)
+            continue
         fx = coast.CoastFixer(a.name)
         try:
-            poly = aixm.polygon(a, fx, repairs, issues)
+            poly = aixm.polygon(a, fx, repairs, local)
         except ValueError as e:
-            flag(issues, e, "AIXM", a.name, "NOT DRAWN: shape not understood")
+            flag(local, e, "AIXM", a.name, "NOT DRAWN: shape not understood")
+            local.release(issues, a.bbox)
             continue
         coast_cases += fx.report
         where = gb.polygon_region(poly)
@@ -221,22 +235,24 @@ def airspace_layer(report, issues=None):
             outside[(lyr, where)] += 1
             continue
         for c in fx.report:
-            if c["status"].startswith("chord kept") and issues is not None:
-                issues.add("coast", a.name, c["status"],
-                           "drawn with a straight line: SHAPE WRONG there")
-        shown = S.within_chart_limit(a, issues)
+            if c["status"].startswith("chord kept") and local is not None:
+                local.add("AIXM", a.name, c["status"],
+                          "drawn with a straight line: SHAPE WRONG there")
+        shown = S.within_chart_limit(a, local)
         if not shown:
             above[lyr] += 1
             continue
         if not extent.ok(a.name, poly.bounds):
             continue
         if lyr == S.CAS:
-            lyr = _cas_or_unknown(a, issues)
+            lyr = _cas_or_unknown(a, local)
         if lyr not in AGL_OK and _agl(a):
             # Labels read limits as altitudes (PLAN 2.4): say AGL, and have it looked at.
-            flag(issues, S.SelectionError(f"{a.name}: limit above ground level "
-                                          f"({a.lower.text}-{a.upper.text})"),
+            flag(local, S.SelectionError(f"{a.name}: limit above ground level "
+                                         f"({a.lower.text}-{a.upper.text})"),
                  "AIXM", a.name, "drawn with 'AGL' in its label")
+        if local is not None:
+            local.release(issues, poly.bounds)
         if gb.region(*poly.representative_point().coords[0]):
             reaching.append(f"{a.name.strip()} ({_short(a.lower)}-{_short(a.upper)})")
         h24 = S.see_above_h24(a)

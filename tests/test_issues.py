@@ -91,9 +91,29 @@ def test_unreadable_geometry_is_listed_as_not_drawn(monkeypatch):
         return real(seg)
     monkeypatch.setattr(aixm, "_segment", broken)
     issues = Issues()
-    n = sum(1 for _ in aixm.parse(issues=issues))
+    airspaces = list(aixm.parse(issues=issues))
+    assert not issues.items               # the airspace carries it; the build places it
+    (bad,) = [a for a in airspaces if a.segments is None]
+    assert bad.problems[0].effect.startswith("NOT DRAWN") and bad.bbox is not None
+
+
+def test_unreadable_shape_is_warned_only_where_it_would_be_drawn(monkeypatch, solent):
+    from airmap.issues import Pending
+    lost = Pending()
+    lost.add("AIXM", "SOLENT CTA 2", "spline", "NOT DRAWN: shape not understood")
+    runway = _with(solent, type="R", local_type="RPZ", segments=None,
+                   bbox=(-1.5, 50.8, -1.4, 50.9), problems=lost.items)
+    rows, issues = _layer(monkeypatch, runway)       # a drone zone: never on the chart
+    assert not rows and not issues.items
+    # the same fault in a CTA is a warning, placed by the vertices that could be read
+    cta = _with(solent, segments=None, bbox=(-1.5, 50.8, -1.4, 50.9), problems=lost.items)
+    rows, issues = _layer(monkeypatch, cta)
     (i,) = issues.items
-    assert i.effect.startswith("NOT DRAWN") and n > 2000
+    assert not rows and i.effect.startswith("NOT DRAWN") and i.bbox == (-1.5, 50.8, -1.4, 50.9)
+    # a limit that makes it unreadable and wholly above the chart limit: no warning
+    high = _with(cta, lower=aixm.Limit(300, "FL", "STD"))
+    rows, issues = _layer(monkeypatch, high)
+    assert not issues.items
 
 
 def _overrides(tmp_path, monkeypatch, change):

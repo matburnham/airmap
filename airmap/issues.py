@@ -9,6 +9,7 @@ printed on the sheet.
 Parsers take an optional `issues` collector. Without one they raise, so that tests
 and one-off use stay strict.
 """
+import math
 from dataclasses import asdict, dataclass
 
 
@@ -18,16 +19,48 @@ class Issue:
     item: str      # which airspace, site, row
     problem: str   # what was not understood
     effect: str    # what the chart does about it
+    bbox: tuple = None   # (west, south, east, north), lon/lat; None: concerns every sheet
+
+
+def severity(effect):
+    """3: something is missing, 2: something is the wrong shape, 1: the rest."""
+    if "NOT DRAWN" in effect:
+        return 3
+    return 2 if "SHAPE" in effect and "WRONG" in effect else 1
+
+
+def _union(a, b):
+    if a is None or b is None:
+        return None
+    return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
 
 
 class Issues:
+    """The build's warnings: one per item and source. A second problem with the same
+    item joins the first (problems joined, the effect of the more serious one)."""
+
     def __init__(self):
         self.items = []
 
-    def add(self, source, item, problem, effect):
-        i = Issue(source, item.strip(), str(problem), effect)
-        if i not in self.items:
-            self.items.append(i)
+    def add(self, source, item, problem, effect, bbox=None):
+        item, problem = item.strip(), str(problem)
+        bbox = tuple(bbox) if bbox is not None else None
+        for n, old in enumerate(self.items):
+            if (old.source, old.item) != (source, item):
+                continue
+            problems = old.problem.split("; ")
+            if problem not in problems:
+                problems.append(problem)
+            new, was = severity(effect), severity(old.effect)
+            effects = [old.effect]
+            if new > was:
+                effects = [effect]
+            elif new == was and effect not in effects:
+                effects.append(effect)    # equally serious: say both
+            self.items[n] = Issue(source, item, "; ".join(problems), "; ".join(effects),
+                                  _union(old.bbox, bbox))
+            return
+        self.items.append(Issue(source, item, problem, effect, bbox))
 
     def as_dicts(self):
         return [asdict(i) for i in self.items]
@@ -36,11 +69,38 @@ class Issues:
         return len(self.items)
 
 
-def flag(issues, error, source, item, effect):
-    """Record the problem, or raise it when there is nowhere to record it."""
+class Pending:
+    """Collects problems unmerged, for one item whose place or relevance is not yet
+    known (an airspace that may turn out never to be drawn)."""
+
+    def __init__(self):
+        self.items = []
+
+    def add(self, source, item, problem, effect, bbox=None):
+        self.items.append(Issue(source, item.strip(), str(problem), effect, bbox))
+
+    def __len__(self):
+        return len(self.items)
+
+    def release(self, issues, bbox=None):
+        """Record every problem in `issues`, placed at bbox."""
+        for i in self.items:
+            issues.add(i.source, i.item, i.problem, i.effect, i.bbox or bbox)
+
+
+def flag(issues, error, source, item, effect, bbox=None):
+    """Record the problem, or raise it when there is nowhere to record it. bbox: where
+    on the map it matters (west, south, east, north), or None for every sheet."""
     if issues is None:
         raise error
-    issues.add(source, item, error, effect)
+    issues.add(source, item, error, effect, bbox)
+
+
+def around(lon, lat, km):
+    """Bounds of a square of half-width `km` about a position."""
+    dlat = km / 111.0
+    dlon = dlat / max(0.2, math.cos(math.radians(lat)))
+    return (lon - dlon, lat - dlat, lon + dlon, lat + dlat)
 
 
 def line(i):

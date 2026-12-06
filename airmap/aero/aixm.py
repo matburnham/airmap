@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pyproj import Geod
 from shapely.geometry import Polygon
 
-from airmap.issues import flag
+from airmap.issues import Pending, flag
 from airmap.paths import SRC
 
 NS = {"aixm": "http://www.aixm.aero/schema/5.1", "gml": "http://www.opengis.net/gml/3.2"}
@@ -85,8 +85,12 @@ class Airspace:
     upper: Limit
     minimum: Limit = None
     notes: list = field(default_factory=list)
-    segments: list = field(default_factory=list)
+    segments: list = field(default_factory=list)   # None: the shape could not be read
     activation: list = field(default_factory=list)  # AirspaceActivation note texts
+    # What parse did not understand about this airspace (airmap.issues.Issue list). The
+    # build decides whether it matters: only for an airspace that reaches a sheet.
+    problems: list = field(default_factory=list)
+    bbox: tuple = None   # lon/lat bounds of any vertex that could be read
 
     @property
     def key(self):
@@ -149,6 +153,26 @@ def _segment(seg):
     raise AixmError(f"unrecognised geometry primitive {tag}")
 
 
+def _rough_bounds(vol):
+    """Lon/lat bounds of every position that can be read in a volume, or None."""
+    lats, lons = [], []
+    for e in vol.iterfind(".//gml:pos", NS):
+        try:
+            lat, lon = map(float, (e.text or "").split()[:2])
+        except ValueError:
+            continue
+        lats.append(lat)
+        lons.append(lon)
+    for e in vol.iterfind(".//gml:posList", NS):
+        try:
+            nums = [float(v) for v in (e.text or "").split()]
+        except ValueError:
+            continue
+        lats += nums[0::2]
+        lons += nums[1::2]
+    return (min(lons), min(lats), max(lons), max(lats)) if lats else None
+
+
 def _checked_limit(vol, which, issues, name):
     try:
         return _limit(vol, which)
@@ -164,8 +188,12 @@ def _airspace(el, ts, vol, issues, name):
     if vol.find(".//gml:interior", NS) is not None:
         flag(issues, AixmError(f"{name}: interior ring"), "AIXM", name,
              "outline drawn without the hole")
-    segs = [_segment(s) for s in vol.iterfind(
-        "aixm:horizontalProjection//gml:exterior//gml:segments/*", NS)]
+    try:
+        segs = [_segment(s) for s in vol.iterfind(
+            "aixm:horizontalProjection//gml:exterior//gml:segments/*", NS)]
+    except (ValueError, AttributeError, KeyError, IndexError) as e:
+        flag(issues, e, "AIXM", name, "NOT DRAWN: shape not understood")
+        segs = None
     return Airspace(
         uuid=_text(el, "gml:identifier"),
         type=_text(ts, "aixm:type"),
@@ -177,29 +205,35 @@ def _airspace(el, ts, vol, issues, name):
         lower=_checked_limit(vol, "lower", issues, name),
         upper=_checked_limit(vol, "upper", issues, name),
         minimum=_checked_limit(vol, "minimum", issues, name),
-        notes=notes, segments=segs,
+        notes=notes, segments=segs, bbox=_rough_bounds(vol),
         activation=[" ".join((t.text or "").strip() for t in n.iterfind(".//aixm:note", NS))
                     for n in ts.findall("aixm:activation/aixm:AirspaceActivation/"
                                         "aixm:annotation/aixm:Note", NS)])
 
 
 def parse(path=None, issues=None):
-    """Yield every Airspace in the file (one per volume)."""
+    """Yield every Airspace in the file (one per volume). What is not understood is kept
+    on the airspace (`problems`), not in `issues`, which hears only of what cannot be
+    placed. An airspace whose shape cannot be read has segments=None."""
     for _, el in ET.iterparse(path or source(), events=("end",)):
         if el.tag != A + "Airspace":
             continue
         ts = el.find("aixm:timeSlice/aixm:AirspaceTimeSlice", NS)
         name = _text(ts, "aixm:name")
         vols = ts.findall(".//aixm:AirspaceVolume", NS)
-        if len(vols) != 1:
-            flag(issues, AixmError(f"{name}: {len(vols)} volumes"), "AIXM", name,
-                 "each volume drawn as a separate airspace" if vols else "NOT DRAWN")
+        if not vols:
+            flag(issues, AixmError(f"{name}: no volumes"), "AIXM", name, "NOT DRAWN")
         for vol in vols:
+            pending = None if issues is None else Pending()
+            if len(vols) != 1:
+                flag(pending, AixmError(f"{len(vols)} volumes"), "AIXM", name,
+                     "each volume drawn as a separate airspace")
             try:
-                a = _airspace(el, ts, vol, issues, name)
+                a = _airspace(el, ts, vol, pending, name)
             except (ValueError, AttributeError, KeyError, IndexError) as e:
                 flag(issues, e, "AIXM", name, "NOT DRAWN: shape not understood")
                 continue
+            a.problems = pending.items if pending is not None else []
             yield a
         el.clear()
 
