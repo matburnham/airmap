@@ -85,7 +85,7 @@ ground:
     dot_mm: 1.5
     edge_mm: 0.12                  # ringed black (organiser, round 4)
   road:
-    width_mm: {motorway: 0.85, primary: 0.75, a: 0.62, b: 0.48, minor: 0.3}
+    width_mm: {motorway: 0.62, primary: 0.75, a: 0.62, b: 0.48, minor: 0.3}
     dual_extra_mm: 0.5
     dual_sliver_mm: 0.15           # white line down a dual carriageway (organiser, round 11)
     casing_extra_mm: 0.25          # both edges together

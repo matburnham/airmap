@@ -690,6 +690,11 @@ Open: railway/road order (investigate); new review squares on maps 52827 and 528
 - Aerodrome names such as Beaulieu (disused) are bold and upright at the VRP size, no box; they were italic.
 - Sandown and similar: in the data a site with CSV Type AD, status ACTIVE, civil, and no runway in AIXM or hard OSM runway (grass). The minor-aerodrome circle is drawn for all of those, with or without an OSM field outline (15 more with a field than before).
 
+**Round 13 (organiser, 2026-12-06)**, built on the Solent sheet, awaiting review:
+- Motorways are dual by nature: no white divider and no extra width; motorway width 0.85 to 0.62 mm, the same as an A road. Other dual carriageways keep the wider line and divider.
+- Disused aerodrome names in upper case.
+- Sandown's circle recorded in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) to fix later: the organiser will collect similar sites.
+
 **Web map built for a region (2026-12-05/06).** Organiser: go ahead with the fixes; the CX33 runs Dokploy, with Traefik in front of the containers; a docker-compose file is wanted.
 - The 1 NM site circle is ground geometry (`site_ring` in the aero build). The Solent sheet changed by 262 pixels at 150 dpi, all within the area holding sites.
 - `airmap tiles` ([airmap/web/](airmap/web/)): builds the ground map of a box, draws zoom 12 at a resolution set by latitude, averages zooms 8 to 11 from it, writes MBTiles, PMTiles and a viewer page carrying the notices. Solent region (-2.2,50.5,-0.7,51.2): ground map about 6 min, tiles under 15 s, 392 tiles, 6.6 MB.

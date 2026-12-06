@@ -298,8 +298,10 @@ def style(lyr, name):
     elif name == "road":
         items = []
         for cls, w in group("ground.road.width_mm").items():
+            # A motorway is dual by nature: drawn like any other road (organiser, round 13).
+            extra = 0.0 if cls == "motorway" else get("ground.road.dual_extra_mm")
             items.append((f"{cls} dual", f"\"cls\" = '{cls}' AND \"dual\" = 1",
-                          road_symbol(C[cls], w, get("ground.road.dual_extra_mm"))))
+                          road_symbol(C[cls], w, extra)))
             items.append((cls, f"\"cls\" = '{cls}' AND (\"dual\" = 0 OR \"dual\" IS NULL)",
                           road_symbol(C[cls], w)))
         r = rules(items)

@@ -408,7 +408,7 @@ def style(lyr, name):
         # Aerosite names carry a county ('CROFT FARM, WORCS.'): the chart drops it.
         nm = "regexp_replace(\"name\", ',.*$', '')"
         wrap = get("air.aerodrome.wrap_chars")
-        s = S.pal(f"CASE WHEN \"category\" = 'disused' THEN {nm} ELSE wordwrap(upper({nm}), {wrap}) || "
+        s = S.pal(f"CASE WHEN \"category\" = 'disused' THEN upper({nm}) ELSE wordwrap(upper({nm}), {wrap}) || "
                   "coalesce('\\n' || nullif(\"icao\", ''), '') || "
                   "coalesce('\\n' || \"elevation_ft\", '') END",
                   _tf(LABEL_PT["aerodrome"], AC["civil"]),
