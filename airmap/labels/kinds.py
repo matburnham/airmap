@@ -495,6 +495,8 @@ def obstacle_labels(page, rows):
     for i, (a, p) in enumerate(rows):
         if not page.on_page(p.x, p.y) or a.get("elev_ft") is None or a.get("agl_ft") is None:
             continue
+        if a.get("farm", 0) and not a.get("farm_top"):
+            continue                    # only the highest turbine of a wind farm carries figures
         text = f"{a['elev_ft']}\n({a['agl_ft']})"
         w, h = measure.size_mm("obstacle", text)
         sw = OBSTACLE_MM.get(a["cls"], 2.0)

@@ -72,6 +72,15 @@ def test_obstacle_figures_go_above_the_symbol_first_and_a_height_less_obstacle_h
     assert labs[0].candidates[0].box[1] > 0
 
 
+def test_only_the_highest_turbine_of_a_wind_farm_carries_figures():
+    t = {"cls": "turbine", "elev_ft": 900, "agl_ft": 400, "farm": 3, "farm_top": False}
+    rows = [({**t}, Point(0, 0)), ({**t, "elev_ft": 950, "farm_top": True}, Point(10, 0)), ({**t}, Point(20, 0)),
+            ({"cls": "mast", "elev_ft": 500, "agl_ft": 400, "farm": 0, "farm_top": False}, Point(30, 0)),
+            ({**t, "farm": 0}, Point(40, 0))]
+    labs = kinds.obstacle_labels(FakePage(), rows)
+    assert [l.text for l in labs] == ["950\n(400)", "500\n(400)", "900\n(400)"]
+
+
 class FakeScene:
     def __init__(self, land):
         from airmap.labels.costmap import CostMap
