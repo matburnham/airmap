@@ -105,8 +105,8 @@ def concerning(found, bounds):
 
 def incomplete(found):
     """True when something may be missing or the wrong shape on the sheet."""
-    return any("NOT DRAWN" in i["effect"] or "SHAPE" in i["effect"] and "WRONG" in i["effect"]
-               for i in found)
+    from airmap.issues import incomplete as is_incomplete
+    return any(is_incomplete(i["effect"]) for i in found)
 
 
 def warning_blocks(found, others, chars, full=False):
@@ -130,13 +130,20 @@ def warning_blocks(found, others, chars, full=False):
     return [textwrap.fill(t, chars, subsequent_indent="  ") for t in out]
 
 
-def warning_text(area=None, extra=()):
-    """The build's warnings that concern a review sheet, to be printed on it: a sheet
-    must not look complete when the build did not understand all of its sources. extra:
-    warnings found on this square, as the placer's."""
+def warning_text(area=None, extra=(), fit=None, chars=55):
+    """(the build's warnings that concern a review sheet, to be printed on it, the lines for
+    the pages after it). A sheet must not look complete when the build did not understand all
+    of its sources. extra: warnings found on this square, as the placer's. With `fit` lines
+    to spare, more warnings than that are cut to fit, then "CONTINUED ON PAGE 2", and the
+    whole list is the second part."""
     found, others = concerning(warnings_found(), sheet_bounds(area) if area else None)
     found = found + list(extra)
-    return "\n".join(warning_blocks(found, others, 55)) + ("\n\n" if found or others else "")
+    lines = [l for b in warning_blocks(found, others, chars) for l in b.split("\n")]
+    page2 = []
+    if fit is not None and len(lines) > fit:
+        page2 = [l for b in warning_blocks(found, others, chars, full=True) for l in b.split("\n")]
+        lines = lines[:max(fit - 1, 1)] + ["CONTINUED ON PAGE 2"]
+    return "\n".join(lines) + ("\n\n" if found or others else ""), page2
 
 
 def chart_layers(P, names=True, vrp_source=AERO):
@@ -204,8 +211,13 @@ def page(sq):
     ours, problems = placed_layers(P, area)
     CS.add_map(layout, crs, area, [l for l in ours if l.name() != "label dropped"], xs[1], y1, size, "Ours")
     nx = xs[1] + size + CS.GAP
-    warned = warning_text(area, problems)
-    CS.add_label(layout, warned + NOTES, nx, y1, PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M,
+    from airmap.render import sheet
+    box_w, box_h = PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M
+    chars = int(box_w / (6 * sheet.MM_PER_PT * sheet.CHAR_EM))
+    notes_lines = sum(len(textwrap.wrap(t, chars)) or 1 for t in NOTES.split("\n"))
+    warned, page2 = warning_text(area, problems, sheet.lines_fitting(box_h, 6) - notes_lines - 2,
+                                 chars)
+    CS.add_label(layout, warned + NOTES, nx, y1, box_w, box_h,
                  S.text_format(6, QColor(200, 0, 0) if warned else None, bold=bool(warned)))
     y2 = y1 + size + CS.CAP_H + CS.GAP
     listing = square_listing(area)
@@ -214,6 +226,8 @@ def page(sq):
     for i, chunk in enumerate((listing[:half], listing[half:])):
         CS.add_label(layout, "\n".join(chunk), CS.M + i * (w + CS.GAP), y2, w,
                      PAGE_H - y2 - CS.M, S.text_format(5.5, family=S.FONT_C))
+    if page2:
+        sheet.warnings_page(layout, PAGE_W, PAGE_H, page2, sheet.data_dates()[0])
     fill_layer_tree(project, area, ours, chart)
     from airmap.labels import draw
     draw.group_layers(project)

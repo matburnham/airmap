@@ -69,6 +69,24 @@ def out_of_date(aip, today):
     return f"OUT OF DATE: aeronautical data of {aip}; the cycle of {current} is in force."
 
 
+def lines_fitting(height_mm, pt=None):
+    """How many lines of warning text of `pt` points fit in `height_mm`, one line short of
+    the allowance map_room uses (a wrapped line may be taller than it says)."""
+    return max(1, int(height_mm / ((pt or WARNING_PT) * MM_PER_PT * LINE_EM)) - 1)
+
+
+def paginate(lines, per_page):
+    """`lines` in pages of at most `per_page` lines; one empty page for no lines."""
+    return [lines[i:i + per_page] for i in range(0, len(lines), per_page)] or [[]]
+
+
+TITLE_ROW_MM = 8.0        # the heading of a warnings page and the gap under it
+
+
+def warnings_per_page(ph):
+    return lines_fitting(ph - 2 * MARGIN_MM - TITLE_ROW_MM)
+
+
 def warning_lines(aip, today, found, chars, others=0, max_lines=None):
     """(lines for the foot of the sheet, lines for a second page or []). `found` are the
     build's warnings (airmap.issues) that concern the sheet, `others` how many more
@@ -274,26 +292,31 @@ def layout_page(project, crs, area, layers, paper, portrait, extra=()):
     return layout
 
 
-def warnings_page(layout, pw, ph, lines, aip):
-    """A second page listing every warning that concerns the sheet."""
-    page = QgsLayoutItemPage(layout)
-    page.setPageSize(QgsLayoutSize(pw, ph, QgsUnitTypes.LayoutMillimeters))
-    layout.pageCollection().addPage(page)
+def warnings_page(layout, pw, ph, lines, aip, first_page=2):
+    """The pages after the map listing every warning that concerns the sheet: as many pages as
+    the lines need, each headed with its number."""
+    pages = paginate(lines, warnings_per_page(ph))
     full = pw - 2 * MARGIN_MM
-    y = MARGIN_MM
-    for text, size, bold in ((f"WARNINGS CONCERNING THIS SHEET (page 2). Aeronautical data of "
-                              f"{aip}.", get("sheet.title_pt"), True),
-                             ("\n".join(lines), WARNING_PT, True)):
-        item = QgsLayoutItemLabel(layout)
-        item.setText(text)
-        item.setTextFormat(S.text_format(size, QColor(*get("sheet.warning.colour")),
-                                         bold=bold, family=S.FONT_C))
-        item.attemptMove(QgsLayoutPoint(MARGIN_MM, y, QgsUnitTypes.LayoutMillimeters),
-                         True, False, 1)
-        h = 6 if size == get("sheet.title_pt") else ph - 2 * MARGIN_MM - 8
-        item.attemptResize(QgsLayoutSize(full, h, QgsUnitTypes.LayoutMillimeters))
-        layout.addLayoutItem(item)
-        y += 8
+    total = first_page - 1 + len(pages)
+    for n, chunk in enumerate(pages, first_page):
+        page = QgsLayoutItemPage(layout)
+        page.setPageSize(QgsLayoutSize(pw, ph, QgsUnitTypes.LayoutMillimeters))
+        layout.pageCollection().addPage(page)
+        y = MARGIN_MM
+        for text, size in ((f"WARNINGS CONCERNING THIS SHEET (page {n} of {total}). "
+                            f"Aeronautical data of {aip}.", get("sheet.title_pt")),
+                           ("\n".join(chunk), WARNING_PT)):
+            item = QgsLayoutItemLabel(layout)
+            item.setText(text)
+            item.setTextFormat(S.text_format(size, QColor(*get("sheet.warning.colour")),
+                                             bold=True, family=S.FONT_C))
+            # the layout's pages stack downwards: this one is page n - 1 below the first
+            item.attemptMove(QgsLayoutPoint(MARGIN_MM, y, QgsUnitTypes.LayoutMillimeters),
+                             True, False, n - 1)
+            h = 6 if size == get("sheet.title_pt") else ph - 2 * MARGIN_MM - TITLE_ROW_MM
+            item.attemptResize(QgsLayoutSize(full, h, QgsUnitTypes.LayoutMillimeters))
+            layout.addLayoutItem(item)
+            y += TITLE_ROW_MM
 
 
 def sheet_layers(P, edges_file):
@@ -318,7 +341,7 @@ def unnamed_airspace(edges):
     return edges.label_problems + [
         {"source": "sheet", "item": a["name"].strip(),
          "problem": f"its name could not be placed ({a['label']})",
-         "effect": f"limits not printed on this sheet ({a['label']})", "bbox": None}
+         "effect": f"limits NOT PRINTED on this sheet ({a['label']})", "bbox": None}
         for a, _ in edges.unnamed]
 
 

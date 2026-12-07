@@ -24,4 +24,4 @@ def test_tier1_problems():
     got = tier1_problems(labels)
     # an airspace name not placed is `unnamed`'s to report; one placed over another label is reported here
     assert [g["item"] for g in got] == ["EGHI", "X", "D 2000'-5500'"]
-    assert "not printed" in got[0]["effect"] and "overlaps" in got[1]["problem"]
+    assert "NOT PRINTED" in got[0]["effect"] and "overlaps" in got[1]["problem"]

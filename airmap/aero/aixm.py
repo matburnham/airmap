@@ -187,7 +187,7 @@ def _airspace(el, ts, vol, issues, name):
              for n in ts.findall("aixm:annotation/aixm:Note", NS)]
     if vol.find(".//gml:interior", NS) is not None:
         flag(issues, AixmError(f"{name}: interior ring"), "AIXM", name,
-             "outline drawn without the hole")
+             "outline drawn without the hole: SHAPE WRONG there")
     try:
         segs = [_segment(s) for s in vol.iterfind(
             "aixm:horizontalProjection//gml:exterior//gml:segments/*", NS)]

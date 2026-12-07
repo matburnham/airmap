@@ -209,7 +209,7 @@ def parse(path=None, issues=None):
     counts = {k: sum(1 for s in out if s.kind == k) for k in EXPECTED}
     if counts != EXPECTED:
         flag(issues, Enr55Error(f"site counts {counts}, expected {EXPECTED}: review ENR 5.5"),
-             "ENR 5.5", "site table", "the sites understood are drawn: compare the table")
+             "ENR 5.5", "site table", "the sites understood are drawn: compare the table; an item MAY BE MISSING")
     # Winch sites need both to give the cable altitude; aerotow-only (T) glider sites
     # are notified without an upper limit.
     for s in out:

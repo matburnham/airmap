@@ -178,7 +178,7 @@ def parse(path=None, issues=None):
     if len(out) != EXPECTED_ROWS:
         flag(issues, Enr22Error(f"{len(out)} MATZ rows, expected {EXPECTED_ROWS}: review "
                                 "the table"), "ENR 2.2", "MATZ table",
-             "the rows understood are drawn: compare the table")
+             "the rows understood are drawn: compare the table; an item MAY BE MISSING")
     missing = set(overrides) - {z.name for z in out}
     for name in sorted(missing):
         flag(issues, Enr22Error(f"overrides for unknown MATZ: {name}"), "ENR 2.2", name,

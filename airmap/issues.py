@@ -22,9 +22,17 @@ class Issue:
     bbox: tuple = None   # (west, south, east, north), lon/lat; None: concerns every sheet
 
 
+def incomplete(effect):
+    """True when the effect says something is missing or the wrong shape: the one rule for
+    "INCOMPLETE SHEET" on a sheet and "INCOMPLETE MAP" in the viewer."""
+    return any(w in effect for w in ("NOT DRAWN", "NOT PRINTED", "MAY BE MISSING")) \
+        or ("SHAPE" in effect and "WRONG" in effect)
+
+
 def severity(effect):
-    """3: something is missing, 2: something is the wrong shape, 1: the rest."""
-    if "NOT DRAWN" in effect:
+    """3: something is missing or not printed, 2: something is the wrong shape, 1: the rest
+    (which may be missing)."""
+    if "NOT DRAWN" in effect or "NOT PRINTED" in effect:
         return 3
     return 2 if "SHAPE" in effect and "WRONG" in effect else 1
 

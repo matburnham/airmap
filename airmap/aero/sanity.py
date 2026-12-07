@@ -29,7 +29,8 @@ WARN_ONLY = {LONG_ARCS}
 SOURCE = {"MATZ": "ENR 2.2", "glider": "ENR 5.5", "microlight": "ENR 5.5",
           "parachute": "ENR 5.5", "hang_glider": "ENR 5.5", "obstacles": "obstacles",
           "aerodromes (in GB)": "aerodromes", "VRPs": "VRPs"}
-WHOLE_SOURCE_EFFECT = f"counts differ from those checked on {CHECKED}: compare the source"
+WHOLE_SOURCE_EFFECT = (f"counts differ from those checked on {CHECKED}: compare the source; "
+                       "an item MAY BE MISSING")
 
 
 class SourceError(Exception):

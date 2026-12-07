@@ -121,7 +121,7 @@ def tier1_problems(labels):
         if lab.kind in airspace:
             text = f"{lab.attrs.get('name', '')} {text}".strip()
         if not lab.placed:
-            problem, effect = "its label could not be placed", f"'{text}' is not printed on this sheet"
+            problem, effect = "its label could not be placed", f"'{text}' NOT PRINTED on this sheet"
         elif lab.overlap:
             problem, effect = "its label overlaps another", f"'{text}' may be hard to read"
         else:

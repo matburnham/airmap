@@ -68,3 +68,47 @@ def test_centre_must_be_in_britain():
     assert centre("50.8,-1.45") == (50.8, -1.45)
     with pytest.raises(Exception):
         centre("-1.45,50.8")
+
+
+# ---- every warning reaches a page; INCOMPLETE means what it says (SAFETY_FIXES_2 fix 7)
+
+def test_150_warnings_are_spread_over_pages_that_each_fit():
+    from airmap.build.area import MARGIN_MM, page_mm
+    from airmap.render import sheet
+    found = [_w(f"AREA {n}", (-1.5, 50.8, -1.4, 50.9)) for n in range(150)]
+    _, page2 = sheet.warning_lines(date(2026, 11, 26), date(2026, 12, 5), found, 100)
+    _, ph = page_mm("a4", False)
+    pages = sheet.paginate(page2, sheet.warnings_per_page(ph))
+    assert len(pages) > 1 and sum(map(len, pages)) == len(page2)
+    text = " ".join(page2)
+    assert all(f"AREA {n}:" in text for n in range(150))
+    for p in pages:
+        assert len(p) * sheet.WARNING_PT * sheet.MM_PER_PT * sheet.LINE_EM <= ph - 2 * MARGIN_MM - 8
+
+
+def test_a_review_square_with_60_warnings_cuts_to_its_box_and_lists_all_on_later_pages(monkeypatch):
+    from airmap.render import chart_sheet as CH
+    monkeypatch.setattr(CH, "warnings_found",
+                        lambda: [_w(f"AREA {n}", None, "NOT DRAWN") for n in range(60)])
+    text, page2 = CH.warning_text(None, fit=30)
+    assert len(text.rstrip("\n").split("\n")) == 30 and "CONTINUED ON PAGE 2" in text
+    assert all(f"AREA {n}:" in " ".join(page2) for n in range(60))
+    text, page2 = CH.warning_text(None, fit=500)
+    assert not page2 and "AREA 59" in text
+
+
+@pytest.mark.parametrize("effect", [
+    "'4500' NOT PRINTED on this sheet", "limits NOT PRINTED on this sheet (D 700')",
+    "counts differ from those checked on 2026-11-26: compare the source; an item MAY BE MISSING",
+    "outline drawn without the hole: SHAPE WRONG there", "OBSTACLE NOT DRAWN",
+    "drawn as its largest part: SHAPE MAY BE WRONG"])
+def test_incomplete_for_each_effect_that_says_so(effect):
+    from airmap.issues import incomplete
+    from airmap.render import chart_sheet as CH
+    assert incomplete(effect) and CH.incomplete([_w("x", None, effect)])
+
+
+def test_a_check_only_effect_is_not_incomplete():
+    from airmap.issues import incomplete, severity
+    assert not incomplete("drawn as a winch site: check")
+    assert severity("'x' NOT PRINTED on this sheet") == 3 and severity("SHAPE MAY BE WRONG") == 2
