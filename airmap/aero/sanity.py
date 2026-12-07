@@ -20,7 +20,12 @@ EXPECTED = {
     "danger (D)": 219, "restricted (R)": 47, "prohibited (P)": 2,
     "controlled airspace (CAS)": 448, "ATZ": 144, "TMZ": 34, "RMZ": 4,
     "obstacles": 10015, "aerodromes (in GB)": 722, "VRPs": 368,
+    "arcs sweeping over 180°": 33,      # arcs of airspaces with a layer, over 180° end - start
 }
+LONG_ARCS = "arcs sweeping over 180°"
+# A different count of these warns but never stops the build (their direction is written
+# in the data, so a change of writing changes shapes: SAFETY_FIXES_2 fix 2c).
+WARN_ONLY = {LONG_ARCS}
 SOURCE = {"MATZ": "ENR 2.2", "glider": "ENR 5.5", "microlight": "ENR 5.5",
           "parachute": "ENR 5.5", "hang_glider": "ENR 5.5", "obstacles": "obstacles",
           "aerodromes (in GB)": "aerodromes", "VRPs": "VRPs"}
@@ -73,7 +78,7 @@ def counts(got, issues):
     for key, n in got.items():
         want = EXPECTED[key]
         src = SOURCE.get(key, "AIXM")
-        if n == 0 or n < want * MIN_SHARE:
+        if key not in WARN_ONLY and (n == 0 or n < want * MIN_SHARE):
             raise SourceError(f"{src}: {n} {key} where {want} were found on {CHECKED}: "
                               "the source is empty or its format has changed")
         if n != want and key not in PARSER_WARNS:

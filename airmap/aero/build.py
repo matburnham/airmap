@@ -29,7 +29,7 @@ from shapely.geometry import box as shp_box
 from shapely.ops import transform, unary_union
 
 from airmap.aero import aerodromes as AD
-from airmap.aero import aixm, bands, coast, enr22, enr55, gb, obstacle_groups, sanity, vrp_place
+from airmap.aero import aixm, bands, coast, enr22, enr55, gb, obstacle_groups, sanity, shapes, vrp_place
 from airmap.aero import select as S
 from airmap.build import obstacles
 from airmap.build.candidates import ZS
@@ -198,13 +198,20 @@ def _cas_or_unknown(a, issues):
     return S.CAS
 
 
-def airspace_layer(report, issues=None):
+REPAIR_WARN_KM2 = 0.05      # a repaired ring that loses this much is warned
+
+
+def airspace_layer(report, issues=None, reference=None):
     """Airspace rows for the chart. Without an `issues` collector anything not
     understood raises; with one it is drawn if possible and recorded (airmap.issues)."""
     rows, all_cas, atz = [], [], []
     multi, coast_cases, outside, above, see_above = [], [], Counter(), Counter(), set()
     repairs, reaching = [], []
     selected, extent = Counter(), sanity.Extent("AIXM", issues)
+    # Areas recorded when a cycle was checked against the AIP (airmap/aero/shapes.py).
+    reference = shapes.load() if reference is None else reference
+    areas = (reference or {}).get("areas", {})
+    unrecorded, long_arcs = 0, 0
     for a in aixm.parse(issues=issues):
         # What is wrong with this airspace is told only if it reaches a chart: not for
         # airspace never drawn, outside GB or above the chart limit (SAFETY_FIXES 4a).
@@ -215,6 +222,8 @@ def airspace_layer(report, issues=None):
         selected[lyr] += 1
         if lyr is None:
             continue
+        long_arcs += sum(1 for s in a.segments or () if s.kind == "arc"
+                         and abs(s.end - s.start) > 180)
         if a.segments is None:
             box_ = shp_box(*a.bbox) if a.bbox else None
             if (box_ is not None and gb.polygon_region(box_)) or \
@@ -224,7 +233,14 @@ def airspace_layer(report, issues=None):
             continue
         fx = coast.CoastFixer(a.name)
         try:
+            n_repairs = len(repairs)
             poly = aixm.polygon(a, fx, repairs, local)
+            if local is not None and len(repairs) > n_repairs \
+                    and repairs[-1]["km2_dropped"] >= REPAIR_WARN_KM2:
+                local.add("AIXM", a.name,
+                          f"outline crosses itself; {repairs[-1]['parts_dropped']} parts, "
+                          f"{repairs[-1]['km2_dropped']:.2f} km² left out",
+                          "drawn as its largest part: SHAPE MAY BE WRONG")
         except ValueError as e:
             flag(local, e, "AIXM", a.name, "NOT DRAWN: shape not understood")
             local.release(issues, a.bbox)
@@ -258,8 +274,19 @@ def airspace_layer(report, issues=None):
             flag(local, S.SelectionError(f"{a.name}: limit above ground level "
                                          f"({a.lower.text}-{a.upper.text})"),
                  "AIXM", a.name, "drawn with 'AGL' in its label")
+        bounds = poly.bounds
         if local is not None:
-            local.release(issues, poly.bounds)
+            then = areas.get(a.uuid)
+            if then is None:
+                unrecorded += 1
+            else:
+                now = aixm.geodesic_area_km2(poly)
+                if shapes.changed(now, then["km2"]):
+                    local.add("AIXM", a.name, f"area {now:.1f} km², {then['km2']:.1f} km² in the "
+                              f"cycle checked on {reference['checked']}",
+                              "SHAPE MAY BE WRONG: compare with the AIP",
+                              shapes.union(bounds, then["bbox"]) if then.get("bbox") else None)
+            local.release(issues, bounds)
         if gb.region(*poly.representative_point().coords[0]):
             reaching.append(f"{a.name.strip()} ({_short(a.lower)}-{_short(a.upper)})")
         h24 = S.see_above_h24(a)
@@ -292,6 +319,13 @@ def airspace_layer(report, issues=None):
             atz.append([attrs, poly])
     extent.finish()
     report["airspace_selected"] = {str(k): v for k, v in selected.items()}
+    report["long_arcs"] = long_arcs
+    if issues is not None and not areas:
+        issues.add("AIXM", "airspace areas", "no record of the airspace areas checked",
+                   "drawn; compare with the AIP")
+    elif issues is not None and unrecorded:
+        issues.add("AIXM", "airspace areas", f"{unrecorded} airspaces not in the cycle checked on "
+                   f"{reference['checked']}", "drawn; compare with the AIP")
     # ATZs wholly within controlled airspace are not shown (2.4).
     hidden = []
     for attrs, poly in atz:
@@ -344,6 +378,7 @@ def run(log=print):
     air = airspace_layer(report, issues)
     sel = report["airspace_selected"]
     got = {key: sel.get(str(lyr), 0) for key, lyr in AIRSPACE_COUNTS.items()}
+    got[sanity.LONG_ARCS] = report["long_arcs"]
     sanity.counts(got, issues)
     write(gpkg, "airspace", "Polygon", 4326, air, AIRSPACE_SCHEMA)
     log(f"airspace: {len(air)} ({time.time() - t0:.0f} s)")

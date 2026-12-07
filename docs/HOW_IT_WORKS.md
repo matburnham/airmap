@@ -107,6 +107,13 @@ difference from the 2026-11-26 counts is a warning on every sheet, until `airmap
 (`EXPECTED`) is updated for the new cycle. Every rule-drawn layer also has an ELSE rule that draws a
 value the style does not know in the "unknown" colour, because QGIS would otherwise draw nothing.
 
+A changed *shape* warns too (`airmap/aero/shapes.py`): an outline repaired by dropping 0.05 km² or more;
+an area that differs from the cycle checked on 2026-11-26 by over 2% and 0.5 km²
+(`reference/airspace_areas.json`); and a different number of arcs sweeping over 180° (an arc's direction
+comes only from how its angles are written). The areas file is re-recorded, like `EXPECTED`, when a new
+cycle has been checked: `python3 -m airmap.aero.shapes record`. Until then a cycle's real changes warn on
+every sheet that reaches them.
+
 | Item | What the code does |
 |---|---|
 | Airspace choice | A fixed table says, for each kind in the data, drawn or not drawn and why. Drawn if the base is 5000 ft or below, or FL55 unless a higher minimum altitude applies. Drone zones are never drawn |
