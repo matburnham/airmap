@@ -206,11 +206,12 @@ def graticule(mp):
     mp.grids().addGrid(g)
 
 
-def map_room(paper, portrait, area, extra=()):
+def map_room(paper, portrait, area, extra=(), min_lines=0):
     """(warning lines, the height they take, map width, map height, warning lines for
     page 2), mm. The warnings take their room from the map, never from its scale. The
     warnings are those that concern the area at its full height, so every one that
-    concerns the shorter map is among them."""
+    concerns the shorter map is among them. At least `min_lines` lines of room are made
+    (the labels were placed for that map height)."""
     pw, _ = page_mm(paper, portrait)
     mw, mh = map_mm(paper, portrait)
     aip, _ = data_dates()
@@ -219,7 +220,8 @@ def map_room(paper, portrait, area, extra=()):
     warned, page2 = warning_lines(aip, date.today(), found,
                                   int((pw - 2 * MARGIN_MM) / (WARNING_PT * MM_PER_PT * CHAR_EM)),
                                   others)
-    warned_mm = len(warned) * WARNING_PT * MM_PER_PT * LINE_EM + (1.0 if warned else 0.0)
+    n = max(len(warned), min_lines)
+    warned_mm = n * WARNING_PT * MM_PER_PT * LINE_EM + (1.0 if n else 0.0)
     return warned, warned_mm, mw, mh - warned_mm, page2
 
 
@@ -231,11 +233,13 @@ def under_check_line(area, mh):
                area.half_w, min(CHECK_MM + 3, mh) / 2 * per_mm)
 
 
-def layout_page(project, crs, area, layers, paper, portrait, extra=()):
+def layout_page(project, crs, area, layers, paper, portrait, extra=(), room=0):
+    """The sheet. `room`: the lines of warning room the labels were placed for (render's); the
+    map is exactly that high, whatever warnings are printed in it."""
     pw, ph = page_mm(paper, portrait)
     full = pw - 2 * MARGIN_MM
     aip, dates = data_dates()
-    warned, warned_mm, mw, mh, page2 = map_room(paper, portrait, area, extra)
+    warned, warned_mm, mw, mh, page2 = map_room(paper, portrait, area, extra, room)
     half_h = mh * SCALE / 2000
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
@@ -345,6 +349,20 @@ def unnamed_airspace(edges):
         for a, _ in edges.unnamed]
 
 
+def settle(place, lines_for, room, limit=5):
+    """Place the labels for the map height that `room` lines of warning leave; if the problems
+    found then need more lines, make that room and place again. The room only grows, so it
+    settles; (the result of the last placing, its problems, room). place(room) -> (result,
+    problems); lines_for(problems) -> lines they take."""
+    for _ in range(limit):
+        result, found = place(room)
+        need = lines_for(found)
+        if need <= room:
+            return result, found, room
+        room = need
+    raise RuntimeError(f"the room for the sheet's warnings did not settle in {limit} passes")
+
+
 def render(area, paper="a4", portrait=False):
     """Write build/sheet/<area id>.pdf and .qgs; returns the PDF path."""
     QgsApplication.setPrefixPath("/usr", True)
@@ -356,23 +374,23 @@ def render(area, paper="a4", portrait=False):
     project.setCrs(crs)
     P = CS.Panels(project, area)
     edges_file = OUT / f"{area.id}_edges.gpkg"
-    extra = []
-    for attempt in range(3):      # again with room made for what was found, until it is the same
-        _, _, _, mh, _ = map_room(paper, portrait, area, extra)
+    old = []
+
+    def place(room):
+        project.removeMapLayers([l.id() for l in old])
+        _, _, _, mh, _ = map_room(paper, portrait, area, (), room)
         edges_file.unlink(missing_ok=True)
         edges = sheet_edges.build(area, mh * SCALE / 2000, [under_check_line(area, mh)],
                                   CH.AERO, P.d / "D.gpkg", edges_file)
-        layers = sheet_layers(P, edges_file)
-        found = unnamed_airspace(edges)
-        same = [f["item"] for f in found] == [f["item"] for f in extra]
-        if found and not same and attempt < 2:
-            project.removeMapLayers([l.id() for l in layers])
-            extra = found
-            continue
-        extra = found
-        break
+        old[:] = layers = sheet_layers(P, edges_file)
+        return layers, unnamed_airspace(edges)
+
+    def lines_for(found):
+        return len(map_room(paper, portrait, area, found)[0])
+
+    layers, extra, room = settle(place, lines_for, lines_for([]))
     printed = [l for l in layers if l.name() != "label dropped"]      # a review layer, never printed
-    layout = layout_page(project, crs, area, printed, paper, portrait, extra)
+    layout = layout_page(project, crs, area, printed, paper, portrait, extra, room)
     pdf = OUT / f"{area.id}.pdf"
     CH.export(layout, pdf)
     CH.fill_layer_tree(project, area, layers, None)

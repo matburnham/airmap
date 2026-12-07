@@ -112,3 +112,33 @@ def test_a_check_only_effect_is_not_incomplete():
     from airmap.issues import incomplete, severity
     assert not incomplete("drawn as a winch site: check")
     assert severity("'x' NOT PRINTED on this sheet") == 3 and severity("SHAPE MAY BE WRONG") == 2
+
+
+# ---- the map is printed at the height its labels were placed for (SAFETY_FIXES_2 fix 9)
+
+def _settle(sequence, lines_of):
+    from airmap.render.sheet import settle
+    placed = []
+
+    def place(room):
+        placed.append(room)
+        return len(placed), sequence[len(placed) - 1]
+    result, found, room = settle(place, lambda f: sum(lines_of[x] for x in f), 0)
+    return placed, result, found, room
+
+
+def test_room_made_for_a_problem_that_goes_away_is_kept():
+    placed, result, found, room = _settle([["A"], [], []], {"A": 2})
+    assert placed == [0, 2] and room == 2 and result == 2 and found == []
+    # the last placing was done for the room the page is laid out with
+
+
+def test_room_only_grows_when_a_second_pass_finds_more_then_less():
+    placed, result, found, room = _settle([["A"], ["B", "C"], ["B"]], {"A": 1, "B": 2, "C": 3})
+    assert placed == [0, 1, 5] and room == 5 and found == ["B"]
+
+
+def test_room_that_never_settles_raises():
+    from airmap.render.sheet import settle
+    with pytest.raises(RuntimeError):
+        settle(lambda room: (None, room + 1), lambda f: f + 1, 0)
