@@ -48,13 +48,53 @@ NOT_DEPICTED = ("NOT SHOWN: NOTAMs and temporary airspace; danger area prefixes 
                 "low-level corridors; reporting points; maximum elevation figures.")
 
 
+REPORT = BUILD / "aero" / "report.json"
+NATS_FIELDS = ("effective", "dated", "airac_folder")
+
+
+class StaleBuild(RuntimeError):
+    """The aeronautical build is not from the data on disk."""
+
+
+def build_sources():
+    """The sources the aeronautical build was made from (its report.json), or a stop."""
+    try:
+        src = json.loads(REPORT.read_text()).get("sources") or {}
+    except (OSError, ValueError):
+        src = {}
+    if "nats_aip" not in src:
+        raise StaleBuild("there is no record of the data the aeronautical build was made from: "
+                         "run bin/airmap aero-build")
+    return src
+
+
+def check_build_is_current(built, fetched):
+    """Stop, naming both dates, when the aeronautical build is not from the data fetched, or
+    was made from a file other than the one the manifest names (it reads the newest on disk)."""
+    differ = [k for k, v in fetched.items() if k.startswith("nats") for f in NATS_FIELDS
+              if v.get(f) != built.get(k, {}).get(f)]
+    for k, v in built.items():
+        read, eff = v.get("read"), v.get("effective")
+        if k.startswith("nats") and (
+                (eff and (read is None or eff.replace("-", "") not in read))
+                or (v.get("airac_folder") and (read is None or v["airac_folder"] not in read))):
+            differ.append(k)
+    if differ:
+        raise StaleBuild(f"the aeronautical build is from {built['nats_aip'].get('effective')}, "
+                         f"the data fetched is {fetched['nats_aip'].get('effective')} "
+                         f"(differs: {', '.join(sorted(set(differ)))}): run bin/airmap aero-build")
+
+
 def data_dates():
-    """(AIRAC effective date, sentence naming the dates of the data)."""
-    src = json.loads(MANIFEST.read_text())["sources"]
+    """(AIRAC effective date, sentence naming the dates of the data): those of the aeronautical
+    build, which must be of the data fetched."""
+    src = build_sources()
+    fetched = json.loads(MANIFEST.read_text())["sources"]
+    check_build_is_current(src, fetched)
     aip = date.fromisoformat(src["nats_aip"]["effective"])
     osm = sorted((SRC / "osm").glob("landmarks-*.osm.pbf"))[-1].name
     m = re.search(r"-(\d\d)(\d\d)(\d\d)\.", osm)
-    got = max(v["recorded"] for k, v in src.items() if k.startswith("os_"))[:10]
+    got = max(v["recorded"] for k, v in fetched.items() if k.startswith("os_"))[:10]
     return aip, (f"Data: NATS AIP {aip}, obstacles {src['nats_obstacles']['effective']}, "
                  f"VRPs {src['nats_vrp']['effective']}, aerodrome list "
                  f"{src['nats_aerosites']['dated']}; OpenStreetMap "
@@ -339,6 +379,15 @@ def sheet_layers(P, edges_file):
     return placed + [clear] + layers
 
 
+def qgis_problems(layers, edges, area, crs, mw_mm, mh_mm, dpi=300):
+    """Warnings for the tier 1 labels QGIS left unplaced when it drew the placer's layers."""
+    from airmap.dimensions import M_PER_MM
+    from airmap.labels import qgis_check
+    ext = QgsRectangle(-area.half_w, -mh_mm * M_PER_MM / 2, area.half_w, mh_mm * M_PER_MM / 2)
+    ids = qgis_check.unplaced(layers, ext, (mw_mm * dpi / 25.4, mh_mm * dpi / 25.4), dpi, crs)
+    return sheet_edges.unplaced_problems(edges.labels, ids)
+
+
 def unnamed_airspace(edges):
     """The warnings for the sheet: tier 1 labels the placer could not keep clear or place, and
     airspace left without a name (SAFETY_FIXES 8)."""
@@ -365,6 +414,7 @@ def settle(place, lines_for, room, limit=5):
 
 def render(area, paper="a4", portrait=False):
     """Write build/sheet/<area id>.pdf and .qgs; returns the PDF path."""
+    data_dates()      # stops, before any work, if the aeronautical build is not of the data fetched
     QgsApplication.setPrefixPath("/usr", True)
     app = QgsApplication([], False)
     app.initQgis()
@@ -378,12 +428,12 @@ def render(area, paper="a4", portrait=False):
 
     def place(room):
         project.removeMapLayers([l.id() for l in old])
-        _, _, _, mh, _ = map_room(paper, portrait, area, (), room)
+        _, _, mw, mh, _ = map_room(paper, portrait, area, (), room)
         edges_file.unlink(missing_ok=True)
         edges = sheet_edges.build(area, mh * SCALE / 2000, [under_check_line(area, mh)],
                                   CH.AERO, P.d / "D.gpkg", edges_file)
         old[:] = layers = sheet_layers(P, edges_file)
-        return layers, unnamed_airspace(edges)
+        return layers, unnamed_airspace(edges) + qgis_problems(layers, edges, area, crs, mw, mh)
 
     def lines_for(found):
         return len(map_room(paper, portrait, area, found)[0])

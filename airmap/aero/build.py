@@ -517,7 +517,7 @@ def run(log=print):
 
 
 def _vrps(issues=None, src=None):
-    src = src or next((SRC / "nats").glob("EG_VRP_DS_*_CSV/*.csv"))
+    src = src or _vrp_file()
     extent = sanity.Extent("VRPs", issues)
     def dms(s):
         m = re.match(r"(\d{2,3})(\d{2})(\d{2}(?:\.\d+)?)([NSEW])", s.strip())
@@ -537,14 +537,26 @@ def _vrps(issues=None, src=None):
     return out
 
 
+def _vrp_file():
+    return next((SRC / "nats").glob("EG_VRP_DS_*_CSV/*.csv"))
+
+
 def _sources():
+    """The manifest's record of each source, and for the NATS ones the file the build actually
+    reads (`read`): a sheet compares the two (sheet.data_dates)."""
     try:
         m = json.loads(MANIFEST.read_text())["sources"]
     except (OSError, KeyError, ValueError):
         return {}
-    return {k: {f: v.get(f) for f in ("file_name", "effective", "airac_folder", "md5",
-                                       "stale_cache") if v.get(f) is not None}
-            for k, v in m.items() if k.startswith(("nats", "os_OpenZoomstack"))}
+    out = {k: {f: v.get(f) for f in ("file_name", "effective", "airac_folder", "md5",
+                                      "stale_cache", "dated") if v.get(f) is not None}
+           for k, v in m.items() if k.startswith(("nats", "os_OpenZoomstack"))}
+    reads = {"nats_aip": aixm.source().name, "nats_obstacles": obstacles.source().name,
+             "nats_vrp": _vrp_file().name,
+             "nats_aip_html": f"{enr22.source().parent.name}, {enr55.source().parent.name}"}
+    for k, name in reads.items():
+        out.setdefault(k, {})["read"] = name
+    return out
 
 
 def _checks(got):

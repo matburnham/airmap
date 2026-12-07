@@ -57,13 +57,16 @@ class Issues:
 
     def __init__(self):
         self.items = []
+        self._seen = []     # per item: the base name, and the places (bboxes) it was added for
 
     def add(self, source, item, problem, effect, bbox=None):
         item, problem = item.strip(), _text(item, problem)
         bbox = tuple(bbox) if bbox is not None else None
         for n, old in enumerate(self.items):
-            if (old.source, old.item) != (source, item):
+            base, places = self._seen[n]
+            if (old.source, base) != (source, item):
                 continue
+            places.add(bbox)
             problems = old.problem.split("; ")
             if problem not in problems:
                 problems.append(problem)
@@ -73,10 +76,12 @@ class Issues:
                 effects = [effect]
             elif new == was and effect not in effects:
                 effects.append(effect)    # equally serious: say both
-            self.items[n] = Issue(source, item, "; ".join(problems), "; ".join(effects),
+            shown = f"{item} ({len(places)} items)" if len(places) > 1 else item
+            self.items[n] = Issue(source, shown, "; ".join(problems), "; ".join(effects),
                                   _union(old.bbox, bbox))
             return
         self.items.append(Issue(source, item, problem, effect, bbox))
+        self._seen.append((item, {bbox}))
 
     def as_dicts(self):
         return [asdict(i) for i in self.items]

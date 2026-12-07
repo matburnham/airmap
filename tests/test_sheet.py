@@ -142,3 +142,53 @@ def test_room_that_never_settles_raises():
     from airmap.render.sheet import settle
     with pytest.raises(RuntimeError):
         settle(lambda room: (None, room + 1), lambda f: f + 1, 0)
+
+
+# ---- the sheet's dates are the aero build's (SAFETY_FIXES_2 fix 11)
+
+def _sources(aip="2026-11-26", folder="2026-11-26-AIRAC"):
+    d = aip.replace("-", "")
+    return {"nats_aip": {"effective": aip, "read": f"EG_AIP_DS_FULL_{d}.xml"},
+            "nats_obstacles": {"effective": aip, "read": f"EG_OBS_DS_AREA1_FULL_{d}.xml"},
+            "nats_vrp": {"effective": "2026-09-03", "read": "EG_VRP_DS_AREA1_FULL_20260903.csv"},
+            "nats_aerosites": {"dated": "2026-10-29"},
+            "nats_aip_html": {"airac_folder": folder, "read": f"{folder}, {folder}"},
+            "os_OpenZoomstack": {"recorded": "2026-12-04T00:26:28+00:00"}}
+
+
+def _point_at(monkeypatch, tmp_path, built, fetched):
+    import json
+    from airmap.render import sheet
+    (tmp_path / "report.json").write_text(json.dumps({"sources": built} if built is not None else {}))
+    (tmp_path / "manifest.json").write_text(json.dumps({"sources": fetched}))
+    monkeypatch.setattr(sheet, "REPORT", tmp_path / "report.json" if built is not None
+                        else tmp_path / "none.json")
+    monkeypatch.setattr(sheet, "MANIFEST", tmp_path / "manifest.json")
+    return sheet
+
+
+def test_dates_come_from_the_build_when_it_is_of_the_data_fetched(monkeypatch, tmp_path):
+    sheet = _point_at(monkeypatch, tmp_path, _sources(), _sources())
+    aip, text = sheet.data_dates()
+    assert aip == date(2026, 11, 26) and "NATS AIP 2026-11-26" in text
+
+
+def test_a_manifest_one_cycle_newer_stops_the_sheet(monkeypatch, tmp_path):
+    sheet = _point_at(monkeypatch, tmp_path, _sources(), _sources("2026-12-24", "2026-12-24-AIRAC"))
+    with pytest.raises(sheet.StaleBuild, match="build is from 2026-11-26, the data fetched is "
+                                                "2026-12-24.*aero-build"):
+        sheet.data_dates()
+
+
+def test_a_build_of_another_file_than_the_manifest_names_stops_the_sheet(monkeypatch, tmp_path):
+    built = _sources()
+    built["nats_aip"]["read"] = "EG_AIP_DS_FULL_20261029.xml"
+    sheet = _point_at(monkeypatch, tmp_path, built, _sources())
+    with pytest.raises(sheet.StaleBuild):
+        sheet.data_dates()
+
+
+def test_no_report_stops_the_sheet(monkeypatch, tmp_path):
+    sheet = _point_at(monkeypatch, tmp_path, None, _sources())
+    with pytest.raises(sheet.StaleBuild, match="aero-build"):
+        sheet.data_dates()

@@ -191,9 +191,15 @@ def draw(area, bbox):
                                   graticule=False)
     else:
         edges = sheet_edges.build_blocks(area, CH.AERO, P.d / "D.gpkg", edges_file, most, overlap)
-    for f in edges.label_problems:
-        log(f"tiles: {f['item']}: {f['problem']}")
     layers = sheet.sheet_layers(P, edges_file)
+    # What the placer found, and what QGIS would not draw (checked at the scale of a sheet, at a
+    # resolution that keeps the picture small): the viewer must say so
+    from qgis.core import QgsCoordinateReferenceSystem as Crs
+    mw, mh = 2 * area.half_w / M_PER_MM, 2 * area.half_h / M_PER_MM
+    problems = sheet.unnamed_airspace(edges) + sheet.qgis_problems(
+        layers, edges, area, Crs.fromProj(area.proj), mw, mh, dpi=min(300, 6000 * 25.4 / mw))
+    for f in problems:
+        log(f"tiles: {f['item']}: {f['problem']}")
     for lyr in layers:
         # Sheets scale symbols with the map about 1:250,000. A tile is not at that scale
         # in Web Mercator metres; its paper sizes come from the band's resolution alone.
@@ -209,7 +215,7 @@ def draw(area, bbox):
         log(f"tiles: rows {by0}-{by1 - 1} at {dpi:.1f} dpi ({time.time() - t0:.0f} s)")
     del layers
     project.clear()
-    return out
+    return out, problems
 
 
 def shrunk(bbox, by=1e-9):
@@ -218,10 +224,12 @@ def shrunk(bbox, by=1e-9):
     return w + by, s + by, e - by, n - by
 
 
-def notices(bbox=None):
+def notices(bbox=None, extra=()):
     """What the viewer must say beside the map: the sheet's notices (PLAN 2.1). The
-    warnings are those that concern the tiled area (bbox: W, S, E, N), and how many
-    others there are."""
+    warnings are those that concern the tiled area (bbox: W, S, E, N); `extra` are those the
+    label placer found drawing it (airmap/render/sheet.py unnamed_airspace). `incomplete`:
+    something may be missing or the wrong shape; `others`: how many more concern the rest of
+    GB, as a sentence."""
     from airmap.render import chart_sheet as CH
     from airmap.render import sheet
 
@@ -232,12 +240,12 @@ def notices(bbox=None):
         d = CH.PAD_KM / 111.0
         padded = (w - d * 2, s_ - d, e + d * 2, n + d)
     found, others = CH.concerning(CH.warnings_found(), padded)
+    found = found + list(extra)
     warnings = [f"{i['item']}: {i['problem']}. {i['effect']}" for i in found]
-    if CH.incomplete(found):
-        warnings.insert(0, "INCOMPLETE MAP: something below may be missing or the wrong shape")
-    if others:
-        warnings.append(f"{others} other warnings concern the rest of GB: see the build report.")
-    return {"airac": aip.isoformat(), "replaced": (aip + timedelta(days=28)).isoformat(),
+    return {"incomplete": CH.incomplete(found),
+            "others": (f"{others} other warnings concern the rest of GB: see the build report."
+                       if others else ""),
+            "airac": aip.isoformat(), "replaced": (aip + timedelta(days=28)).isoformat(),
             "built": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"),
             "dates": f"{dates} Built {date.today()}.", "not_depicted": sheet.NOT_DEPICTED,
             "warnings": warnings}
@@ -266,11 +274,12 @@ def make(name, bbox, skip_build=False, skip_terrain=False):
     to publish."""
     from airmap.build import compare
 
+    from airmap.render import sheet
+    sheet.data_dates()      # stops, before any work, if the aeronautical build is not of the data fetched
     bbox = T.snapped(bbox)
     area = area_for(name, bbox)
     if not skip_build:
         compare.build_area(area, ["D", "L"], skip_terrain)
-    info = notices(bbox)
     out = OUT / name
     publish = out / "publish"
     publish.mkdir(parents=True, exist_ok=True)
@@ -278,7 +287,8 @@ def make(name, bbox, skip_build=False, skip_terrain=False):
     QgsApplication.setPrefixPath("/usr", True)
     app = QgsApplication([], False)
     app.initQgis()
-    level = draw(area, bbox)
+    level, problems = draw(area, bbox)
+    info = notices(bbox, extra=problems)
     t0 = time.time()
     mb = MBTiles(out / f"{NAME}.mbtiles", {
         "name": f"airmap (not for navigation), AIRAC {info['airac']}",

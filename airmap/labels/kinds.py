@@ -130,7 +130,24 @@ def cas_html(name, cls, limits, stacked=False):
     return f"{name}<br>{box} {limits}" if stacked else f"{name} {box} {limits}"
 
 
+def _turns(line):
+    """[(distance along the line, signed turn in degrees)] at each vertex of a line."""
+    import math
+    c = list(line.coords)
+    out, dist = [], 0.0
+    for p, q, r in zip(c, c[1:], c[2:]):
+        dist += math.hypot(q[0] - p[0], q[1] - p[1])
+        h1 = math.atan2(q[1] - p[1], q[0] - p[0])
+        h2 = math.atan2(r[1] - q[1], r[0] - q[0])
+        out.append((dist, math.degrees((h2 - h1 + math.pi) % (2 * math.pi) - math.pi)))
+    return out
+
+
 def _bend_ok(line, step=1.5, limit=None):
+    """True when text can be set along the line: no more than `limit` degrees of turn between
+    points `step` mm apart, and none at a vertex or within a character's width of one. QGIS
+    draws nothing for a curved name it cannot fit, and a sharp kink shorter than the sampling
+    step (a spur at the start of a stretch) is missed by sampling alone."""
     n = max(2, int(line.length / step))
     pts = [line.interpolate(line.length * i / n) for i in range(n + 1)]
     import math
@@ -138,6 +155,12 @@ def _bend_ok(line, step=1.5, limit=None):
     for a, b in zip(head, head[1:]):
         d = abs((b - a + math.pi) % (2 * math.pi) - math.pi)
         if math.degrees(d) > (limit or BEND_DEG):
+            return False
+    turns = _turns(line)
+    for d0, t0 in turns:
+        if abs(t0) > (limit or BEND_DEG):
+            return False
+        if abs(sum(t for d, t in turns if abs(d - d0) <= step / 2)) > (limit or BEND_DEG):
             return False
     return True
 

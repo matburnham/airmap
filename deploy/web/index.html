@@ -23,7 +23,7 @@
 <header>
   <strong>NOT FOR NAVIGATION: unfinished and unchecked.</strong>
   <span id="status" class="red"></span>
-  <details>
+  <details id="notices">
     <summary>Notices, data dates and what is not shown</summary>
     <div>
       <p>Use current official charts, the AIP and NOTAMs. Heights in feet. Obstacles below
@@ -33,8 +33,8 @@
       was drawn in pieces. Airspace is not always named inside the view.</p>
       <p id="dates"></p>
       <p id="not-depicted"></p>
-      <p>For QGIS, add an XYZ layer: <code id="address"></code></p>
       <ul id="warnings" class="red"></ul>
+      <p id="others" class="red"></p>
     </div>
   </details>
 </header>
@@ -44,22 +44,25 @@
 function show(c) {
   const [w, s, e, n] = c.bounds;
   const bounds = L.latLngBounds([s, w], [n, e]);
-  const base = new URL(".", location.href).href;
-  document.getElementById("address").textContent = base + c.tiles;
   document.getElementById("dates").textContent = c.dates;
   document.getElementById("not-depicted").textContent = c.not_depicted;
 
   const status = [];
   if (new Date().toISOString().slice(0, 10) >= c.replaced)
     status.push(`OUT OF DATE: aeronautical data of ${c.airac}, replaced on ${c.replaced}.`);
+  if (c.incomplete)
+    status.push("INCOMPLETE MAP: something may be missing or the wrong shape.");
   if (c.warnings.length)
-    status.push(`WARNING: ${c.warnings.length} items in the source data were not fully understood (see notices).`);
+    status.push(`WARNING: ${c.warnings.length} items concerning this map were not fully understood (see notices).`);
   document.getElementById("status").textContent = status.join(" ");
   for (const text of c.warnings) {
     const item = document.createElement("li");
     item.textContent = text;
     document.getElementById("warnings").append(item);
   }
+  document.getElementById("others").textContent = c.others;
+  // Any warning opens the notices: they are not left for the reader to find.
+  if (c.warnings.length || c.others) document.getElementById("notices").open = true;
 
   const map = L.map("map", { maxBounds: bounds.pad(0.5), minZoom: c.minzoom, maxZoom: c.maxzoom + 2 });
   L.tileLayer(c.tiles + "?v=" + c.built, {

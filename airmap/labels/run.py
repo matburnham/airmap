@@ -97,16 +97,21 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
         labels += kinds.water_labels(page, scene, rows)
         rows = [(a, ln) for a, g in page.rows(ground, "sea_name", 27700) for ln in flat(g)]
         labels += kinds.sea_labels(page, rows)
+    missing = []     # sheet problems: what the sheet cannot print for want of a built layer
     if "spot" in on:
         t = Path(ground).parent / "terrain.gpkg"
         if t.exists():
             rows = [(a, flat(g)[0]) for a, g in page.rows(t, "spot", 27700)]
             labels += kinds.spot_labels(page, rows)
+        else:
+            missing.append(_missing("spot heights", "no terrain built"))
     if "landmark" in on:
         lm = Path(ground).parent / "landmarks.gpkg"
         if lm.exists():
             rows = [(a, flat(g)[0]) for a, g in page.rows(lm, "point", 4326)]
             labels += kinds.landmark_labels(page, rows)
+        else:
+            missing.append(_missing("landmark names", "no landmarks built"))
     keep = (lambda ls: ls) if owns is None else (lambda ls: [l for l in ls if owns(l.anchor)])
     labels = keep(labels)
     unnamed = []
@@ -151,7 +156,13 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
             leaders.append(({"name": a["name"]}, page.to_ll(lead)))
     placed = Placed(page, labels, vrps, leaders, colours)
     placed.unnamed = unnamed
+    placed.missing = missing
     return placed
+
+
+def _missing(what, why):
+    return {"source": "sheet", "item": what, "problem": why,
+            "effect": f"{what} NOT PRINTED: {why}", "bbox": None}
 
 
 def _cas_attrs(a):

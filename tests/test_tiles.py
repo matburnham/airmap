@@ -60,3 +60,13 @@ def test_the_viewer_asks_only_for_what_the_tile_build_writes():
     page = (ROOT / "deploy" / "web" / "index.html").read_text()
     written = tiles.description(tiles.notices(), (-2.0, 50.5, -1.0, 51.0))
     assert set(re.findall(r"\bc\.([a-z_]+)", page)) <= set(written)
+
+
+def test_notices_carry_the_placers_problems_and_say_when_the_map_is_incomplete():
+    extra = [{"source": "sheet", "item": "CTA E 4500'-5500'", "problem": "QGIS could not fit it",
+              "effect": "'CTA E 4500'-5500'' NOT PRINTED on this sheet", "bbox": None}]
+    info = tiles.notices((-2.0, 50.5, -1.0, 51.0), extra=extra)
+    assert any("4500'-5500'" in w for w in info["warnings"])
+    assert info["incomplete"] is True
+    assert isinstance(info["others"], str)
+    assert not any(w.startswith("INCOMPLETE MAP") or "other warnings" in w for w in info["warnings"])

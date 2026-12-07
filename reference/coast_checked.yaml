@@ -3,12 +3,15 @@
 # the result crosses sea between land masses or is much longer than the straight line
 # it warns on every sheet that reaches the airspace, until an entry here says it was
 # checked. An entry records a review, not a shape: if the coast length changes by more
-# than 200 m (new coastline data, a changed AIP note) it no longer matches, and warns.
+# than 200 m (new coastline data, a changed AIP note), or the straight line between the same
+# vertices by more than 200 m (a moved vertex: the coast path may be the same and the shape not),
+# it no longer matches, and warns.
 #
 # Add an entry only after comparing the drawn boundary with the current chart:
 #   - airspace: RAASAY                      # the name in the AIP
 #     note: "then along the east coast ..." # the vertex note, as in build/aero/report.md
 #     coast_m: 34800                        # length of the drawn coast path, to 100 m
+#     chord_m: 24200                        # length of the straight line it replaces, to 100 m
 #     checked: "2026-12-10, A. Name"        # date and by whom
 #
 # RAASAY (sea crossing, 34.8 km against 24.2 km) and CAPE WRATH (SOUTH EAST) (96.7 km

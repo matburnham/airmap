@@ -185,7 +185,10 @@ def placed_layers(P, area):
     edges_file.unlink(missing_ok=True)
     edges = sheet_edges.build(area, area.half_h, [], AERO, P.d / "D.gpkg", edges_file,
                               graticule=False)
-    return sheet.sheet_layers(P, edges_file), sheet.unnamed_airspace(edges)
+    layers = sheet.sheet_layers(P, edges_file)
+    crs = QgsCoordinateReferenceSystem.fromProj(area.proj)
+    mm = 2 * area.half_w / 250.0, 2 * area.half_h / 250.0
+    return layers, sheet.unnamed_airspace(edges) + sheet.qgis_problems(layers, edges, area, crs, *mm)
 
 
 def page(sq):

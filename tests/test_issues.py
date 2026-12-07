@@ -245,10 +245,12 @@ CASE = {"airspace": "RAASAY", "note": "then along the east coast", "coast_m": 34
 def test_coast_case_needs_a_matching_entry():
     from airmap.aero import coast
     entry = {"airspace": "RAASAY", "note": "then along the east coast", "coast_m": 34800,
-             "checked": "2026-12-10, someone"}
+             "chord_m": 24200, "checked": "2026-12-10, someone"}
     assert not coast.is_checked(CASE, [])
     assert coast.is_checked(CASE, [entry])
     assert not coast.is_checked(CASE, [{**entry, "coast_m": 33800}])    # 1 km different
+    assert not coast.is_checked(CASE, [{**entry, "chord_m": 22000}])    # a vertex has moved
+    assert not coast.is_checked(CASE, [{k: v for k, v in entry.items() if k != "chord_m"}])
 
 
 def test_unchecked_coast_boundary_warns_on_the_sheet(monkeypatch):
@@ -300,3 +302,15 @@ def test_a_flight_level_with_the_wrong_reference_or_value_warns():
 def test_a_low_top_above_ground_is_fine(monkeypatch):
     a = next(a for a in aixm.parse() if a.name.startswith("KENNEL FARM"))
     assert a.upper.value == 500 and S.limits_problem(a) is None
+
+
+def test_items_merged_under_one_name_are_counted():
+    issues = Issues()
+    issues.add("obstacles", "unnamed", "no height", "OBSTACLE NOT DRAWN", (0, 0, 1, 1))
+    assert issues.items[0].item == "unnamed"
+    issues.add("obstacles", "unnamed", "no height", "OBSTACLE NOT DRAWN", (5, 5, 6, 6))
+    issues.add("obstacles", "unnamed", "no unit", "OBSTACLE NOT DRAWN", (9, 9, 10, 10))
+    (i,) = issues.items
+    assert i.item == "unnamed (3 items)"
+    issues.add("obstacles", "unnamed", "odd", "OBSTACLE NOT DRAWN", (9, 9, 10, 10))   # same place
+    assert issues.items[0].item == "unnamed (3 items)"

@@ -1,34 +1,75 @@
 """Check a sheet's PDF against the placer: every pinned label's text must lie inside its box
 (docs/LABELS.md 7.2, check 4).  python3 -m airmap.labels.check_pdf <name> [paper]"""
 import sys
+import unicodedata
 
 from airmap.build.area import MARGIN_MM
 from airmap.build.gio import read
 
 
-def check(pdf, edges, mw, mh, tol=0.3):
+def norm(text):
+    """Text as compared: ligatures (fi, fl, ff) and no-break spaces folded, spaces trimmed."""
+    return unicodedata.normalize("NFKC", text).replace("\xa0", " ").strip()
+
+
+def _spans(pdf):
     import pymupdf
     mm = 25.4 / 72
+    return [(norm(s["text"]), tuple(v * mm for v in s["bbox"]))
+            for b in pymupdf.open(str(pdf))[0].get_text("dict")["blocks"]
+            for ln in b.get("lines", []) for s in ln["spans"] if s["text"].strip()]
+
+
+def _items(a):
+    """What a label should print, line by line: an airspace name as its name and its limits (the
+    class letter is reversed out of a box), anything else as its lines of text."""
+    if a.get("style") == "cas" or a.get("kind") == "cas_edge":
+        return [x for x in (a.get("name"), a.get("limits")) if x]
+    return [l for l in a["text"].split("\n") if l.strip()]
+
+
+def check(pdf, edges, mw, mh, tol=0.3):
+    """Every line of every pinned label (`label point`) lies inside its box, and every airspace
+    name set along an edge (`label line`) has its text printed along its stretch. Each line is
+    matched to the nearest span with its text. Returns (labels checked, [what is wrong])."""
+    from shapely.geometry import Point, box as bx
     ox, oy = MARGIN_MM + mw / 2, MARGIN_MM + mh / 2
-    spans = [(s["text"].strip(), tuple(v * mm for v in s["bbox"]))
-             for b in pymupdf.open(str(pdf))[0].get_text("dict")["blocks"]
-             for ln in b.get("lines", []) for s in ln["spans"] if s["text"].strip()]
+    spans = _spans(pdf)
     bad, n = [], 0
     boxes = {a["id"]: g.bounds for a, g in read(edges, "label_box")}
     for a, _ in read(edges, "label_point"):
         x0, y0, x1, y1 = (v / 250.0 for v in boxes[a["id"]])
         X0, X1, Y0, Y1 = ox + x0, ox + x1, oy - y1, oy - y0
-        first = a["text"].split("\n")[0]
-        if a["style"] == "cas":       # printed as the name, then the class letter and limits
-            first = a["name"]
-        hits = [b for t, b in spans if (t == first or (a["style"] == "cas" and t.startswith(first))) and b[0] >= X0 - 3 and b[2] <= X1 + 3
-                and b[1] >= Y0 - 3 and b[3] <= Y1 + 3]
+        cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2
         n += 1
-        if not hits:
-            bad.append((a["id"], a["text"])); continue
-        b = hits[0]
-        if b[0] < X0 - tol or b[2] > X1 + tol or b[1] < Y0 - tol or b[3] > Y1 + tol:
-            bad.append((a["id"], a["text"], [round(v, 2) for v in b], [round(v, 2) for v in (X0, Y0, X1, Y1)]))
+        for item in map(norm, _items(a)):
+            same = [b for t, b in spans if t == item or item in t]
+            if not same:
+                bad.append((a["id"], a["text"], f"'{item}' not printed")); continue
+            b = min(same, key=lambda b: (((b[0] + b[2]) / 2 - cx) ** 2 + ((b[1] + b[3]) / 2 - cy) ** 2))
+            if b[0] < X0 - tol or b[2] > X1 + tol or b[1] < Y0 - tol or b[3] > Y1 + tol:
+                bad.append((a["id"], a["text"], [round(v, 2) for v in b],
+                            [round(v, 2) for v in (X0, Y0, X1, Y1)]))
+    for a, g in read(edges, "label_line"):
+        if a["kind"] != "cas_edge":
+            continue                  # a water's letters are spaced out: not checked by text
+        n += 1
+        x0, y0, x1, y1 = (v / 250.0 for v in g.bounds)
+        zone = bx(ox + x0 - 3, oy - y1 - 3, ox + x1 + 3, oy - y0 + 3)
+        line = max(getattr(g, "geoms", [g]), key=lambda p: p.length)
+        here = []
+        for t, b in spans:
+            c = bx(*b).centroid
+            if zone.contains(c):       # in metres on the sheet, so far along the stretch
+                here.append((line.project(Point((c.x - ox) * 250.0, (oy - c.y) * 250.0)), t))
+        for item in map(norm, _items(a)):
+            want = item.replace(" ", "")
+            # the pieces of the name (curved text is set in several runs), in order along the
+            # stretch, either way round; other printed text near the stretch is left out
+            pieces = sorted((d, t.replace(" ", "")) for d, t in here if t.replace(" ", "") in want)
+            if want not in "".join(t for _, t in pieces) \
+                    and want not in "".join(t for _, t in reversed(pieces)):
+                bad.append((a["id"], a["label"], f"'{item}' not printed along its stretch"))
     return n, bad
 
 

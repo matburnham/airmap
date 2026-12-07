@@ -39,6 +39,25 @@ def _pinned(key, expr_filter):
     return s
 
 
+def _else_rule(expr="\"text\""):
+    """The labelling rule for a value no other rule knows (a style key the code has not seen):
+    its text in the "unknown" colour, so that it is drawn and not dropped (SAFETY_FIXES 3)."""
+    from qgis.core import QgsRuleBasedLabeling
+    from airmap.render import aero_style as A
+    s = S.pal(expr, formats.text_format("village"), Qgis.LabelPlacement.OverPoint, overlap=True)
+    P = QgsPalLayerSettings.Property
+    dd = s.dataDefinedProperties()
+    dd.setProperty(P.PositionX, QgsProperty.fromExpression("$x"))
+    dd.setProperty(P.PositionY, QgsProperty.fromExpression("$y"))
+    dd.setProperty(P.Hali, QgsProperty.fromValue("Left"))
+    dd.setProperty(P.Vali, QgsProperty.fromValue("Bottom"))
+    dd.setProperty(P.Color, QgsProperty.fromExpression(S.rgb(A.AC["unknown"])))
+    r = QgsRuleBasedLabeling.Rule(s)
+    r.setFilterExpression("ELSE")
+    r.setDescription("unknown")
+    return r
+
+
 def style_points(lyr, keys=tuple(k for k in formats.KEYS if k not in ('vrp', 'vrp_tag'))):
     """One labelling rule for each style key in the layer's `style` field."""
     from qgis.core import QgsRuleBasedLabeling
@@ -48,6 +67,7 @@ def style_points(lyr, keys=tuple(k for k in formats.KEYS if k not in ('vrp', 'vr
         r.setFilterExpression(f"\"style\" = '{k}'")
         r.setDescription(k)
         root.appendChild(r)
+    root.appendChild(_else_rule())
     lyr.setRenderer(S.single(QgsMarkerSymbol.createSimple({"size": "0"})))
     lyr.setLabeling(QgsRuleBasedLabeling(root))
     lyr.setLabelsEnabled(True)
@@ -121,6 +141,7 @@ def style_lines(lyr):
         r = QgsRuleBasedLabeling.Rule(st)
         r.setFilterExpression(f"\"kind\" = '{kind}'")
         root.appendChild(r)
+    root.appendChild(_else_rule("coalesce(\"name\", '')"))
     lyr.setLabeling(QgsRuleBasedLabeling(root))
     lyr.setLabelsEnabled(True)
 

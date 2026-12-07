@@ -65,7 +65,7 @@ def build_blocks(area, aero, places, out, block_mm, overlap_mm, graticule=False)
     from airmap.build.area import BlockArea
     to_ll = Transformer.from_crs(area.proj, "EPSG:4326", always_xy=True).transform
     all_vrps, all_leaders, rows = [], [], None
-    labels_all, unnamed, held = [], [], []
+    labels_all, unnamed, held, missing = [], [], [], []
     plan = blocks_of(2 * area.half_w / M_PER_MM, 2 * area.half_h / M_PER_MM, block_mm, overlap_mm)
     for n, (x0, y0, x1, y1, own) in enumerate(plan):
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -95,6 +95,7 @@ def build_blocks(area, aero, places, out, block_mm, overlap_mm, graticule=False)
         labels_all += placed.labels
         unnamed += [(a, g) for a, g in placed.unnamed
                     if owns((g.centroid.x, g.centroid.y))]
+        missing += [m for m in placed.missing if m not in missing]
     write(out, "vrp", "Point", 4326, all_vrps, VRP_SCHEMA)
     write(out, "vrp_leader", "Line", 4326, all_leaders, {"name": str})
     write_rows(rows, area.proj, out)
@@ -103,8 +104,26 @@ def build_blocks(area, aero, places, out, block_mm, overlap_mm, graticule=False)
                 "map_mm": [2 * area.half_w / M_PER_MM, 2 * area.half_h / M_PER_MM]})
     write(out, "keep_clear", "Polygon", 4326, [], {})
     edges = Edges.__new__(Edges)
-    edges.unnamed, edges.label_problems = unnamed, tier1_problems(labels_all)
+    edges.unnamed, edges.label_problems = unnamed, tier1_problems(labels_all) + missing
+    edges.labels = labels_all
     return edges
+
+
+def label_text(lab):
+    """The text of a label as a warning names it: one line, with an airspace's name."""
+    text = lab.text.replace("\n", " ").strip()
+    if lab.kind in ("cas_edge", "cas_inner", "cas_stacked"):
+        text = f"{lab.attrs.get('name', '')} {text}".strip()
+    return text
+
+
+def unplaced_problems(labels, ids):
+    """Sheet warnings for the tier 1 labels the placer placed and QGIS did not draw: `ids` are the
+    ids of the features QGIS left unplaced (labels/qgis_check.py)."""
+    return [{"source": "sheet", "item": label_text(l) or l.id,
+             "problem": "QGIS could not fit its label to the place chosen",
+             "effect": f"'{label_text(l)}' NOT PRINTED on this sheet", "bbox": None}
+            for l in labels if l.id in ids and l.tier == 1 and l.placed]
 
 
 def tier1_problems(labels):
@@ -119,9 +138,7 @@ def tier1_problems(labels):
         relaxed = any(n in note for n in ("over a symbol", "off the frame", "anywhere"))
         if lab.kind in airspace and not lab.overlap and not (lab.placed and relaxed):
             continue         # a name not placed is reported by `unnamed`, once for the airspace
-        text = lab.text.replace("\n", " ").strip()
-        if lab.kind in airspace:
-            text = f"{lab.attrs.get('name', '')} {text}".strip()
+        text = label_text(lab)
         if not lab.placed:
             problem, effect = "its label could not be placed", f"'{text}' NOT PRINTED on this sheet"
         elif lab.overlap:
@@ -144,4 +161,5 @@ class Edges:
 
     def __init__(self, placed):
         self.unnamed = placed.unnamed
-        self.label_problems = tier1_problems(placed.labels)
+        self.labels = placed.labels
+        self.label_problems = tier1_problems(placed.labels) + placed.missing

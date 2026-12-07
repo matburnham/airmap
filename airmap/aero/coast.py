@@ -169,9 +169,10 @@ CHECKED_TOLERANCE_M = 200
 def is_checked(case, entries=None):
     """True when a coast case has been compared with the chart by someone (an entry of
     reference/coast_checked.yaml for the same airspace and note, and a coast path of
-    the length they saw)."""
+    the length they saw, and a straight line between the vertices of the length they saw)."""
     if entries is None:
         entries = yaml.safe_load(CHECKED_FILE.read_text())["checked"]
     return any(e["airspace"].strip() == case["airspace"].strip() and e["note"] == case["note"]
                and abs(e["coast_m"] - case["coast_m"]) <= CHECKED_TOLERANCE_M
+               and abs(e.get("chord_m", float("inf")) - case["chord_m"]) <= CHECKED_TOLERANCE_M
                for e in entries)

@@ -61,7 +61,9 @@ Change [web/](web/), push, and redeploy in Dokploy. The data is left alone. The 
 | QGIS or another map (XYZ, zoom 8 to 12) | `https://map.example.org/airmap/{z}/{x}/{y}.webp` |
 | Description of the tile set (TileJSON) | `https://map.example.org/airmap.json` |
 
-A bare tile address carries none of the viewer's notices. Other sites may read the tiles
+The viewer does not show the tile address (organiser question, SAFETY_FIXES_2 fix 12: leave it
+here only). A bare tile address carries none of the viewer's notices, no warnings and no OUT OF
+DATE. Other sites may read the tiles
 unless `CORS_ORIGINS` is set to a comma-separated list.
 
 ## Trying it without a server
