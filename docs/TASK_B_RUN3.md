@@ -1,6 +1,6 @@
 # Task B, third run: review the second safety fixes
 
-Run this in a new session, on Opus, **after all 13 fixes of [SAFETY_FIXES_2.md](SAFETY_FIXES_2.md)
+Run this in a new session, on Opus, **after all 13 fixes of [SAFETY_FIXES_2.md](archive/SAFETY_FIXES_2.md)
 are built** and recorded in PLAN 7.5 ("Safety fixes 2"). The run is shorter than the second: it
 reviews the fixes and the code they touched, not the whole system again.
 
@@ -18,7 +18,7 @@ gone, re-make them as the findings file and SAFETY_FIXES_2 describe.
 ## Prompt
 
 > Read PLAN.md 2.4, 5.6 and 7.5 (from "Safety fixes" on), docs/HOW_IT_WORKS.md section 4,
-> docs/TASK_B_RUN2_FINDINGS.md and docs/SAFETY_FIXES_2.md. Review the code at the tag `task-b-3`
+> docs/TASK_B_RUN2_FINDINGS.md and docs/archive/SAFETY_FIXES_2.md. Review the code at the tag `task-b-3`
 > **for safety only**: ways in which a printed sheet, a review square or the web map could omit or
 > misrepresent airspace, obstacles, sites or their heights and limits without the reader being
 > told. Fix nothing without being asked. Report findings, most serious first, each with a way to

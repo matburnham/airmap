@@ -1,7 +1,9 @@
+> Archived 2026-12-07: all 13 fixes built (fixes 10 to 13 in one commit); results in PLAN 7.5 "Safety fixes 2". Third task B run still to be done ([docs/TASK_B_RUN3.md](../TASK_B_RUN3.md)). Kept as the record of what each fix was meant to do.
+
 # Safety fixes from the second task B run
 
 Status: planned 2026-12-07, not started. The findings are in
-[TASK_B_RUN2_FINDINGS.md](TASK_B_RUN2_FINDINGS.md) ("finding N" below). Each fix says what is
+[TASK_B_RUN2_FINDINGS.md](../TASK_B_RUN2_FINDINGS.md) ("finding N" below). Each fix says what is
 wrong, what to change, the cautious behaviour, the tests and how to check it. Build them in a new
 session, in the order below, one commit per fix.
 

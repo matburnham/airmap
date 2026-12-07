@@ -80,14 +80,18 @@ Downloads are checked against published checksums where there are any, and recor
 This is the safety-relevant part. Its guiding rule is to **warn rather than stop** (your
 decision, round 6): when a new cycle holds something the code has not seen before, the build
 carries on, does the most cautious thing it can, and says so. Warnings are printed in red with the
-notes at the foot of a full sheet (the map is shortened to make room). A sheet prints only the warnings that concern its area, with what does not fit on page 2 of the PDF, and the review sheets print theirs too. They are also listed first in `build/aero/report.md` and shown on the screen. **Read them before
+notes at the foot of a full sheet (the map is shortened to make room). A sheet prints only the warnings that concern its area, with what does not fit on the pages after the map (as many as the warnings need), and the review sheets print theirs too. "INCOMPLETE SHEET" (and the viewer's "INCOMPLETE MAP") is said when any effect says NOT DRAWN, NOT PRINTED, MAY BE MISSING or SHAPE ... WRONG (`airmap/issues.py` `incomplete`). They are also listed first in `build/aero/report.md` and shown on the screen. **Read them before
 printing: a sheet can now be made with an item missing or the wrong shape.**
 
 | Unfamiliar thing | What happens |
 |---|---|
 | A new kind of airspace | Drawn, dashed, with a "?" before its name |
 | An unknown height unit, or a controlled-airspace class the chart does not draw (G, B, none) | Drawn as an unknown area (dashed, "?"), over the airspace below it. It never stands in for the surface, so it hides no ATZ and replaces no region |
-| An item outside 16 W to 8 E, 48 to 63 N | **Not drawn** |
+| An item (airspace, obstacle, aerodrome, site, VRP, MATZ) outside 16 W to 8 E, 48 to 63 N | **Not drawn** |
+| Limits that make no sense (base at or above the top, FL written in feet, a flight level over FL660, a top under 500 ft that is not above ground) | Drawn as an unknown area (dashed, "?") and warned; never dropped as "above the chart" |
+| An obstacle lighting flag other than YES or NO | Drawn **lit** (a pilot looks for the light), warned |
+| An obstacle with a missing unit, or a height over its elevation | No unit: **not drawn**. Height over elevation: drawn as published, warned |
+| A site name matching two kinds (e.g. "HANG GLIDER SITE" is a hang-glider site, not a glider site) | Drawn as the first kind, warned |
 | Geometry that cannot be read | That item is **not drawn** |
 | An arc that does not join up | Drawn as published; "shape may be wrong" |
 | A changed non-standard MATZ remark | The old exception is applied; check it |
@@ -97,12 +101,13 @@ printing: a sheet can now be made with an item missing or the wrong shape.**
 | A bad obstacle record, or a MATZ or site table row that cannot be read | **Not drawn**, and named |
 | A "follow the coast" boundary that cannot be traced | Straight line kept, "SHAPE WRONG" |
 | A coast boundary that crosses sea or is much longer than the straight line | Drawn along the coast, warned until `reference/coast_checked.yaml` records someone comparing it with the chart |
-| An airspace name QGIS did not place on a sheet | Named inside the airspace if there is room (150 mm² or more shown); if not, "limits not printed on this sheet" |
+| An airspace name the placer could not place, or that QGIS did not draw on the stretch the placer chose (`labels/qgis_check.py` renders the placer's layers and asks) | The placer names the airspace inside if there is room (150 mm² or more shown) when it could not place an edge name; a name QGIS did not draw, a limit not printed, and a figure printed over a symbol or cut by the frame are each a sheet warning ("NOT PRINTED") |
+| An unknown site kind | Drawn as a magenta ring and "?", with its name and its cable altitude when it has one |
 | A height above ground | Printed as "700' AGL" |
 
 It still **stops** when a whole source is unusable: a missing file or failed download check; a source
 that parses to nothing, or to under half the count found on 2026-11-26 (a changed namespace or format);
-or one with over 1% of its items outside the box above (swapped latitude and longitude). Any other
+or one with over 1% of its items outside the box above (swapped latitude and longitude, including the VRPs and MATZ centres); or obstacles with over 1% under 300 ft above ground (heights in metres), a median height outside 300 to 600 ft, or over 1% higher above ground than their elevation plus 50 ft (columns exchanged). A sheet or the tiles also stop when the aeronautical build is not of the data fetched (`build/aero/report.json` `sources` against `data/manifest.json`): run `bin/airmap aero-build`. Any other
 difference from the 2026-11-26 counts is a warning on every sheet, until `airmap/aero/sanity.py`
 (`EXPECTED`) is updated for the new cycle. Every rule-drawn layer also has an ELSE rule that draws a
 value the style does not know in the "unknown" colour, because QGIS would otherwise draw nothing.
