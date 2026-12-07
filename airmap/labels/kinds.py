@@ -461,6 +461,8 @@ def site_labels(page, rows):
             figure = win or None
         elif kind == "unknown":
             name = re.sub(r",.*$", "", (a.get("name") or "").upper()).strip()
+            if name and win:
+                name += "\n" + win       # its cable altitude, as the QGIS rule printed it
         elif kind == "hang_glider":
             figure = (f"{a['elevation_ft']}\n" if a.get("elevation_ft") not in (None, "") else "") + win
         elif kind == "aerodrome_mark":

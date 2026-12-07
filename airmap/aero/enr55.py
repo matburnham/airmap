@@ -19,11 +19,11 @@ from airmap.paths import CACHE
 PAIR = re.compile(r'<span class="SD"[^>]*>(.*?)</span>\s*<span class="sdParams"[^>]*>(.*?)</span>',
                   re.S)
 ELEV = re.compile(r"Site elevation:\s*(?:(-?\d+)\s*FT|(SL)\b)", re.I)  # SL = sea level
-KINDS = [  # (name pattern, kind); first match wins
-    (r"\bGLIDER SITE\b", "glider"),
+KINDS = [  # (name pattern, kind); first match wins, and a name matching two is flagged
+    (r"\bHANG[\s-]?GLIDER\b|\bPARAGLIDER\b", "hang_glider"),
+    (r"(?<!HANG )(?<!HANG-)\bGLIDER SITE\b", "glider"),
     (r"\bMICROLIGHT\b", "microlight"),
     (r"\bPARACHUTE\b", "parachute"),
-    (r"\bHANGGLIDER\b", "hang_glider"),
     (r"\bKITE\b", "kite"),
     (r"\bMODEL AIRCRAFT\b", "model"),
     (r"\bROCKET\b", "rocket"),
@@ -104,11 +104,13 @@ def _dms(d, hemi, deg_digits):
 SITE_REACH_KM = 5   # the symbol and its 1 NM ring lie well inside this
 
 
+def _kinds(name):
+    return [k for pat, k in KINDS if re.search(pat, name)]
+
+
 def _kind(name):
-    for pat, k in KINDS:
-        if re.search(pat, name):
-            return k
-    return None
+    found = _kinds(name)
+    return found[0] if found else None
 
 
 # The markers in a site's name that are understood. Others hold place names ("NR
@@ -177,6 +179,9 @@ def parse(path=None, issues=None):
         lon, lat = _dms(m2.group(1), m2.group(2), 3), _dms(m1.group(1), m1.group(2), 2)
         here = around(lon, lat, SITE_REACH_KM)
         kind = _kind(name)
+        if len(_kinds(name)) > 1:
+            flag(issues, Enr55Error(f"name matches more than one kind: {', '.join(_kinds(name))}"),
+                 "ENR 5.5", name, f"drawn as {kind}: check", here)
         if kind is None:   # drawn, as a ring and a "?": a site must never vanish
             kind = "unknown"
             flag(issues, Enr55Error(f"site kind not recognised: {name!r}"), "ENR 5.5", name,

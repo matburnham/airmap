@@ -58,6 +58,14 @@ def test_a_glider_site_has_a_tier_one_figure_and_a_tier_two_name():
     assert (first[1] + first[3]) / 2 == pytest.approx(-SITE_RING_MM / 2, abs=1e-6)
 
 
+def test_a_site_of_unknown_kind_still_prints_its_cable_altitude():
+    a = {"kind": "unknown", "name": "BOGNOR REGIS GLIDING SITE, W SUSSEX", "winch_label": "/2.6"}
+    (lab,) = kinds.site_labels(FakePage(), [(a, Point(0, 0))])
+    assert lab.tier == 1 and lab.text == "BOGNOR REGIS GLIDING SITE\n/2.6"
+    (lab,) = kinds.site_labels(FakePage(), [({**a, "winch_label": ""}, Point(0, 0))])
+    assert lab.text == "BOGNOR REGIS GLIDING SITE"
+
+
 def test_a_glider_site_at_an_aerodrome_is_g_and_its_figure_and_a_mark_is_t_u():
     g = {"kind": "glider", "name": "X", "winch_label": "/2.5", "at_aerodrome": 1}
     m = {"kind": "aerodrome_mark", "name": "Y", "training": 1, "unusual": 1}

@@ -65,3 +65,44 @@ def test_aerotow_site_has_no_cable_label(sites):
     s = find(sites, "BICESTER AERODROME GLIDER")
     assert (s.winch, s.aerotow, s.upper) == (False, True, 2000)
     assert s.winch_top_ft is None and s.winch_label is None
+
+
+# ---- kinds (SAFETY_FIXES_2 fix 5b)
+
+def _page_with(tmp_path, old, new):
+    from airmap.paths import CACHE
+    src = enr55.source()
+    f = tmp_path / "p.html"
+    f.write_text(src.read_text(encoding="utf-8").replace(old, new))
+    return f
+
+
+def test_hang_glider_written_with_a_space_is_still_a_hang_glider_site(tmp_path):
+    from airmap.issues import Issues
+    f = _page_with(tmp_path, "LIMERSTONE DOWN HANGGLIDER SITE", "LIMERSTONE DOWN HANG GLIDER SITE")
+    issues = Issues()
+    s = find(enr55.parse(f, issues), "LIMERSTONE")
+    assert s.kind == "hang_glider" and s.winch_label == "/2.6"
+    assert not issues.items
+
+
+@pytest.mark.parametrize("name,kind", [("X GLIDER SITE", "glider"), ("X HANG-GLIDER SITE", "hang_glider"),
+                                       ("X PARAGLIDER SITE", "hang_glider"), ("X HANGGLIDER SITE", "hang_glider")])
+def test_kind_patterns(name, kind):
+    assert enr55._kinds(name) == [kind]
+
+
+def test_a_name_matching_two_kinds_is_flagged(tmp_path):
+    from airmap.issues import Issues
+    f = _page_with(tmp_path, "LIMERSTONE DOWN HANGGLIDER SITE", "LIMERSTONE DOWN PARACHUTE GLIDER SITE")
+    issues = Issues()
+    enr55.parse(f, issues)
+    (i,) = [i for i in issues.items if "more than one kind" in i.problem]
+    assert "check" in i.effect
+
+
+def test_the_real_page_gives_no_warnings():
+    from airmap.issues import Issues
+    issues = Issues()
+    enr55.parse(None, issues)
+    assert not issues.items
