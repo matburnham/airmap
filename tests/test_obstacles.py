@@ -54,3 +54,36 @@ def test_obstacle_with_a_nil_height_is_flagged_not_fatal(tmp_path):
     (i,) = issues.items
     assert i.effect == "OBSTACLE NOT DRAWN" and i.item == "NIL MAST"
     assert i.bbox is not None and i.bbox[0] < -1.4 < i.bbox[2]
+
+
+def _file(tmp_path, lighted="YES", elev="900", unit="FT", agl="400"):
+    f = tmp_path / "o.xml"
+    uom = f' uom="{unit}"' if unit else ""
+    f.write_text(NIL_FILE.replace("<aixm:lighted>YES", f"<aixm:lighted>{lighted}")
+                 .replace('<aixm:elevation xsi:nil="true"/>',
+                          f'<aixm:elevation{uom}>{elev}</aixm:elevation>')
+                 .replace('uom="FT">400', f'{uom}>{agl}'))
+    return f
+
+
+def test_a_lighting_flag_not_understood_is_drawn_lit_and_warned(tmp_path):
+    from airmap.issues import Issues
+    f = _file(tmp_path, lighted="Y")
+    issues = Issues()
+    ((a, _),) = list(obstacles.parse(f, issues))
+    assert a["lit"] and issues.items[0].effect == "drawn lit: lighting not understood"
+
+
+def test_a_height_over_its_elevation_is_drawn_as_published_and_warned(tmp_path):
+    from airmap.issues import Issues
+    issues = Issues()
+    ((a, _),) = list(obstacles.parse(_file(tmp_path, elev="300", agl="400"), issues))
+    assert a["agl_ft"] == 400 and "exchanged" in issues.items[0].effect
+
+
+def test_a_missing_unit_is_not_drawn_and_is_named(tmp_path):
+    from airmap.issues import Issues
+    issues = Issues()
+    assert list(obstacles.parse(_file(tmp_path, unit=""), issues)) == []
+    (i,) = issues.items
+    assert i.item == "NIL MAST" and i.effect == "OBSTACLE NOT DRAWN"

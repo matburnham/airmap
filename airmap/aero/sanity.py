@@ -84,3 +84,37 @@ def counts(got, issues):
         if n != want and key not in PARSER_WARNS:
             flag(issues, SourceError(f"{key}: {n}, checked {CHECKED}: {want}"),
                  src, key, WHOLE_SOURCE_EFFECT)
+
+
+# Whole-source checks on the obstacle values (SAFETY_FIXES_2 fix 4). 2026-11-26: 10,015
+# obstacles, cranes excluded; median height 415 ft AGL, median elevation 846 ft, lowest
+# height 328 ft, none with a height over elevation + 50 ft, lit share 0.178.
+MIN_AGL_FT = 300                # more than MAX_BAD_SHARE under this: heights in metres
+MEDIAN_AGL_FT = (300, 600)      # a median outside this: another unit
+MAX_AGL_OVER_ELEV_FT = 50       # more than MAX_BAD_SHARE over elevation + this: columns exchanged
+MAX_BAD_SHARE = 0.01
+LIT_SHARE = (0.09, 0.36)        # outside this: the lighting flag is not read as it was
+
+
+def values(obs, issues):
+    """obs: [(attrs, point)] as obstacles.parse yields. Stops for heights in the wrong unit or
+    elevation and height exchanged; warns, on every sheet, for an odd lit share."""
+    n = len(obs)
+    if not n:
+        return
+    agl = sorted(a["agl_ft"] for a, _ in obs)
+    low = sum(1 for h in agl if h < MIN_AGL_FT)
+    exchanged = sum(1 for a, _ in obs if a["agl_ft"] > a["elev_ft"] + MAX_AGL_OVER_ELEV_FT)
+    if low / n > MAX_BAD_SHARE:
+        raise SourceError(f"obstacles: {low} of {n} are under {MIN_AGL_FT} ft above ground: "
+                          "heights in metres under a feet unit?")
+    if not MEDIAN_AGL_FT[0] <= agl[n // 2] <= MEDIAN_AGL_FT[1]:
+        raise SourceError(f"obstacles: median height {agl[n // 2]} ft above ground, "
+                          f"{MEDIAN_AGL_FT[0]} to {MEDIAN_AGL_FT[1]} ft expected: another unit?")
+    if exchanged / n > MAX_BAD_SHARE:
+        raise SourceError(f"obstacles: {exchanged} of {n} are higher above ground than their "
+                          "elevation: elevation and height exchanged?")
+    lit = sum(1 for a, _ in obs if a["lit"]) / n
+    if not LIT_SHARE[0] <= lit <= LIT_SHARE[1]:
+        flag(issues, SourceError(f"{lit:.2f} of obstacles are lit, checked {CHECKED}: 0.18"),
+             "obstacles", "lighting", WHOLE_SOURCE_EFFECT)

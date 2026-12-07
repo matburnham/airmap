@@ -472,6 +472,7 @@ def run(log=print):
     obs = list(obstacles.parse(issues=issues))
     got["obstacles"] = len(obs)
     sanity.counts({"obstacles": len(obs)}, issues)
+    sanity.values(obs, issues)
     extent = sanity.Extent("obstacles", issues)
     obs = [r for r in obs if extent.ok(r[0]["remark"] or r[0]["type"], (r[1].x, r[1].y))]
     extent.finish()

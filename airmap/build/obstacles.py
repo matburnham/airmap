@@ -26,7 +26,9 @@ def source():
 
 def feet(el):
     v = float(el.text)
-    uom = el.get("uom", "FT").upper()
+    if el.get("uom") is None:
+        raise ValueError("no unit given for a height")
+    uom = el.get("uom").upper()
     if uom == "M":
         return v / 0.3048
     if uom != "FT":
@@ -45,7 +47,7 @@ def parse(path=None, issues=None):
             el.clear()
             continue
         try:
-            yield _obstacle(ts, typ)
+            yield _obstacle(ts, typ, issues)
         except (ValueError, AttributeError, TypeError) as e:
             flag(issues, e, "obstacles", ts.findtext("aixm:name", "", NS) or "unnamed",
                  "OBSTACLE NOT DRAWN", _where(ts))
@@ -61,12 +63,26 @@ def _where(ts):
         return None
 
 
-def _obstacle(ts, typ):
+MAX_AGL_OVER_ELEV_FT = 50    # a height above ground more than this over the elevation is odd
+
+
+def _obstacle(ts, typ, issues=None):
     pos = ts.find(".//aixm:ElevatedPoint/gml:pos", NS)
     lat, lon = map(float, pos.text.split()[:2])  # EPSG:4326 lat/lon order
     elev = feet(ts.find(".//aixm:ElevatedPoint/aixm:elevation", NS))
     agl = feet(ts.find(".//aixm:part//aixm:verticalExtent", NS))
-    lit = ts.findtext("aixm:lighted", "", NS) == "YES"
+    name = ts.findtext("aixm:name", "", NS) or "unnamed"
+    flag_lit = ts.findtext("aixm:lighted", "", NS)
+    lit = flag_lit == "YES"
+    if flag_lit not in ("YES", "NO"):
+        # The cautious reading: a pilot looks for the light.
+        lit = True
+        flag(issues, ValueError(f"lighting '{flag_lit}' is neither YES nor NO"), "obstacles",
+             name, "drawn lit: lighting not understood", _where(ts))
+    if agl > elev + MAX_AGL_OVER_ELEV_FT:
+        flag(issues, ValueError(f"height above ground {agl:.0f} ft is over its elevation "
+                                f"{elev:.0f} ft"), "obstacles", name,
+             "drawn as published: height and elevation may be exchanged", _where(ts))
     group = ts.findtext("aixm:group", "", NS) == "YES"
     note = ts.findtext(".//aixm:note", "", NS)
     remark = ""

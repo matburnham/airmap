@@ -58,3 +58,29 @@ def test_real_counts_pass():
     issues = Issues()
     sanity.counts(dict(sanity.EXPECTED), issues)
     assert not issues.items
+
+
+# ---- obstacle values (SAFETY_FIXES_2 fix 4)
+
+def _obs(n=1000, elev=846, agl=415, lit_every=5):
+    return [({"agl_ft": agl, "elev_ft": elev, "lit": i % lit_every == 0}, None) for i in range(n)]
+
+
+def test_obstacle_values_pass():
+    sanity.values(_obs(), Issues())
+
+
+def test_heights_in_metres_stop_the_build():
+    with pytest.raises(sanity.SourceError, match="metres"):
+        sanity.values(_obs(agl=int(415 / 3.28)), Issues())
+
+
+def test_elevation_and_height_exchanged_stop_the_build():
+    with pytest.raises(sanity.SourceError, match="obstacles"):
+        sanity.values(_obs(elev=415, agl=846), Issues())
+
+
+def test_an_odd_lit_share_warns_but_does_not_stop():
+    issues = Issues()
+    sanity.values(_obs(lit_every=1), issues)
+    assert len(issues) == 1
