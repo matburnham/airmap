@@ -87,6 +87,35 @@ def layer(a, issues=None):
         return UNCLASSIFIED
 
 
+MAX_FL = 660            # the highest flight level in the data, apart from 999 (UNL)
+MIN_TOP_FT = 500        # the lowest top of a drawn airspace that is not above ground level
+
+
+def _feet(l):
+    return l.value * 100 if l.uom == "FL" else l.value
+
+
+def limits_problem(a):
+    """Text saying why the limits of an airspace do not make sense, or None (SAFETY_FIXES_2
+    fix 3). A limit not understood at all (unit "?") is dealt with elsewhere."""
+    known = [(w, l) for w, l in (("lower", a.lower), ("upper", a.upper))
+             if l is not None and l.uom != "?"]
+    for w, l in known:
+        if (l.uom == "FL" and l.ref != "STD") or (l.uom == "FT" and l.ref not in ("MSL", "SFC")):
+            return f"{w} limit {l.value:g} {l.uom} with reference {l.ref}: unit and reference do not go together"
+        if l.uom == "FL" and l.value > MAX_FL and l.value != 999:
+            return f"{w} limit FL{l.value:g} is above FL{MAX_FL}"
+        if l.uom not in ("FT", "FL"):
+            return f"{w} limit in unit {l.uom}"
+    lo, up = a.lower, a.upper
+    if len(known) == 2:
+        if _feet(lo) >= _feet(up):
+            return f"base {_feet(lo):g} ft is at or above the top {_feet(up):g} ft"
+    if up is not None and up.uom != "?" and _feet(up) < MIN_TOP_FT and up.ref != "SFC":
+        return f"top {_feet(up):g} ft is under {MIN_TOP_FT} ft and not above ground level"
+    return None
+
+
 def within_chart_limit(a, issues=None):
     """Legend rule (PLAN 2.4): shown if the base is at or below 5000 ft ALT; a base of
     FL55 is also shown unless a minimum altitude above 5000 ft applies. When in doubt

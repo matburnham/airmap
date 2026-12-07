@@ -222,12 +222,16 @@ def airspace_layer(report, issues=None, reference=None):
         selected[lyr] += 1
         if lyr is None:
             continue
+        bad = S.limits_problem(a)
+        if bad:
+            flag(local, S.SelectionError(bad), "AIXM", a.name,
+                 "drawn as an unknown area: its limits do not make sense")
         long_arcs += sum(1 for s in a.segments or () if s.kind == "arc"
                          and abs(s.end - s.start) > 180)
         if a.segments is None:
             box_ = shp_box(*a.bbox) if a.bbox else None
             if (box_ is not None and gb.polygon_region(box_)) or \
-                    not S.within_chart_limit(a, local):
+                    (not bad and not S.within_chart_limit(a, local)):
                 continue
             local.release(issues, a.bbox)
             continue
@@ -261,13 +265,15 @@ def airspace_layer(report, issues=None, reference=None):
                           f"against a {c['chord_m'] / 1000:.1f} km straight line "
                           f"({c['check']})",
                           "drawn along the coast: CHECK AGAINST THE AIP")
-        shown = S.within_chart_limit(a, local)
+        shown = bool(bad) or S.within_chart_limit(a, local)    # in doubt, shown
         if not shown:
             above[lyr] += 1
             continue
         if not extent.ok(a.name, poly.bounds):
             continue
-        if lyr == S.CAS:
+        if bad:
+            lyr = S.UNCLASSIFIED
+        elif lyr == S.CAS:
             lyr = _cas_or_unknown(a, local)
         if lyr not in AGL_OK and _agl(a):
             # Labels read limits as altitudes (PLAN 2.4): say AGL, and have it looked at.

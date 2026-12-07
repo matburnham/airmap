@@ -111,7 +111,7 @@ def test_unreadable_shape_is_warned_only_where_it_would_be_drawn(monkeypatch, so
     (i,) = issues.items
     assert not rows and i.effect.startswith("NOT DRAWN") and i.bbox == (-1.5, 50.8, -1.4, 50.9)
     # a limit that makes it unreadable and wholly above the chart limit: no warning
-    high = _with(cta, lower=aixm.Limit(300, "FL", "STD"))
+    high = _with(cta, lower=aixm.Limit(300, "FL", "STD"), upper=aixm.Limit(400, "FL", "STD"))
     rows, issues = _layer(monkeypatch, high)
     assert not issues.items
 
@@ -261,3 +261,42 @@ def test_unchecked_coast_boundary_warns_on_the_sheet(monkeypatch):
     monkeypatch.setattr(coast, "is_checked", lambda case, entries=None: True)
     rows, issues = _layer(monkeypatch, raasay)
     assert not issues.items
+
+
+# ---- implausible limits (SAFETY_FIXES_2 fix 3)
+
+def _byname(rows):
+    return {a["name"]: a for a, _ in rows}
+
+
+def test_limits_exchanged_are_drawn_unclassified_and_warned(monkeypatch, solent):
+    rows, issues = _layer(monkeypatch, _with(solent, lower=solent.upper, upper=solent.lower))
+    ((attrs, _),) = rows                     # an airspace "above the chart" was dropped before
+    assert attrs["layer"] == S.UNCLASSIFIED and attrs["label"].startswith("? SOLENT CTA 2")
+    (i,) = issues.items
+    assert "limits do not make sense" in i.effect and "at or above" in i.problem
+
+
+def test_fl_written_as_feet_is_unclassified_and_does_not_hide_an_atz(monkeypatch):
+    ctr = next(a for a in aixm.parse() if a.name.strip() == "BRISTOL CTR")
+    atz = next(a for a in aixm.parse() if a.name.strip() == "BRISTOL ATZ")
+    rows, issues = _layer(monkeypatch, _with(ctr, upper=aixm.Limit(105, "FT", "MSL")), atz)
+    by = _byname(rows)
+    assert by["BRISTOL CTR"]["layer"] == S.UNCLASSIFIED
+    assert not by["BRISTOL ATZ"]["atz_hidden"]
+    assert any("under 500 ft" in i.problem for i in issues.items)
+
+
+def test_a_flight_level_with_the_wrong_reference_or_value_warns():
+    class A:
+        lower, upper = aixm.Limit(0, "FT", "SFC"), aixm.Limit(55, "FT", "STD")
+    assert "do not go together" in S.limits_problem(A)
+    A.upper = aixm.Limit(700, "FL", "STD")
+    assert "above FL660" in S.limits_problem(A)
+    A.upper = aixm.Limit(999, "FL", "STD")
+    assert S.limits_problem(A) is None
+
+
+def test_a_low_top_above_ground_is_fine(monkeypatch):
+    a = next(a for a in aixm.parse() if a.name.startswith("KENNEL FARM"))
+    assert a.upper.value == 500 and S.limits_problem(a) is None
