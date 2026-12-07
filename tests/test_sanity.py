@@ -84,3 +84,40 @@ def test_an_odd_lit_share_warns_but_does_not_stop():
     issues = Issues()
     sanity.values(_obs(lit_every=1), issues)
     assert len(issues) == 1
+
+
+# ---- VRPs and MATZ positions (SAFETY_FIXES_2 fix 6)
+
+def _vrp_csv(tmp_path, rows):
+    f = tmp_path / "v.csv"
+    f.write_text("VRP name,Aerodrome,Latitude,Longitude\n"
+                 + "".join(f"{n},X,{la},{lo}\n" for n, la, lo in rows))
+    return f
+
+
+GOOD = ("A", "510000N", "0010000W")
+
+
+def test_vrps_with_latitude_and_longitude_exchanged_stop_the_build(tmp_path):
+    f = _vrp_csv(tmp_path, [("A", "0010000W", "510000N")] * 5)
+    with pytest.raises(sanity.SourceError, match="VRPs"):
+        B._vrps(Issues(), f)
+
+
+def test_one_vrp_out_of_the_box_is_flagged_and_dropped(tmp_path):
+    f = _vrp_csv(tmp_path, [GOOD] * 199 + [("ODD", "0010000W", "510000N")])
+    issues = Issues()
+    out = B._vrps(issues, f)
+    assert len(out) == 199
+    (i,) = issues.items
+    assert i.item == "ODD" and i.effect.startswith("NOT DRAWN")
+
+
+def test_one_matz_out_of_the_box_is_flagged_and_dropped(monkeypatch):
+    from airmap.aero import enr22
+    zones = enr22.parse()
+    bad = [z for z in zones]
+    bad[0] = enr22.Matz(**{**bad[0].__dict__, "lat": 0.0})
+    monkeypatch.setattr(enr22, "parse", lambda *a, **k: bad)
+    ext = sanity.Extent("ENR 2.2", Issues())
+    assert sum(ext.ok(z.name, (z.lon, z.lat)) for z in bad) == len(bad) - 1

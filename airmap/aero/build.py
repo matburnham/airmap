@@ -392,6 +392,9 @@ def run(log=print):
     zones = enr22.parse(issues=issues)
     got["MATZ"] = len(zones)
     sanity.counts({"MATZ": len(zones)}, issues)
+    extent = sanity.Extent("ENR 2.2", issues)
+    zones = [z for z in zones if extent.ok(z.name, (z.lon, z.lat))]
+    extent.finish()
     mrows = [({"name": z.name, "part": k, "lower_ft": lo, "upper_ft": up,
                "elevation_ft": z.elevation_ft}, p)
              for z in zones for k, lo, up, p in enr22.parts(z, zones)]
@@ -490,7 +493,7 @@ def run(log=print):
                            "grouped": grouped, "wind_farms": len(wf), "major_wind_farms": sum(a["major"] for a, _ in wf),
                            "cable_spans": [f"{a['remark']} ({a['span_m']} m)" for a, _ in cb]}
 
-    vrps = _vrps()
+    vrps = _vrps(issues)
     got["VRPs"] = len(vrps)
     sanity.counts({"VRPs": len(vrps)}, issues)
     named = [(a.name, bands.to_m(Point(a.lon, a.lat))) for a in ads]
@@ -513,8 +516,9 @@ def run(log=print):
     return report
 
 
-def _vrps():
-    src = next((SRC / "nats").glob("EG_VRP_DS_*_CSV/*.csv"))
+def _vrps(issues=None, src=None):
+    src = src or next((SRC / "nats").glob("EG_VRP_DS_*_CSV/*.csv"))
+    extent = sanity.Extent("VRPs", issues)
     def dms(s):
         m = re.match(r"(\d{2,3})(\d{2})(\d{2}(?:\.\d+)?)([NSEW])", s.strip())
         d, mi, se, h = m.groups()
@@ -524,9 +528,12 @@ def _vrps():
     with open(src, newline="", encoding="utf-8-sig") as fh:
         for r in csv.DictReader(fh):
             lon, lat = dms(r["Longitude"]), dms(r["Latitude"])
+            if not extent.ok(r["VRP name"], (lon, lat)):
+                continue
             if gb.in_gb(lon, lat):
                 out.append(({"name": r["VRP name"], "aerodrome": r.get("Aerodrome", "")},
                             Point(lon, lat)))
+    extent.finish()
     return out
 
 
