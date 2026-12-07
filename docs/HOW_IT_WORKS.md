@@ -80,7 +80,7 @@ Downloads are checked against published checksums where there are any, and recor
 This is the safety-relevant part. Its guiding rule is to **warn rather than stop** (your
 decision, round 6): when a new cycle holds something the code has not seen before, the build
 carries on, does the most cautious thing it can, and says so. Warnings are printed in red with the
-notes at the foot of a full sheet (the map is shortened to make room). A sheet prints only the warnings that concern its area, with what does not fit on the pages after the map (as many as the warnings need), and the review sheets print theirs too. "INCOMPLETE SHEET" (and the viewer's "INCOMPLETE MAP") is said when any effect says NOT DRAWN, NOT PRINTED, MAY BE MISSING or SHAPE ... WRONG (`airmap/issues.py` `incomplete`). They are also listed first in `build/aero/report.md` and shown on the screen. **Read them before
+notes at the foot of a full sheet (the map is shortened to make room). A sheet prints only the warnings that concern its area, with what does not fit on the pages after the map (as many as the warnings need), and the review sheets print theirs too. "INCOMPLETE SHEET" (and the viewer's "INCOMPLETE MAP") is said when any effect says NOT DRAWN, NOT PRINTED, MAY BE MISSING, MAY BE HIDDEN, HARD TO READ or WRONG, in capitals (`airmap/issues.py` `ALARMS`, `incomplete`). They are also listed first in `build/aero/report.md` and shown on the screen. **Read them before
 printing: a sheet can now be made with an item missing or the wrong shape.**
 
 | Unfamiliar thing | What happens |

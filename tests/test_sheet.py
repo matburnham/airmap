@@ -192,3 +192,19 @@ def test_no_report_stops_the_sheet(monkeypatch, tmp_path):
     sheet = _point_at(monkeypatch, tmp_path, None, _sources())
     with pytest.raises(sheet.StaleBuild, match="aero-build"):
         sheet.data_dates()
+
+
+@pytest.mark.parametrize("effect,expected", [
+    ("drawn at the published centre: POSITION MAY BE WRONG", True),
+    ("the symbol MAY BE HIDDEN", True), ("MAY BE HARD TO READ", True),
+    ("drawn as an unknown site", False), ("drawn, but the height may be wrong", False)])
+def test_alarm_words_in_capitals_make_a_sheet_incomplete(effect, expected):
+    from airmap.issues import incomplete
+    assert incomplete(effect) is expected
+
+
+def test_severity_of_the_alarm_words():
+    from airmap.issues import severity
+    assert severity("POSITION MAY BE WRONG") == 2
+    assert severity("the symbol MAY BE HIDDEN") == 1 and severity("may be wrong") == 1
+    assert severity("OBSTACLE NOT DRAWN") == 3

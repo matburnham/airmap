@@ -6,10 +6,14 @@ stop), but never silently: whatever can still be drawn is drawn, and every case 
 collected here, printed at the end of the build, listed first in the build report and
 printed on the sheet.
 
+Alarm words are written in capitals in an effect (ALARMS, WRONG); lower-case text never
+counts, so "may be wrong" is a note and "MAY BE WRONG" is an alarm.
+
 Parsers take an optional `issues` collector. Without one they raise, so that tests
 and one-off use stay strict.
 """
 import math
+import re
 from dataclasses import asdict, dataclass
 
 
@@ -22,19 +26,25 @@ class Issue:
     bbox: tuple = None   # (west, south, east, north), lon/lat; None: concerns every sheet
 
 
+ALARMS = ("NOT DRAWN", "NOT PRINTED", "MAY BE MISSING", "MAY BE HIDDEN", "HARD TO READ")
+
+
+def _wrong(effect):
+    return re.search(r"\bWRONG\b", effect) is not None
+
+
 def incomplete(effect):
-    """True when the effect says something is missing or the wrong shape: the one rule for
-    "INCOMPLETE SHEET" on a sheet and "INCOMPLETE MAP" in the viewer."""
-    return any(w in effect for w in ("NOT DRAWN", "NOT PRINTED", "MAY BE MISSING")) \
-        or ("SHAPE" in effect and "WRONG" in effect)
+    """True when the effect carries an alarm word (something is missing, hidden, hard to
+    read or wrong): the one rule for "INCOMPLETE SHEET" on a sheet and "INCOMPLETE MAP"
+    in the viewer."""
+    return any(w in effect for w in ALARMS) or _wrong(effect)
 
 
 def severity(effect):
-    """3: something is missing or not printed, 2: something is the wrong shape, 1: the rest
-    (which may be missing)."""
+    """3: something is missing or not printed, 2: something is wrong, 1: the rest."""
     if "NOT DRAWN" in effect or "NOT PRINTED" in effect:
         return 3
-    return 2 if "SHAPE" in effect and "WRONG" in effect else 1
+    return 2 if _wrong(effect) else 1
 
 
 def _union(a, b):
