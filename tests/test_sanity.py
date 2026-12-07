@@ -90,8 +90,8 @@ def test_an_odd_lit_share_warns_but_does_not_stop():
 
 def _vrp_csv(tmp_path, rows):
     f = tmp_path / "v.csv"
-    f.write_text("VRP name,Aerodrome,Latitude,Longitude\n"
-                 + "".join(f"{n},X,{la},{lo}\n" for n, la, lo in rows))
+    f.write_text("VRP name,Associated Aerodrome,ICAO Code,Latitude,Longitude\n"
+                 + "".join(f"{n},X,EGXX,{la},{lo}\n" for n, la, lo in rows))
     return f
 
 
@@ -101,13 +101,13 @@ GOOD = ("A", "510000N", "0010000W")
 def test_vrps_with_latitude_and_longitude_exchanged_stop_the_build(tmp_path):
     f = _vrp_csv(tmp_path, [("A", "0010000W", "510000N")] * 5)
     with pytest.raises(sanity.SourceError, match="VRPs"):
-        B._vrps(Issues(), f)
+        B._vrps(Issues(), src=f)
 
 
 def test_one_vrp_out_of_the_box_is_flagged_and_dropped(tmp_path):
     f = _vrp_csv(tmp_path, [GOOD] * 199 + [("ODD", "0010000W", "510000N")])
     issues = Issues()
-    out = B._vrps(issues, f)
+    out = B._vrps(issues, src=f)
     assert len(out) == 199
     (i,) = issues.items
     assert i.item == "ODD" and i.effect.startswith("NOT DRAWN")
@@ -121,3 +121,69 @@ def test_one_matz_out_of_the_box_is_flagged_and_dropped(monkeypatch):
     monkeypatch.setattr(enr22, "parse", lambda *a, **k: bad)
     ext = sanity.Extent("ENR 2.2", Issues())
     assert sum(ext.ok(z.name, (z.lon, z.lat)) for z in bad) == len(bad) - 1
+
+
+# ---- VRP positions against aerodromes and the checked file (SAFETY_FIXES_3 fix 4)
+
+@pytest.fixture(scope="module")
+def vrp_ads():
+    from airmap.aero import aerodromes as AD
+    return AD.combine()[0]
+
+
+def _vrp_file_edited(tmp_path, edit):
+    import csv
+    rows = list(csv.DictReader(open(B._vrp_file(), newline="", encoding="utf-8-sig")))
+    edit(rows)
+    f = tmp_path / "v.csv"
+    with open(f, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    return f
+
+
+def _east(name):
+    def edit(rows):
+        for r in rows:
+            if r["VRP name"] == name:
+                r["Longitude"] = r["Longitude"][:-1] + "E"
+    return edit
+
+
+def test_the_real_vrp_file_gives_no_problem(vrp_ads):
+    issues = Issues()
+    B._vrps(issues, vrp_ads)
+    assert not issues.items, issues.items
+
+
+def test_a_vrp_with_its_sign_wrong_is_named_for_distance_and_position(tmp_path, vrp_ads):
+    issues = Issues()
+    B._vrps(issues, vrp_ads, _vrp_file_edited(tmp_path, _east("BEAULIEU (DISUSED AD)")))
+    (i,) = issues.items
+    assert i.item.startswith("BEAULIEU (DISUSED AD)") and "km from" in i.problem and " m from its position" in i.problem
+
+
+def test_a_vrp_moved_a_few_km_is_caught_by_the_recorded_position_only(tmp_path, vrp_ads):
+    issues = Issues()
+    B._vrps(issues, vrp_ads, _vrp_file_edited(tmp_path, _east("BURGESS PARK")))
+    (i,) = issues.items
+    assert "km from" not in i.problem and " m from its position" in i.problem
+
+
+def test_a_vrp_with_an_unknown_code_is_warned(tmp_path, vrp_ads):
+    def edit(rows):
+        rows[0]["ICAO Code"] = "EGZZ"
+    issues = Issues()
+    B._vrps(issues, vrp_ads, _vrp_file_edited(tmp_path, edit))
+    (i,) = issues.items
+    assert "EGZZ is not in the aerodrome list" in i.problem
+
+
+def test_a_new_vrp_near_its_aerodrome_is_not_warned(tmp_path, vrp_ads):
+    def edit(rows):
+        rows[0]["VRP name"] = "A BRAND NEW VRP"
+        rows[0]["Longitude"] = "0001828W"   # about 3 km from the old place
+    issues = Issues()
+    B._vrps(issues, vrp_ads, _vrp_file_edited(tmp_path, edit))
+    assert not issues.items

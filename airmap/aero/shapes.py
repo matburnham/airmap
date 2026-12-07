@@ -27,6 +27,18 @@ def load():
         return None
 
 
+VRP_FILE = ROOT / "reference" / "vrp_positions.json"
+
+
+def load_vrps():
+    """The recorded {"checked": date, "positions": {name: [lon, lat]}}, or None. Positions
+    derived from the NATS VRP file, not the file itself."""
+    try:
+        return json.loads(VRP_FILE.read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def changed(now, then):
     return abs(now - then) > ABS_KM2 and abs(now - then) > REL * then
 
@@ -50,7 +62,21 @@ def record(log=print):
                                  "checked against the AIP (see airmap/aero/shapes.py)",
                            "checked": CHECKED, "areas": dict(sorted(areas.items()))},
                                indent=0) + "\n")
+    record_vrps(log)
     log(f"{len(areas)} airspace areas recorded in {FILE} (cycle {CHECKED})")
+
+
+def record_vrps(log=print):
+    import re
+    from airmap.aero import build
+    src = build._vrp_file()
+    date = re.search(r"(\d{4})(\d{2})(\d{2})", src.name)
+    pos = {n: [round(lon, 5), round(lat, 5)] for n, lon, lat, _, _ in build.read_vrps(src)}
+    VRP_FILE.write_text(json.dumps({"note": "VRP positions derived from the NATS VRP file; "
+                                    "re-record with python3 -m airmap.aero.shapes record",
+                                    "checked": "-".join(date.groups()),
+                                    "positions": dict(sorted(pos.items()))}, indent=0) + "\n")
+    log(f"{len(pos)} VRP positions recorded in {VRP_FILE}")
 
 
 if __name__ == "__main__":

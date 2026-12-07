@@ -35,7 +35,7 @@ from airmap.build import obstacles
 from airmap.build.candidates import ZS
 from airmap.build.gio import read, write
 from airmap.dimensions import SITE_RING_RADIUS_M
-from airmap.issues import Issues, Pending, flag, line as issue_line
+from airmap.issues import Issues, Pending, around as issue_around, flag, line as issue_line
 from airmap.paths import BUILD, MANIFEST, SRC
 
 OUT = BUILD / "aero"
@@ -393,6 +393,7 @@ def run(log=print):
     extent = sanity.Extent("aerodromes", issues)
     ads = [a for a in ads if extent.ok(a.name, (a.lon, a.lat))]
     extent.finish()
+    ads_all = ads   # also the Channel Islands, Isle of Man and Northern Ireland: VRPs there are checked against them
     ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]
 
     zones = enr22.parse(issues=issues)
@@ -495,7 +496,7 @@ def run(log=print):
                            "grouped": grouped, "wind_farms": len(wf), "major_wind_farms": sum(a["major"] for a, _ in wf),
                            "cable_spans": [f"{a['remark']} ({a['span_m']} m)" for a, _ in cb]}
 
-    vrps = _vrps(issues)
+    vrps = _vrps(issues, ads_all)
     got["VRPs"] = len(vrps)
     sanity.counts({"VRPs": len(vrps)}, issues)
     named = [(a.name, bands.to_m(Point(a.lon, a.lat))) for a in ads]
@@ -518,23 +519,70 @@ def run(log=print):
     return report
 
 
-def _vrps(issues=None, src=None):
+VRP_AERODROME_KM = 60   # furthest of 362 VRPs from their aerodromes was 51.7 km (2026-09-03)
+VRP_MOVED_M = 100       # a VRP further than this from its recorded position is reported
+
+
+def _vrp_dms(s):
+    m = re.match(r"(\d{2,3})(\d{2})(\d{2}(?:\.\d+)?)([NSEW])", s.strip())
+    d, mi, se, h = m.groups()
+    v = int(d) + int(mi) / 60 + float(se) / 3600
+    return -v if h in "SW" else v
+
+
+def read_vrps(src=None):
+    """[(name, lon, lat, associated aerodrome, [ICAO codes])] straight from the NATS CSV."""
+    out = []
+    with open(src or _vrp_file(), newline="", encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            codes = [c.strip() for c in r.get("ICAO Code", "").split(",") if c.strip()]
+            out.append((r["VRP name"], _vrp_dms(r["Longitude"]), _vrp_dms(r["Latitude"]),
+                        r.get("Associated Aerodrome", ""), codes))
+    return out
+
+
+def _union_box(a, b):
+    return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+
+
+def _vrps(issues=None, ads=None, src=None):
+    """VRP points. Each is compared with the aerodromes of its ICAO codes (from another
+    source: `ads`, when given) and with reference/vrp_positions.json (the file checked)."""
+    from airmap.aero import shapes
     src = src or _vrp_file()
     extent = sanity.Extent("VRPs", issues)
-    def dms(s):
-        m = re.match(r"(\d{2,3})(\d{2})(\d{2}(?:\.\d+)?)([NSEW])", s.strip())
-        d, mi, se, h = m.groups()
-        v = int(d) + int(mi) / 60 + float(se) / 3600
-        return -v if h in "SW" else v
+    ref = shapes.load_vrps() or {}
+    known = ref.get("positions", {})
+    by_icao = {}
+    for a in ads or []:
+        if a.icao:
+            by_icao.setdefault(a.icao, []).append(a)
     out = []
-    with open(src, newline="", encoding="utf-8-sig") as fh:
-        for r in csv.DictReader(fh):
-            lon, lat = dms(r["Longitude"]), dms(r["Latitude"])
-            if not extent.ok(r["VRP name"], (lon, lat)):
-                continue
-            if gb.in_gb(lon, lat):
-                out.append(({"name": r["VRP name"], "aerodrome": r.get("Aerodrome", "")},
-                            Point(lon, lat)))
+    for name, lon, lat, assoc, codes in read_vrps(src):
+        if not extent.ok(name, (lon, lat)):
+            continue
+        effect = "drawn as published: POSITION MAY BE WRONG"
+        here = issue_around(lon, lat, 2)
+        was = known.get(name)
+        if was is not None:
+            _, _, m = GEOD.inv(lon, lat, was[0], was[1])
+            if m > VRP_MOVED_M:
+                flag(issues, ValueError(f"{m:.0f} m from its position in the VRP file of "
+                                        f"{ref.get('checked')}"), "VRPs", name, effect,
+                     _union_box(here, issue_around(was[0], was[1], 2)))
+        if ads is not None and gb.in_gb(lon, lat):
+            near = [a for c in codes for a in by_icao.get(c, [])]
+            if not near:
+                flag(issues, ValueError(f"its aerodrome {', '.join(codes) or assoc} is not in "
+                                        "the aerodrome list: position not checked"),
+                     "VRPs", name, effect, here)
+            else:
+                d, a = min((GEOD.inv(lon, lat, a.lon, a.lat)[2] / 1000, a) for a in near)
+                if d > VRP_AERODROME_KM:
+                    flag(issues, ValueError(f"{d:.0f} km from {a.name}"), "VRPs", name, effect,
+                         _union_box(here, issue_around(a.lon, a.lat, 2)))
+        if gb.in_gb(lon, lat):
+            out.append(({"name": name, "aerodrome": assoc}, Point(lon, lat)))
     extent.finish()
     return out
 
