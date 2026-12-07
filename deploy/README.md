@@ -11,7 +11,7 @@ Two small containers, and the map data beside them:
 Traefik, run by Dokploy, handles the domain and certificate. The map data is not in git.
 
 **Not for navigation.** A public address hands unchecked airspace to anyone who finds it. The
-safety review (task B, [docs/archive/OPUS_TASK.md](../docs/archive/OPUS_TASK.md)) found faults, which are fixed (PLAN 7.5); it has not been run again since the fixes (HANDOVER).
+safety review (task B, [docs/archive/OPUS_TASK.md](../docs/archive/OPUS_TASK.md)) has been run three times (PLAN 7.5). Serious findings remained after the third; do not give the address to anyone until a run finds nothing serious (HANDOVER).
 
 ## Set up (once)
 

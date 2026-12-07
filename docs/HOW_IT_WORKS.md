@@ -91,7 +91,7 @@ printing: a sheet can now be made with an item missing or the wrong shape.**
 | Limits that make no sense (base at or above the top, FL written in feet, a flight level over FL660, a top under 500 ft that is not above ground) | Drawn as an unknown area (dashed, "?") and warned; never dropped as "above the chart" |
 | An obstacle lighting flag other than YES or NO | Drawn **lit** (a pilot looks for the light), warned |
 | An obstacle with a missing unit, or a height over its elevation | No unit: **not drawn**. Height over elevation: drawn as published, warned |
-| A site name matching two kinds (e.g. "HANG GLIDER SITE" is a hang-glider site, not a glider site) | Drawn as the first kind, warned |
+| A site name matching more than one kind pattern | Drawn as the first kind, warned. "HANG GLIDER SITE" matches only the hang-glider pattern |
 | Geometry that cannot be read | That item is **not drawn** |
 | An arc that does not join up | Drawn as published; "shape may be wrong" |
 | A changed non-standard MATZ remark | The old exception is applied; check it |
