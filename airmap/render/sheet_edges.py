@@ -115,7 +115,9 @@ def tier1_problems(labels):
     for lab in labels:
         if lab.tier != 1:
             continue
-        if lab.kind in airspace and not lab.overlap:
+        note = getattr(getattr(lab, "chosen", None), "note", "") or ""
+        relaxed = any(n in note for n in ("over a symbol", "off the frame", "anywhere"))
+        if lab.kind in airspace and not lab.overlap and not (lab.placed and relaxed):
             continue         # a name not placed is reported by `unnamed`, once for the airspace
         text = lab.text.replace("\n", " ").strip()
         if lab.kind in airspace:
@@ -124,6 +126,12 @@ def tier1_problems(labels):
             problem, effect = "its label could not be placed", f"'{text}' NOT PRINTED on this sheet"
         elif lab.overlap:
             problem, effect = "its label overlaps another", f"'{text}' may be hard to read"
+        elif "off the frame" in note or "anywhere" in note:
+            problem, effect = ("no free place for its label",
+                               f"'{text}' cut by the frame: NOT PRINTED in full")
+        elif "over a symbol" in note:
+            problem, effect = ("no free place for its label",
+                               f"'{text}' printed over a symbol; the symbol may be hidden")
         else:
             continue
         out.append({"source": "sheet", "item": text or lab.id, "problem": problem,

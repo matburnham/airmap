@@ -25,3 +25,23 @@ def test_tier1_problems():
     # an airspace name not placed is `unnamed`'s to report; one placed over another label is reported here
     assert [g["item"] for g in got] == ["EGHI", "X", "D 2000'-5500'"]
     assert "NOT PRINTED" in got[0]["effect"] and "overlaps" in got[1]["problem"]
+
+
+def test_a_label_placed_by_breaking_a_hard_limit_warns():
+    def placed(note):
+        l = lab("obstacle", note or "ok", 1, True)
+        l.chosen = NS(note=note)
+        return l
+    got = tier1_problems([placed("over a symbol"), placed("off the frame"), placed("anywhere"),
+                          placed("over a symbol off the frame"), placed("")])
+    assert [g["problem"] for g in got] == ["no free place for its label"] * 4
+    assert "symbol may be hidden" in got[0]["effect"]
+    assert "cut by the frame: NOT PRINTED in full" in got[1]["effect"]
+    assert "cut by the frame" in got[2]["effect"] and "cut by the frame" in got[3]["effect"]
+
+
+def test_an_airspace_name_over_a_symbol_warns_too():
+    l = lab("cas_edge", "D 2500'-6000'", 1, True)
+    l.chosen, l.attrs = NS(note="short over a symbol"), {"name": ""}
+    (g,) = tier1_problems([l])
+    assert "symbol may be hidden" in g["effect"]
