@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
-from pyproj import Transformer
+from pyproj import Geod, Transformer
 from shapely.affinity import rotate, translate
 from shapely.geometry import Point, Polygon, box
 from shapely.ops import transform, unary_union
@@ -184,6 +184,45 @@ def parse(path=None, issues=None):
         flag(issues, Enr22Error(f"overrides for unknown MATZ: {name}"), "ENR 2.2", name,
              "the reviewed exception is not applied")
     return out
+
+
+_GEOD = Geod(ellps="WGS84")
+MATZ_CENTRE_KM = 5   # a MATZ centre is within 1.5 km of its aerodrome (2026-11-26)
+
+
+def _fold(name):
+    return re.sub(r"[^A-Z]", "", name.upper())
+
+
+def check_centres(zones, ads, issues):
+    """Compare each MATZ centre with the aerodrome of the same name (from another source).
+    Neither position is known to be right when they differ: the MATZ is drawn as published
+    and the sheets at both places carry the warning."""
+    by_name = {}
+    for a in ads:
+        by_name.setdefault(_fold(a.name), []).append(a)
+    for z in zones:
+        mine = by_name.get(_fold(z.name))
+        here = around(z.lon, z.lat, MATZ_REACH_KM)
+        if not mine:
+            problem, where = (f"no aerodrome named {z.name} in the aerodrome list: "
+                              "centre not checked"), here
+        else:
+            a = min(mine, key=lambda a: _km(z.lon, z.lat, a.lon, a.lat))
+            d = _km(z.lon, z.lat, a.lon, a.lat)
+            if d <= MATZ_CENTRE_KM:
+                continue
+            problem = f"centre {d:.0f} km from {a.name}"
+            there = around(a.lon, a.lat, MATZ_REACH_KM)
+            where = (min(here[0], there[0]), min(here[1], there[1]),
+                     max(here[2], there[2]), max(here[3], there[3]))
+        issues.add("ENR 2.2", z.name, problem,
+                   "drawn at the published centre: POSITION MAY BE WRONG", where)
+
+
+def _km(lon1, lat1, lon2, lat2):
+    _, _, m = _GEOD.inv(lon1, lat1, lon2, lat2)
+    return m / 1000
 
 
 # --- geometry -----------------------------------------------------------------

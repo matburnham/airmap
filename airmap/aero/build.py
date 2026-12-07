@@ -389,7 +389,14 @@ def run(log=print):
     write(gpkg, "airspace", "Polygon", 4326, air, AIRSPACE_SCHEMA)
     log(f"airspace: {len(air)} ({time.time() - t0:.0f} s)")
 
+    ads, adrep = AD.combine()
+    extent = sanity.Extent("aerodromes", issues)
+    ads = [a for a in ads if extent.ok(a.name, (a.lon, a.lat))]
+    extent.finish()
+    ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]
+
     zones = enr22.parse(issues=issues)
+    enr22.check_centres(zones, ads, issues)
     got["MATZ"] = len(zones)
     sanity.counts({"MATZ": len(zones)}, issues)
     extent = sanity.Extent("ENR 2.2", issues)
@@ -435,11 +442,6 @@ def run(log=print):
     write(gpkg, "site_ring", "Polygon", 4326, site_rings(srows),
           {"kind": str, "name": str})
 
-    ads, adrep = AD.combine()
-    extent = sanity.Extent("aerodromes", issues)
-    ads = [a for a in ads if extent.ok(a.name, (a.lon, a.lat))]
-    extent.finish()
-    ads = [a for a in ads if gb.in_gb(a.lon, a.lat)]
     got["aerodromes (in GB)"] = len(ads)
     sanity.counts({"aerodromes (in GB)": len(ads)}, issues)
     osm_lines = AD.osm_runway_lines()

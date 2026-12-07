@@ -75,3 +75,40 @@ def test_unreviewed_non_standard_remark_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(enr22, "OVERRIDES", f)
     with pytest.raises(enr22.Enr22Error, match="Middle Wallop"):
         enr22.parse()
+
+
+@pytest.fixture(scope="module")
+def aerodromes():
+    from airmap.aero import aerodromes as AD, gb
+    return [a for a in AD.combine()[0] if gb.in_gb(a.lon, a.lat)]
+
+
+def test_real_centres_match_their_aerodromes(zones, aerodromes):
+    from airmap.issues import Issues
+    issues = Issues()
+    enr22.check_centres(list(zones.values()), aerodromes, issues)
+    assert not issues.items, issues.items
+
+
+def test_a_centre_with_the_wrong_sign_is_named_at_both_places(zones, aerodromes):
+    import copy
+    from airmap.issues import Issues, incomplete
+    z = copy.copy(zones["Odiham"])
+    z.lon = abs(z.lon)
+    issues = Issues()
+    enr22.check_centres([z], aerodromes, issues)
+    (i,) = issues.items
+    assert i.item == "Odiham" and "km from" in i.problem and incomplete(i.effect)
+    w, s, e, n = i.bbox
+    assert w < -0.9 < 0.9 < e and s < 51.2 < n     # Hampshire and Kent
+
+
+def test_a_zone_with_no_aerodrome_of_its_name_is_warned(zones, aerodromes):
+    import copy
+    from airmap.issues import Issues
+    z = copy.copy(zones["Odiham"])
+    z.name = "NOWHERE"
+    issues = Issues()
+    enr22.check_centres([z], aerodromes, issues)
+    (i,) = issues.items
+    assert "no aerodrome named NOWHERE" in i.problem
