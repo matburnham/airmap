@@ -32,7 +32,51 @@ describe. A worktree at the tag `task-b-3` is useful for comparing outputs.
 > `aixm`, `obs`, `enr22`, `enr55`, `vrp`). Put new damaged copies and scripts in
 > `build/scratch/review4/`.
 >
-> Four parts.
+> **Stage A has already been run on Sonnet** ([TASK_B_RUN4_PREP.md](TASK_B_RUN4_PREP.md)). Start by
+> reading `build/scratch/review4/prep/RESULTS.md` and the files it points to. It holds the tag,
+> the damaged-copy build tables at both tags, the raw output of the third run's reproductions, the
+> redraw, pixel, text and audit diffs, and the test-suite counts. **Do not re-run any of it.** Your
+> work is to judge it: say closed, partly closed or open for each earlier finding from the raw
+> output; judge each "Difference from task-b-3"; do part 2's attacks (run only those); and check
+> part 4's claims. If RESULTS.md is missing or its tag is not the one to review, stop and say so.
+> The mechanical instructions in parts 1 and 3 below are what stage A did; use them only to know
+> what the tables mean, and re-run a single item only if its raw output looks wrong.
+>
+> **Budget and method (these limits are part of the task).**
+> - Aim for about 120 tool calls and 3 hours; stop and write up at 200 calls. Do not spawn subagents.
+> - Builds, redraws and the test suite are stage A's. Only your own new damaged copies (part 2)
+>   go through `fullbuild.py`: run them as one background batch, in parallel, and read only a
+>   one-line result per copy, not the build logs.
+> - Read only what is named: the PLAN and HOW_IT_WORKS sections above, the findings file, and each
+>   fix's own entry in SAFETY_FIXES_3.md when you reach that fix. Do not read whole source files:
+>   use `git diff task-b-3..task-b-4 -- <file>` and grep.
+> - Do not open images (the Read tool on a PNG or PDF page). Compare outputs by script: file
+>   hashes, `pdftotext` diffs, `cmpsheet.py` / `cmptiles.py` pixel-difference counts, layer and
+>   feature diffs of the gpkg, `labels/audit.py` and `check_pdf`. If a difference is found,
+>   describe it by its numbers (where, how many pixels, which feature) and by cropping to text
+>   with `pdftotext -bbox`; look at at most **two** cropped images in the whole run, each only to
+>   settle a finding already reproduced by script.
+> - Always run `fullbuild.py` on the whole-UK data: the "exactly two warnings, 194 regions, 26
+>   hidden ATZ" baseline and the extent and count checks only mean something for the whole
+>   source, and a reduced area would change them. Save time by running the copies in parallel
+>   instead, each to its own OUT directory. Redraw only the sheets and squares named in part 3,
+>   never all of them.
+> - Re-use the run 1 to 3 scripts. Write a new script only for an attack in part 2 with no
+>   existing one; keep it under 40 lines.
+> - Part 2 is the main work. Give each fix at most **two** attacks (the two the list below names
+>   first that apply). Spend more only on an attack that has already produced a finding. Do not
+>   hunt beyond the list; one line "not attempted" per skipped item is fine.
+> - Stop investigating a finding once you have a reproduction that fails. Do not diagnose root
+>   cause or propose the fix.
+> - Findings must be reproduced. A suspicion you could not reproduce within about 5 calls goes in
+>   a short "unconfirmed" list, not the findings.
+> - Final findings file: findings in the form of RUN3 findings, aiming for under 400 lines. For
+>   things found sound, one line each, not a paragraph.
+> - If the budget runs out before part 4 or part 3, write what is done and list exactly which
+>   items were not reached; that is better than a thinner pass over everything.
+>
+> Four parts, done in this order: 1, 3, 2, 4 (3 reuses the outputs of 1, and tells you where to
+> aim 2).
 >
 > **1. Are the third run's findings closed?** For each of findings 1 to 10 and the nine untrue
 > claims, run the reproduction in the findings file at the tag and say: closed, partly closed
