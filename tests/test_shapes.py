@@ -97,3 +97,18 @@ def test_long_arcs_are_counted_and_a_difference_warns_but_does_not_stop(monkeypa
     sanity.counts({sanity.LONG_ARCS: 41}, issues)
     assert len(issues) == 1
     sanity.counts({sanity.LONG_ARCS: 0}, Issues())        # never raises
+
+
+def test_no_record_of_the_checked_cycle_stops_the_build():
+    from airmap.aero import sanity
+    from airmap.issues import Issues
+    with pytest.raises(sanity.SourceError, match="airspace_areas.json"):
+        B.airspace_layer({}, Issues(), reference={})
+
+
+def test_a_missing_file_stops_the_build(monkeypatch):
+    from airmap.aero import sanity, shapes
+    from airmap.issues import Issues
+    monkeypatch.setattr(shapes, "load", lambda: None)
+    with pytest.raises(sanity.SourceError):
+        B.airspace_layer({}, Issues())

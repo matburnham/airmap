@@ -209,8 +209,12 @@ def airspace_layer(report, issues=None, reference=None):
     repairs, reaching = [], []
     selected, extent = Counter(), sanity.Extent("AIXM", issues)
     # Areas recorded when a cycle was checked against the AIP (airmap/aero/shapes.py).
-    reference = shapes.load() if reference is None else reference
-    areas = (reference or {}).get("areas", {})
+    explicit = reference is not None
+    reference = reference if explicit else shapes.load()
+    if reference is None or "areas" not in reference or (not explicit and not reference["areas"]):
+        raise sanity.SourceError("reference/airspace_areas.json is missing or unreadable: "
+                                 "airspace shapes cannot be checked")
+    areas = reference["areas"]
     unrecorded, long_arcs = 0, 0
     for a in aixm.parse(issues=issues):
         # What is wrong with this airspace is told only if it reaches a chart: not for
@@ -326,10 +330,7 @@ def airspace_layer(report, issues=None, reference=None):
     extent.finish()
     report["airspace_selected"] = {str(k): v for k, v in selected.items()}
     report["long_arcs"] = long_arcs
-    if issues is not None and not areas:
-        issues.add("AIXM", "airspace areas", "no record of the airspace areas checked",
-                   "drawn; compare with the AIP")
-    elif issues is not None and unrecorded:
+    if issues is not None and unrecorded:
         issues.add("AIXM", "airspace areas", f"{unrecorded} airspaces not in the cycle checked on "
                    f"{reference['checked']}", "drawn; compare with the AIP")
     # ATZs wholly within controlled airspace are not shown (2.4).
