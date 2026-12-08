@@ -88,7 +88,7 @@ printing: a sheet can now be made with an item missing or the wrong shape.**
 | A new kind of airspace | Drawn, dashed, with a "?" before its name |
 | An unknown height unit, or a controlled-airspace class the chart does not draw (G, B, none) | Drawn as an unknown area (dashed, "?"), over the airspace below it. It never stands in for the surface, so it hides no ATZ and replaces no region |
 | An item (airspace, obstacle, aerodrome, site, VRP, MATZ) outside 16 W to 8 E, 48 to 63 N | **Not drawn** |
-| Limits that make no sense (base at or above the top, FL written in feet, a flight level over FL660, a top under 500 ft that is not above ground) | Drawn as an unknown area (dashed, "?") and warned; never dropped as "above the chart" |
+| Limits that make no sense (base at or above the top, a top or a base under 500 ft that is not at or above the surface: a flight level written in feet, a flight level over FL660) | Drawn as an unknown area (dashed, "?") and warned; never dropped as "above the chart" |
 | An obstacle lighting flag other than YES or NO | Drawn **lit** (a pilot looks for the light), warned |
 | An obstacle with a missing unit, or a height over its elevation | No unit: **not drawn**. Height over elevation: drawn as published, warned |
 | A site name matching more than one kind pattern | Drawn as the first kind, warned. "HANG GLIDER SITE" matches only the hang-glider pattern |

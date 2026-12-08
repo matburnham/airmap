@@ -113,6 +113,9 @@ def limits_problem(a):
             return f"base {_feet(lo):g} ft is at or above the top {_feet(up):g} ft"
     if up is not None and up.uom != "?" and _feet(up) < MIN_TOP_FT and up.ref != "SFC":
         return f"top {_feet(up):g} ft is under {MIN_TOP_FT} ft and not above ground level"
+    if lo is not None and lo.uom == "FT" and lo.ref == "MSL" and 0 < lo.value < MIN_TOP_FT:
+        return (f"base {lo.value:g} ft is above the surface and under {MIN_TOP_FT} ft: "
+                "a flight level written in feet?")
     return None
 
 

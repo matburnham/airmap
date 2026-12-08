@@ -308,6 +308,22 @@ def test_a_flight_level_with_the_wrong_reference_or_value_warns():
     assert S.limits_problem(A) is None
 
 
+def test_a_flight_level_written_as_feet_in_a_base_is_unclassified_and_warned(monkeypatch):
+    cta = next(a for a in aixm.parse() if a.name.strip() == "PORTSMOUTH CTA 6")
+    rows, issues = _layer(monkeypatch, _with(cta, lower=aixm.Limit(55, "FT", "MSL")))
+    assert rows[0][0]["layer"] == S.UNCLASSIFIED
+    assert any("flight level written in feet" in i.problem for i in issues.items)
+
+
+def test_a_base_at_the_surface_or_at_500_ft_is_fine():
+    class A:
+        upper = aixm.Limit(5500, "FT", "MSL")
+        lower = aixm.Limit(0, "FT", "SFC")
+    assert S.limits_problem(A) is None
+    A.lower = aixm.Limit(500, "FT", "MSL")
+    assert S.limits_problem(A) is None
+
+
 def test_a_low_top_above_ground_is_fine(monkeypatch):
     a = next(a for a in aixm.parse() if a.name.startswith("KENNEL FARM"))
     assert a.upper.value == 500 and S.limits_problem(a) is None
