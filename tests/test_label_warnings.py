@@ -35,7 +35,7 @@ def test_a_label_placed_by_breaking_a_hard_limit_warns():
     got = tier1_problems([placed("over a symbol"), placed("off the frame"), placed("anywhere"),
                           placed("over a symbol off the frame"), placed("")])
     assert [g["problem"] for g in got] == ["no free place for its label"] * 4
-    assert "symbol may be hidden" in got[0]["effect"]
+    assert "MAY BE HIDDEN" in got[0]["effect"]
     assert "cut by the frame: NOT PRINTED in full" in got[1]["effect"]
     assert "cut by the frame" in got[2]["effect"] and "cut by the frame" in got[3]["effect"]
 
@@ -44,4 +44,22 @@ def test_an_airspace_name_over_a_symbol_warns_too():
     l = lab("cas_edge", "D 2500'-6000'", 1, True)
     l.chosen, l.attrs = NS(note="short over a symbol"), {"name": ""}
     (g,) = tier1_problems([l])
-    assert "symbol may be hidden" in g["effect"]
+    assert "MAY BE HIDDEN" in g["effect"]
+
+
+def test_a_label_over_a_symbol_names_the_symbol_and_is_incomplete():
+    from airmap.issues import incomplete
+    l = lab("cas_edge", "FARNBOROUGH CTA D 1500'-5500'", 1, True)
+    l.chosen = NS(note="over a symbol", covers=["the aerodrome symbol of ODIHAM"])
+    (g,) = tier1_problems([l])
+    assert g["effect"] == "printed over the aerodrome symbol of ODIHAM: that symbol MAY BE HIDDEN"
+    assert "FARNBOROUGH" not in g["effect"] and incomplete(g["effect"])
+
+
+def test_an_overlapping_label_says_which_and_is_incomplete():
+    from airmap.issues import incomplete
+    l = lab("vrp", "X", 1, True, True)
+    l.overlaps = ["EGHI SOUTHAMPTON"]
+    (g,) = tier1_problems([l])
+    assert "EGHI SOUTHAMPTON" in g["problem"] and g["effect"] == "MAY BE HARD TO READ"
+    assert incomplete(g["effect"])

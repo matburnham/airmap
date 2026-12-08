@@ -16,6 +16,9 @@ class FakeScene:
     def hard_boxes(self):
         return []
 
+    def named_boxes(self):
+        return []
+
     def weights(self):
         return {}
 

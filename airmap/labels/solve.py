@@ -60,9 +60,18 @@ class _Placed:
                 if i != skip and _hit(cand, self.of[i].chosen)]
 
 
+def _named(fixed):
+    """(boxes, what each is): `fixed` holds boxes, or (box, what) pairs saying what the box is."""
+    pairs = [f if len(f) == 2 and not isinstance(f[0], (int, float)) else (f, "a symbol")
+             for f in fixed]
+    return [p[0] for p in pairs], [p[1] for p in pairs]
+
+
 def price(labels, fixed, costmap, weights, ok_box):
     """Remove the positions that break a hard limit, and add what each covers to its cost.
-    fixed: boxes no label may cover. ok_box(box) -> whether the box is allowed on the page."""
+    fixed: boxes no label may cover, or (box, what) pairs. ok_box(box) -> whether the box is
+    allowed on the page. A tier 1 position that had to break a limit says what it lies over."""
+    fixed, whats = _named(fixed)
     for lab in labels:
         keep = [c for c in lab.candidates
                 if all(ok_box(p) for p in c.parts)
@@ -77,6 +86,8 @@ def price(labels, fixed, costmap, weights, ok_box):
                     for c in keep:
                         c.note = f"{c.note} {note}".strip()
                         c.cost += 1000.0
+                        c.covers = sorted({w for p in c.parts for f, w in zip(fixed, whats)
+                                           if _overlap(p, f)})
                     break
         if keep and costmap is not None:
             w = lab.weights if lab.weights is not None else weights
@@ -102,8 +113,9 @@ def solve(labels):
                 return c
         return None
 
-    def put(lab, c, overlap=False):
+    def put(lab, c, overlap=False, over=()):
         lab.chosen, lab.overlap, lab.dropped = c, overlap, ""
+        lab.overlaps = [" ".join(h.text.split()) for h in over]
         placed.add(lab)
 
     for lab in queue:
@@ -172,8 +184,9 @@ def solve(labels):
         if lab.tier != MUST:
             continue
         for c in lab.candidates:
-            if all(h.tier == MUST for h in placed.clashes(c)):
-                put(lab, c, overlap=True)
+            hit = placed.clashes(c)
+            if all(h.tier == MUST for h in hit):
+                put(lab, c, overlap=True, over=hit)
                 stuck.remove(lab)
                 break
     for lab in stuck:

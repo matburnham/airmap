@@ -17,6 +17,7 @@ class Candidate:
     geom: object = None             # for text along a curve: the stretch of line it runs on
     angle: float = 0.0              # the text is turned this many degrees clockwise (QGIS), about its lower left
     anchor: tuple = None            # where a turned text is pinned (its lower left), page mm
+    covers: list = None             # when a tier 1 limit was relaxed: what this position lies over
 
     def __post_init__(self):
         if self.parts is None:
@@ -38,6 +39,7 @@ class Label:
     # What the solver decides
     chosen: Candidate = None
     overlap: bool = False           # placed over another tier 1 label, as a last resort
+    overlaps: list = field(default_factory=list)   # the text of the labels it overlaps
     dropped: str = ""               # why it was not placed
 
     @property

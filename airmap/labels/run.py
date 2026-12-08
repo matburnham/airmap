@@ -19,6 +19,10 @@ def keep_clear_boxes(keep_clear_m):
     return [tuple(v / M_PER_MM for v in k.bounds) for k in keep_clear_m]
 
 
+def _what(boxes, what):
+    return [(b, what) for b in boxes]
+
+
 def place_vrps(area, half_h_m, aero, ground, keep_clear_m, rows_ll):
     """Place the name box of each VRP on a sheet. rows_ll: [(attrs, geometry EPSG:4326)] from
     the aero build's `vrp` layer. Returns ([(attrs of the placed box, Point EPSG:4326)],
@@ -28,8 +32,10 @@ def place_vrps(area, half_h_m, aero, ground, keep_clear_m, rows_ll):
     pts = [(a, page.to_mm(flat(g)[0])) for a, g in rows_ll]
     labels = kinds.vrp_labels(page, pts)
     r = VRP_MARKER_MM / 2
-    markers = [(p.x - r, p.y - r, p.x + r, p.y + r) for _, p in pts]
-    fixed = scene.hard_boxes() + markers + keep_clear_boxes(keep_clear_m)
+    markers = [((p.x - r, p.y - r, p.x + r, p.y + r), f"the VRP marker of {a['name']}")
+               for a, p in pts]
+    fixed = scene.named_boxes() + markers + _what(keep_clear_boxes(keep_clear_m),
+                                                  "the sheet's keep-clear area")
     solve.price(labels, fixed, scene.map, scene.weights(), page.inside)
     solve.solve(labels)
     placed, leaders = [], []
@@ -69,10 +75,12 @@ def place_page(area, half_h_m, aero, ground, keep_clear_m, vrp_rows_ll, on=None,
     labels, colours, vrps, leaders = [], {}, [], []
     pts = [(a, page.to_mm(flat(g)[0])) for a, g in vrp_rows_ll]
     r = VRP_MARKER_MM / 2
-    fixed = scene.hard_boxes() + keep_clear_boxes(keep_clear_m) + list(extra_fixed)
-    fixed += [(p.x - r, p.y - r, p.x + r, p.y + r) for _, p in pts]
+    fixed = scene.named_boxes() + _what(keep_clear_boxes(keep_clear_m), "the sheet's keep-clear area")
+    fixed += _what(extra_fixed, "a label of the next block")
+    fixed += [((p.x - r, p.y - r, p.x + r, p.y + r), f"the VRP marker of {a['name']}")
+              for a, p in pts]
     if graticule_figures:
-        fixed += graticule.boxes(page)       # printed by the layout after the map
+        fixed += _what(graticule.boxes(page), "a graticule figure")      # printed by the layout after the map
     if "vrp" in on:
         labels += kinds.vrp_labels(page, pts)
     if "town" in on:

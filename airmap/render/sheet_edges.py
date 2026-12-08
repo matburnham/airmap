@@ -142,13 +142,18 @@ def tier1_problems(labels):
         if not lab.placed:
             problem, effect = "its label could not be placed", f"'{text}' NOT PRINTED on this sheet"
         elif lab.overlap:
-            problem, effect = "its label overlaps another", f"'{text}' may be hard to read"
+            other = getattr(lab, "overlaps", None) or []
+            problem = f"its label overlaps {', '.join(repr(o) for o in other[:3])}" if other \
+                else "its label overlaps another"
+            effect = "MAY BE HARD TO READ"
         elif "off the frame" in note or "anywhere" in note:
             problem, effect = ("no free place for its label",
                                f"'{text}' cut by the frame: NOT PRINTED in full")
         elif "over a symbol" in note:
+            covers = getattr(lab.chosen, "covers", None) or ["a symbol"]
             problem, effect = ("no free place for its label",
-                               f"'{text}' printed over a symbol; the symbol may be hidden")
+                               f"printed over {' and '.join(covers[:3])}: "
+                               f"{'that symbol' if len(covers) == 1 else 'those symbols'} MAY BE HIDDEN")
         else:
             continue
         out.append({"source": "sheet", "item": text or lab.id, "problem": problem,

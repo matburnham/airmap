@@ -176,3 +176,23 @@ def test_a_microlight_or_parachute_site_with_a_winch_marker_prints_its_cable_alt
 def test_a_microlight_site_without_a_winch_marker_has_no_label():
     m = {"kind": "microlight", "name": "X MICROLIGHT SITE", "winch_label": ""}
     assert kinds.site_labels(FakePage(), [(m, Point(0, 0))]) == []
+
+
+def test_price_says_what_a_relaxed_label_lies_over():
+    from airmap.labels import solve
+    from airmap.labels.model import Candidate, Label
+    lab = Label("a", "obstacle", "x", MUST, (0, 0), [Candidate((0, 0, 5, 5), 0.0)])
+    solve.price([lab], [((1, 1, 2, 2), "the aerodrome symbol of ODIHAM")], None, {}, lambda b: True)
+    (c,) = lab.candidates
+    assert c.note == "over a symbol" and c.covers == ["the aerodrome symbol of ODIHAM"]
+
+
+def test_the_solver_knows_which_label_a_last_resort_overlaps():
+    from airmap.labels import solve
+    from airmap.labels.model import Candidate, Label
+    a = Label("a", "obstacle", "FIRST\nONE", MUST, (0, 0), [Candidate((0, 0, 5, 5), 0.0)])
+    b = Label("b", "obstacle", "second", MUST, (0, 0), [Candidate((1, 1, 6, 6), 0.0)])
+    solve.solve([a, b])
+    assert [x.overlap for x in (a, b)].count(True) == 1
+    over = a if a.overlap else b
+    assert over.overlaps == [" ".join((b if over is a else a).text.split())]
