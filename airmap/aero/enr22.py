@@ -187,7 +187,10 @@ def parse(path=None, issues=None):
 
 
 _GEOD = Geod(ellps="WGS84")
-MATZ_CENTRE_KM = 5   # a MATZ centre is within 1.5 km of its aerodrome (2026-11-26)
+# On 2026-11-26, 25 of 27 MATZ centres are within 250 m of their aerodrome; the furthest are Middle
+# Wallop (947 m) and Leuchars (1,480 m). 2 km warns on none of them and on a wrong digit (1.2 to 7 km
+# and more). A centre wrong by under 2 km passes: the only check of a MATZ centre (SAFETY_FIXES_4).
+MATZ_CENTRE_KM = 2
 
 
 def _fold(name):

@@ -112,3 +112,27 @@ def test_a_zone_with_no_aerodrome_of_its_name_is_warned(zones, aerodromes):
     enr22.check_centres([z], aerodromes, issues)
     (i,) = issues.items
     assert "no aerodrome named NOWHERE" in i.problem
+
+
+def _moved(zones, name, km_east):
+    import copy
+    import math
+    z = copy.copy(zones[name])
+    z.lon += km_east / (111.32 * math.cos(math.radians(z.lat)))
+    return z
+
+
+def test_a_centre_4_6_km_from_its_aerodrome_is_warned(zones, aerodromes):
+    from airmap.issues import Issues
+    issues = Issues()
+    enr22.check_centres([_moved(zones, "Odiham", 4.6)], aerodromes, issues)
+    (i,) = issues.items
+    assert i.item == "Odiham" and "km from" in i.problem
+
+
+def test_the_limit_is_2_km(zones, aerodromes):
+    from airmap.issues import Issues
+    ok, bad = Issues(), Issues()
+    enr22.check_centres([_moved(zones, "Odiham", 1.9)], aerodromes, ok)
+    enr22.check_centres([_moved(zones, "Odiham", 2.1)], aerodromes, bad)
+    assert not ok.items and len(bad.items) == 1
