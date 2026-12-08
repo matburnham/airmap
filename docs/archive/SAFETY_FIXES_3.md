@@ -1,6 +1,6 @@
 # Safety fixes from the third task B run
 
-Status: planned 2026-12-07, **awaiting approval; not started**. The findings are in
+Status: built 2026-12-08, 23 commits "Safety fixes 3, fix N"; results in PLAN 7.5 (was: planned 2026-12-07). The findings are in
 [TASK_B_RUN3_FINDINGS.md](TASK_B_RUN3_FINDINGS.md) ("finding N" below; "claim N" is the Nth
 item of its part 4, "Claims that are untrue"). Each fix says what is wrong, what to change, the
 cautious behaviour, the tests and how to check it. Build them in a new session, in the order
