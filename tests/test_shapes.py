@@ -197,3 +197,43 @@ def test_a_flight_level_in_feet_gets_both_warnings_in_one_item(monkeypatch):
     _, issues, _ = _layer(monkeypatch, _with(cta, lower=aixm.Limit(55, "FT", "MSL")))
     (i,) = issues.items
     assert "flight level written in feet" in i.problem and "limits 55-" in i.problem
+
+
+# ---- SAFETY_FIXES_4 fix 6: a record that is missing, unreadable or old stops the build
+
+@pytest.mark.parametrize("loader,attr", [("load", "FILE"), ("load_vrps", "VRP_FILE")])
+def test_a_missing_or_unreadable_record_stops(monkeypatch, tmp_path, loader, attr):
+    from airmap.aero import sanity
+    f = tmp_path / "r.json"
+    monkeypatch.setattr(shapes, attr, f)
+    with pytest.raises(sanity.SourceError, match="missing or unreadable"):
+        getattr(shapes, loader)()
+    f.write_text("{not json")
+    with pytest.raises(sanity.SourceError, match="missing or unreadable"):
+        getattr(shapes, loader)()
+
+
+def test_areas_in_the_older_form_stop(monkeypatch, tmp_path):
+    from airmap.aero import sanity
+    good = json.loads(shapes.FILE.read_text())
+    for key in shapes.AREA_KEYS:
+        d = copy.deepcopy(good)
+        del d["areas"][next(iter(d["areas"]))][key]
+        f = tmp_path / f"{key}.json"
+        f.write_text(json.dumps(d))
+        monkeypatch.setattr(shapes, "FILE", f)
+        with pytest.raises(sanity.SourceError, match="older form"):
+            shapes.load()
+
+
+def test_a_vrp_record_with_a_bad_position_stops(monkeypatch, tmp_path):
+    from airmap.aero import sanity
+    f = tmp_path / "v.json"
+    f.write_text(json.dumps({"checked": "x", "positions": {"A": [1.0]}}))
+    monkeypatch.setattr(shapes, "VRP_FILE", f)
+    with pytest.raises(sanity.SourceError, match="older form"):
+        shapes.load_vrps()
+
+
+def test_the_committed_records_load():
+    assert shapes.load()["areas"] and shapes.load_vrps()["positions"]

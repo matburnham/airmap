@@ -596,8 +596,8 @@ def _vrps(issues=None, ads=None, src=None):
     from airmap.aero import shapes
     src = src or _vrp_file()
     extent = sanity.Extent("VRPs", issues)
-    ref = shapes.load_vrps() or {}
-    known = ref.get("positions", {})
+    ref = shapes.load_vrps()
+    known = ref["positions"]
     by_icao = {}
     for a in ads or []:
         if a.icao:
