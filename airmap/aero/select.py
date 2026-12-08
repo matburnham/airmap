@@ -98,6 +98,9 @@ def _feet(l):
 def limits_problem(a):
     """Text saying why the limits of an airspace do not make sense, or None (SAFETY_FIXES_2
     fix 3). A limit not understood at all (unit "?") is dealt with elsewhere."""
+    for w, l in (("lower", a.lower), ("upper", a.upper)):
+        if l is None:
+            return f"no {w} limit"
     known = [(w, l) for w, l in (("lower", a.lower), ("upper", a.upper))
              if l is not None and l.uom != "?"]
     for w, l in known:

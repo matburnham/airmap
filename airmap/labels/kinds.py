@@ -399,6 +399,8 @@ def prd_text(a):
     if layer == "unclassified":
         return a.get("label") or ""
     up = str(a["upper"])
+    if a.get("upper_ft") is None and not up.startswith("FL") and up not in ("UNL", "?"):
+        up = "?"                     # no usable top: never stop the placer for one bad row
     if a.get("ocnl"):
         pre = f"{int(float(a['upper_normal'])) / 1000.0:.1f} OCNL/"
     else:

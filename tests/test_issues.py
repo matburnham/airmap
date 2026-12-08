@@ -325,6 +325,26 @@ def test_a_base_at_the_surface_or_at_500_ft_is_fine():
     assert S.limits_problem(A) is None
 
 
+def _boscombe():
+    return next(a for a in aixm.parse() if a.name.strip() == "BOSCOMBE DOWN" and a.designator == "D120") \
+        if any(a.designator == "D120" for a in aixm.parse()) else \
+        next(a for a in aixm.parse() if a.name.strip() == "BOSCOMBE DOWN")
+
+
+def test_a_danger_area_with_no_top_is_unclassified_and_warned(monkeypatch):
+    d = _boscombe()
+    rows, issues = _layer(monkeypatch, _with(d, upper=None))
+    (attrs, _), = rows
+    assert attrs["layer"] == S.UNCLASSIFIED and attrs["label"].startswith("? BOSCOMBE DOWN")
+    assert any("no upper limit" in i.problem for i in issues.items)
+
+
+def test_prd_text_and_zone_labels_survive_a_row_with_no_top():
+    from airmap.labels import kinds
+    row = {"layer": "danger", "upper": "", "upper_ft": None, "ident": "D120", "ocnl": False, "name": "X"}
+    assert kinds.prd_text(row) == "D120/?"
+
+
 def test_a_low_top_above_ground_is_fine(monkeypatch):
     a = next(a for a in aixm.parse() if a.name.startswith("KENNEL FARM"))
     assert a.upper.value == 500 and S.limits_problem(a) is None
