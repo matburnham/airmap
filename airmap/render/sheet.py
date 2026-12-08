@@ -79,6 +79,14 @@ def check_build_is_current(built, fetched):
                 (eff and (read is None or eff.replace("-", "") not in read))
                 or (v.get("airac_folder") and (read is None or v["airac_folder"] not in read))):
             differ.append(k)
+    html = built.get("nats_aip_html")
+    folder = fetched.get("nats_aip_html", {}).get("airac_folder")
+    if html is not None and folder:
+        pages = html.get("pages")
+        if not pages:       # a report from before the pages were recorded one by one
+            differ.append("nats_aip_html (pages not recorded)")
+        else:
+            differ += [f"nats_aip_html {page}" for page, f in sorted(pages.items()) if f != folder]
     if differ:
         raise StaleBuild(f"the aeronautical build is from {built['nats_aip'].get('effective')}, "
                          f"the data fetched is {fetched['nats_aip'].get('effective')} "

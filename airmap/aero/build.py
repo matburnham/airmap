@@ -650,6 +650,8 @@ def _sources():
              "nats_aip_html": f"{enr22.source().parent.name}, {enr55.source().parent.name}"}
     for k, name in reads.items():
         out.setdefault(k, {})["read"] = name
+    out.setdefault("nats_aip_html", {})["pages"] = {"ENR 2.2": enr22.source().parent.name,
+                                                   "ENR 5.5": enr55.source().parent.name}
     return out
 
 

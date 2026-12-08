@@ -152,7 +152,8 @@ def _sources(aip="2026-11-26", folder="2026-11-26-AIRAC"):
             "nats_obstacles": {"effective": aip, "read": f"EG_OBS_DS_AREA1_FULL_{d}.xml"},
             "nats_vrp": {"effective": "2026-09-03", "read": "EG_VRP_DS_AREA1_FULL_20260903.csv"},
             "nats_aerosites": {"dated": "2026-10-29"},
-            "nats_aip_html": {"airac_folder": folder, "read": f"{folder}, {folder}"},
+            "nats_aip_html": {"airac_folder": folder, "read": f"{folder}, {folder}",
+                              "pages": {"ENR 2.2": folder, "ENR 5.5": folder}},
             "os_OpenZoomstack": {"recorded": "2026-12-04T00:26:28+00:00"}}
 
 
@@ -216,3 +217,32 @@ def test_printed_leaves_out_the_review_layer_and_keeps_the_order():
     names = ["label points", "label dropped", "keep clear", "airspace", "ground"]
     layers = [SimpleNamespace(name=(lambda n=n: n)) for n in names]
     assert [l.name() for l in sheet.printed(layers)] == ["label points", "keep clear", "airspace", "ground"]
+
+
+# ---- each ENR page is of the build's cycle (SAFETY_FIXES_3 fix 19)
+
+def _sources_for_dates(pages):
+    built = {"nats_aip": {"effective": "2026-11-26", "read": "EG_AIP_DS_20261126_XML.xml"},
+             "nats_aip_html": {"airac_folder": "2026-11-26-AIRAC", "read": "2026-11-26-AIRAC, 2026-11-26-AIRAC"}}
+    if pages is not None:
+        built["nats_aip_html"]["pages"] = pages
+    fetched = {"nats_aip": {"effective": "2026-11-26"}, "nats_aip_html": {"airac_folder": "2026-11-26-AIRAC"}}
+    return built, fetched
+
+
+def test_pages_of_one_cycle_pass():
+    from airmap.render import sheet
+    sheet.check_build_is_current(*_sources_for_dates({"ENR 2.2": "2026-11-26-AIRAC", "ENR 5.5": "2026-11-26-AIRAC"}))
+
+
+def test_one_page_of_another_cycle_stops_and_names_it():
+    from airmap.render import sheet
+    built, fetched = _sources_for_dates({"ENR 2.2": "2026-11-26-AIRAC", "ENR 5.5": "2026-10-29-AIRAC"})
+    with pytest.raises(sheet.StaleBuild, match="ENR 5.5"):
+        sheet.check_build_is_current(built, fetched)
+
+
+def test_a_report_without_pages_stops():
+    from airmap.render import sheet
+    with pytest.raises(sheet.StaleBuild, match="pages not recorded"):
+        sheet.check_build_is_current(*_sources_for_dates(None))
