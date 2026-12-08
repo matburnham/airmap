@@ -43,6 +43,18 @@ def changed(now, then):
     return abs(now - then) > ABS_KM2 and abs(now - then) > REL * then
 
 
+MOVED_M = 250       # an edge of the bounds that moved more than this (1 mm on the chart)
+
+
+def moved_m(bounds, then):
+    """Most any edge of `bounds` (west, south, east, north; degrees) differs from `then`, in metres."""
+    import math
+    lat = (bounds[1] + bounds[3] + then[1] + then[3]) / 4
+    dx = max(abs(bounds[0] - then[0]), abs(bounds[2] - then[2])) * 111320 * math.cos(math.radians(lat))
+    dy = max(abs(bounds[1] - then[1]), abs(bounds[3] - then[3])) * 110574
+    return max(dx, dy)
+
+
 def union(a, b):
     return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
 

@@ -112,3 +112,25 @@ def test_a_missing_file_stops_the_build(monkeypatch):
     monkeypatch.setattr(shapes, "load", lambda: None)
     with pytest.raises(sanity.SourceError):
         B.airspace_layer({}, Issues())
+
+
+def _ref_with_bbox_moved(lee, dlon):
+    ref = copy.deepcopy(shapes.load())
+    b = ref["areas"][lee.uuid]["bbox"]
+    ref["areas"][lee.uuid]["bbox"] = [b[0] + dlon, b[1], b[2] + dlon, b[3]]
+    return ref
+
+
+def test_an_airspace_moved_whole_warns_with_both_places(monkeypatch, lee):
+    _, issues, _ = _layer(monkeypatch, lee, reference=_ref_with_bbox_moved(lee, -0.03))   # ~2 km
+    (i,) = _wrong(issues, "LEE-ON-SOLENT ATZ")
+    assert "outline moved" in i.problem and "m from the cycle checked" in i.problem
+    now = next(p for _, p in _layer(monkeypatch, lee, reference=shapes.load())[0]).bounds
+    assert i.bbox[0] < now[0] - 0.02 and i.bbox[2] >= now[2]       # covers both places
+
+
+def test_a_small_move_or_none_does_not_warn(monkeypatch, lee):
+    _, issues, _ = _layer(monkeypatch, lee, reference=_ref_with_bbox_moved(lee, 0.0028))   # ~200 m
+    assert not issues.items
+    _, issues, _ = _layer(monkeypatch, lee, reference=shapes.load())
+    assert not issues.items

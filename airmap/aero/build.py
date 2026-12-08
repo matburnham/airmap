@@ -296,6 +296,13 @@ def airspace_layer(report, issues=None, reference=None):
                               f"cycle checked on {reference['checked']}",
                               "SHAPE MAY BE WRONG: compare with the AIP",
                               shapes.union(bounds, then["bbox"]) if then.get("bbox") else None)
+                if then.get("bbox"):
+                    m = shapes.moved_m(bounds, then["bbox"])
+                    if m > shapes.MOVED_M:
+                        local.add("AIXM", a.name, f"outline moved: its bounds differ by up to "
+                                  f"{m:.0f} m from the cycle checked on {reference['checked']}",
+                                  "SHAPE MAY BE WRONG: compare with the AIP",
+                                  shapes.union(bounds, then["bbox"]))
             local.release(issues, bounds)
         if gb.region(*poly.representative_point().coords[0]):
             reaching.append(f"{a.name.strip()} ({_short(a.lower)}-{_short(a.upper)})")
