@@ -106,3 +106,47 @@ def test_the_real_page_gives_no_warnings():
     issues = Issues()
     enr55.parse(None, issues)
     assert not issues.items
+
+
+# ---- wordings and the unknown-site warning (SAFETY_FIXES_3 fix 8)
+
+@pytest.mark.parametrize("name,kind", [
+    ("X HANG-GLIDING SITE", "hang_glider"), ("X HANG GLIDING SITE", "hang_glider"),
+    ("X PARAGLIDING SITE", "hang_glider"), ("X HANG GLIDER SITE", "hang_glider"),
+    ("X GLIDER SITE", "glider"), ("X GLIDING CLUB (W AND T)", "glider"),
+    ("X GLIDING SITE", "glider")])
+def test_more_wordings(name, kind):
+    assert enr55._kinds(name) == [kind]
+
+
+def test_hang_gliding_wording_keeps_its_cable_altitude(tmp_path):
+    from airmap.issues import Issues
+    f = _page_with(tmp_path, "LIMERSTONE DOWN HANGGLIDER SITE", "LIMERSTONE DOWN HANG-GLIDING SITE")
+    issues = Issues()
+    s = find(enr55.parse(f, issues), "LIMERSTONE")
+    assert s.kind == "hang_glider" and s.winch_label == "/2.6" and not issues.items
+
+
+def test_real_page_counts_unchanged_with_the_new_patterns():
+    from collections import Counter
+    sites = enr55.parse()
+    c = Counter(s.kind for s in sites)
+    assert [c[k] for k in ("glider", "microlight", "parachute", "hang_glider")] == [81, 76, 28, 12]
+
+
+def test_an_unknown_site_without_a_winch_marker_may_be_missing_a_cable_altitude(tmp_path):
+    from airmap.issues import Issues, incomplete
+    f = _page_with(tmp_path, "LIMERSTONE DOWN HANGGLIDER SITE", "LIMERSTONE DOWN FLYING FIELD")
+    issues = Issues()
+    enr55.parse(f, issues)
+    (i,) = [i for i in issues.items if "LIMERSTONE" in i.item and "not recognised" in i.problem]
+    assert "MAY BE MISSING" in i.effect and incomplete(i.effect)
+
+
+def test_an_unknown_site_with_a_winch_marker_says_it_has_its_cable_altitude(tmp_path):
+    from airmap.issues import Issues
+    f = _page_with(tmp_path, "LIMERSTONE DOWN HANGGLIDER SITE", "LIMERSTONE DOWN FLYING FIELD (W)")
+    issues = Issues()
+    enr55.parse(f, issues)
+    (i,) = [i for i in issues.items if "LIMERSTONE" in i.item and "not recognised" in i.problem]
+    assert i.effect == "drawn as an unknown site, with its cable altitude"

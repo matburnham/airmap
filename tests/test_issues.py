@@ -145,7 +145,7 @@ def test_unknown_site_kind_is_listed_and_drawn(tmp_path):
     f.write_text(page.replace("MICROLIGHT", "GYROCOPTER", 1), encoding="utf-8")
     issues = Issues()
     enr55.parse(f, issues)
-    assert [i.effect for i in issues.items][0] == "drawn as an unknown site"
+    assert any(i.effect.startswith("drawn as an unknown site") for i in issues.items)
     assert any("site counts" in i.problem for i in issues.items)
 
 
@@ -232,9 +232,9 @@ def test_place_name_in_brackets_is_no_warning():
 
 
 def test_site_of_unknown_kind_is_kept(tmp_path):
-    sites, issues = _sites_page(tmp_path, "GLIDER SITE", "GLIDING SITE")
+    sites, issues = _sites_page(tmp_path, "GLIDER SITE", "FLYING SITE")
     assert any(s.kind == "unknown" for s in sites)
-    assert any(i.effect == "drawn as an unknown site" for i in issues.items)
+    assert any(i.effect.startswith("drawn as an unknown site") for i in issues.items)
 
 
 CASE = {"airspace": "RAASAY", "note": "then along the east coast", "coast_m": 34831,

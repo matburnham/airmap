@@ -20,8 +20,8 @@ PAIR = re.compile(r'<span class="SD"[^>]*>(.*?)</span>\s*<span class="sdParams"[
                   re.S)
 ELEV = re.compile(r"Site elevation:\s*(?:(-?\d+)\s*FT|(SL)\b)", re.I)  # SL = sea level
 KINDS = [  # (name pattern, kind); first match wins, and a name matching two is flagged
-    (r"\bHANG[\s-]?GLIDER\b|\bPARAGLIDER\b", "hang_glider"),
-    (r"(?<!HANG )(?<!HANG-)\bGLIDER SITE\b", "glider"),
+    (r"\bHANG[\s-]?GLID(?:ER|ING)\b|\bPARA[\s-]?GLID(?:ER|ING)\b", "hang_glider"),
+    (r"(?<!HANG )(?<!HANG-)(?<!PARA )(?<!PARA-)\bGLID(?:ER|ING) (?:SITE|CLUB)\b", "glider"),
     (r"\bMICROLIGHT\b", "microlight"),
     (r"\bPARACHUTE\b", "parachute"),
     (r"\bKITE\b", "kite"),
@@ -184,8 +184,6 @@ def parse(path=None, issues=None):
                  "ENR 5.5", name, f"drawn as {kind}: check", here)
         if kind is None:   # drawn, as a ring and a "?": a site must never vanish
             kind = "unknown"
-            flag(issues, Enr55Error(f"site kind not recognised: {name!r}"), "ENR 5.5", name,
-                 "drawn as an unknown site", here)
         site = Site(kind, name, lon, lat)
         site.winch, site.aerotow, odd = launch_marks(name)
         for mark in odd:
@@ -223,4 +221,10 @@ def parse(path=None, issues=None):
             continue
         flag(issues, Enr55Error(problem), "ENR 5.5", s.name,
              "drawn with the cable altitude as '/?'", around(s.lon, s.lat, SITE_REACH_KM))
+    for s in out:
+        if s.kind == "unknown":
+            flag(issues, Enr55Error(f"site kind not recognised: {s.name!r}"), "ENR 5.5", s.name,
+                 "drawn as an unknown site, with its cable altitude" if s.winch_label
+                 else "drawn as an unknown site: a cable altitude MAY BE MISSING",
+                 around(s.lon, s.lat, SITE_REACH_KM))
     return out
