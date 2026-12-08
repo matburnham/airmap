@@ -83,7 +83,7 @@ def layer(a, issues=None):
         return SELECTION[a.key][0]
     except KeyError:
         flag(issues, SelectionError(f"unmapped airspace combination {a.key} ({a.name})"),
-             "AIXM", a.name, "drawn as an unclassified area, if within the chart limit")
+             "AIXM", a.name, "drawn as an unclassified area, if within the chart limit: KIND AND LIMITS MAY BE WRONG")
         return UNCLASSIFIED
 
 

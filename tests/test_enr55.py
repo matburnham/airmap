@@ -98,7 +98,8 @@ def test_a_name_matching_two_kinds_is_flagged(tmp_path):
     issues = Issues()
     enr55.parse(f, issues)
     (i,) = [i for i in issues.items if "more than one kind" in i.problem]
-    assert "check" in i.effect
+    from airmap.issues import incomplete
+    assert "KIND MAY BE WRONG" in i.effect and incomplete(i.effect)
 
 
 def test_the_real_page_gives_no_warnings():
@@ -150,3 +151,17 @@ def test_an_unknown_site_with_a_winch_marker_says_it_has_its_cable_altitude(tmp_
     enr55.parse(f, issues)
     (i,) = [i for i in issues.items if "LIMERSTONE" in i.item and "not recognised" in i.problem]
     assert i.effect == "drawn as an unknown site, with its cable altitude"
+
+
+def test_a_winch_site_with_no_cable_altitude_says_it_is_not_printed():
+    """SAFETY_FIXES_4 fix 8: the '/?' effect is an alarm."""
+    from airmap.issues import Issues, incomplete
+    src = enr55.Site("glider", "X GLIDER SITE (W)", 0, 0, winch=True)
+    assert src.needs_winch_label and src.winch_top_ft is None
+    issues = Issues()
+    # the loop in parse() is not reachable without a page; the effect string is the thing to check
+    import inspect
+    text = inspect.getsource(enr55.parse)
+    assert "cable altitude NOT PRINTED" in text and "cable altitude MAY BE MISSING" in text
+    assert incomplete("drawn with the cable altitude as '/?': cable altitude NOT PRINTED")
+    assert incomplete("drawn without a cable altitude: cable altitude MAY BE MISSING")

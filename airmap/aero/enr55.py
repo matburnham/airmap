@@ -181,7 +181,7 @@ def parse(path=None, issues=None):
         kind = _kind(name)
         if len(_kinds(name)) > 1:
             flag(issues, Enr55Error(f"name matches more than one kind: {', '.join(_kinds(name))}"),
-                 "ENR 5.5", name, f"drawn as {kind}: check", here)
+                 "ENR 5.5", name, f"drawn as {kind}: KIND MAY BE WRONG", here)
         if kind is None:   # drawn, as a ring and a "?": a site must never vanish
             kind = "unknown"
         site = Site(kind, name, lon, lat)
@@ -189,7 +189,7 @@ def parse(path=None, issues=None):
         for mark in odd:
             flag(issues, Enr55Error(f"launch marker not understood: ({mark})"), "ENR 5.5",
                  name, "drawn as a winch site: check" if site.winch
-                 else "drawn without a cable altitude: check", here)
+                 else "drawn without a cable altitude: cable altitude MAY BE MISSING", here)
         site.at_aerodrome = "AD" in set(re.findall(r"\(([^)]*)\)", name))
         site.training = "TRAINING" in name
         site.unusual = "UNUSUAL ACT" in name
@@ -220,7 +220,7 @@ def parse(path=None, issues=None):
         else:
             continue
         flag(issues, Enr55Error(problem), "ENR 5.5", s.name,
-             "drawn with the cable altitude as '/?'", around(s.lon, s.lat, SITE_REACH_KM))
+             "drawn with the cable altitude as '/?': cable altitude NOT PRINTED", around(s.lon, s.lat, SITE_REACH_KM))
     for s in out:
         if s.kind == "unknown":
             flag(issues, Enr55Error(f"site kind not recognised: {s.name!r}"), "ENR 5.5", s.name,

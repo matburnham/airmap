@@ -6,7 +6,7 @@ import yaml
 from airmap.aero import aixm, enr22, enr55, shapes
 from airmap.aero import build as B
 from airmap.aero import select as S
-from airmap.issues import Issues
+from airmap.issues import Issues, incomplete
 
 
 @pytest.fixture(scope="module")
@@ -33,6 +33,7 @@ def test_new_kind_of_airspace_is_drawn_as_unclassified(monkeypatch, solent):
     assert attrs["label"] == "? SOLENT CTA 2 2000-5500"
     (i,) = issues.items
     assert "unmapped" in i.problem and "unclassified" in i.effect
+    assert incomplete(i.effect)      # SAFETY_FIXES_4 fix 8
 
 
 def test_limit_above_ground_is_labelled_agl_and_reported(monkeypatch, solent):
@@ -457,3 +458,11 @@ def test_two_groups_are_two_lines():
 def test_the_report_keeps_the_old_merged_line():
     (i,) = _many(25).summarised()
     assert i["item"] == "25 obstacles items"
+
+
+def test_effects_that_say_a_limit_or_altitude_may_be_wrong_are_alarms(monkeypatch, solent):
+    """SAFETY_FIXES_4 fix 8: each effect that says something may be missing or wrong makes the
+    sheet INCOMPLETE."""
+    # limits that do not make sense
+    _, issues = _layer(monkeypatch, _with(solent, lower=solent.upper, upper=solent.lower))
+    assert all(incomplete(i.effect) for i in issues.items)

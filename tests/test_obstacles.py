@@ -78,7 +78,9 @@ def test_a_height_over_its_elevation_is_drawn_as_published_and_warned(tmp_path):
     from airmap.issues import Issues
     issues = Issues()
     ((a, _),) = list(obstacles.parse(_file(tmp_path, elev="300", agl="400"), issues))
+    from airmap.issues import incomplete
     assert a["agl_ft"] == 400 and "exchanged" in issues.items[0].effect
+    assert incomplete(issues.items[0].effect)        # SAFETY_FIXES_4 fix 8: a height may be wrong
 
 
 def test_a_missing_unit_is_not_drawn_and_is_named(tmp_path):

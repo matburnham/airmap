@@ -83,7 +83,7 @@ def _obstacle(ts, typ, issues=None):
     if agl > elev + MAX_AGL_OVER_ELEV_FT:
         flag(issues, ValueError(f"height above ground {agl:.0f} ft is over its elevation "
                                 f"{elev:.0f} ft"), "obstacles", name,
-             "drawn as published: height and elevation may be exchanged", _where(ts))
+             "drawn as published: HEIGHTS MAY BE WRONG (height and elevation may be exchanged)", _where(ts))
     if agl < DATASET_FLOOR_FT:
         flag(issues, ValueError(f"height {agl:.0f} ft is under the dataset's "
                                 f"{DATASET_FLOOR_FT} ft floor: in metres?"), "obstacles", name,
