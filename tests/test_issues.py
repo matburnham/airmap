@@ -360,3 +360,24 @@ def test_items_merged_under_one_name_are_counted():
     assert i.item == "unnamed (3 items)"
     issues.add("obstacles", "unnamed", "odd", "OBSTACLE NOT DRAWN", (9, 9, 10, 10))   # same place
     assert issues.items[0].item == "unnamed (3 items)"
+
+
+def test_two_problems_of_one_airspace_at_two_places_count_once():
+    from airmap.issues import Pending
+    pend = Pending()
+    pend.add("AIXM", "SOLENT CTA 2", "area changed", "SHAPE MAY BE WRONG", (0, 0, 1, 1))
+    pend.add("AIXM", "SOLENT CTA 2", "outline crosses itself", "SHAPE MAY BE WRONG", (5, 5, 6, 6))
+    issues = Issues()
+    pend.release(issues)
+    (i,) = issues.items
+    assert i.item == "SOLENT CTA 2" and "(2 items)" not in i.item and i.bbox == (0, 0, 6, 6)
+
+
+def test_two_airspaces_of_one_name_are_two_items():
+    from airmap.issues import Pending
+    issues = Issues()
+    for box in ((0, 0, 1, 1), (5, 5, 6, 6)):
+        p = Pending()
+        p.add("AIXM", "HEBRIDES", "limits", "LIMITS MAY BE WRONG", box)
+        p.release(issues)
+    assert issues.items[0].item == "HEBRIDES (2 items)"

@@ -67,16 +67,19 @@ class Issues:
 
     def __init__(self):
         self.items = []
-        self._seen = []     # per item: the base name, and the places (bboxes) it was added for
+        self._seen = []     # per item: the base name, and the keys of the items it joined
 
-    def add(self, source, item, problem, effect, bbox=None):
+    def add(self, source, item, problem, effect, bbox=None, key=None):
+        """key: what makes this a separate item of the same name ("(n items)" counts distinct
+        keys). By default the place: unnamed obstacles at separate places are separate items."""
         item, problem = item.strip(), _text(item, problem)
+        key = bbox if key is None else key
         bbox = tuple(bbox) if bbox is not None else None
         for n, old in enumerate(self.items):
-            base, places = self._seen[n]
+            base, keys = self._seen[n]
             if (old.source, base) != (source, item):
                 continue
-            places.add(bbox)
+            keys.add(key)
             problems = old.problem.split("; ")
             if problem not in problems:
                 problems.append(problem)
@@ -86,12 +89,12 @@ class Issues:
                 effects = [effect]
             elif new == was and effect not in effects:
                 effects.append(effect)    # equally serious: say both
-            shown = f"{item} ({len(places)} items)" if len(places) > 1 else item
+            shown = f"{item} ({len(keys)} items)" if len(keys) > 1 else item
             self.items[n] = Issue(source, shown, "; ".join(problems), "; ".join(effects),
                                   _union(old.bbox, bbox))
             return
         self.items.append(Issue(source, item, problem, effect, bbox))
-        self._seen.append((item, {bbox}))
+        self._seen.append((item, {key}))
 
     def as_dicts(self):
         return [asdict(i) for i in self.items]
@@ -115,8 +118,9 @@ class Pending:
 
     def release(self, issues, bbox=None):
         """Record every problem in `issues`, placed at bbox."""
+        key = object()       # the problems of one release are of one item
         for i in self.items:
-            issues.add(i.source, i.item, i.problem, i.effect, i.bbox or bbox)
+            issues.add(i.source, i.item, i.problem, i.effect, i.bbox or bbox, key=key)
 
 
 def flag(issues, error, source, item, effect, bbox=None):
