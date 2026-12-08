@@ -126,6 +126,13 @@ def unplaced_problems(labels, ids):
             for l in labels if l.id in ids and l.tier == 1 and l.placed]
 
 
+def _named_symbols(covers, limit=5):
+    """"A", "A and B", "A, B and C"; over `limit` symbols, the first `limit` and "and k more symbols"."""
+    if len(covers) > limit:
+        return ", ".join(covers[:limit]) + f" and {len(covers) - limit} more symbols"
+    return ", ".join(covers[:-1]) + (" and " if len(covers) > 1 else "") + covers[-1]
+
+
 def tier1_problems(labels):
     """Sheet warnings (docs/LABELS.md step 8) for the tier 1 labels the placer could not keep clear
     of others or could not place. An airspace name not placed is reported by `unnamed`; one placed over another label is reported here."""
@@ -146,14 +153,18 @@ def tier1_problems(labels):
             problem = f"its label overlaps {', '.join(repr(o) for o in other[:3])}" if other \
                 else "its label overlaps another"
             effect = "MAY BE HARD TO READ"
-        elif "off the frame" in note or "anywhere" in note:
-            problem, effect = ("no free place for its label",
-                               f"'{text}' cut by the frame: NOT PRINTED in full")
-        elif "over a symbol" in note:
-            covers = getattr(lab.chosen, "covers", None) or ["a symbol"]
-            problem, effect = ("no free place for its label",
-                               f"printed over {' and '.join(covers[:3])}: "
-                               f"{'that symbol' if len(covers) == 1 else 'those symbols'} MAY BE HIDDEN")
+        elif relaxed:
+            covers = getattr(lab.chosen, "covers", None) or []
+            cut = getattr(lab.chosen, "off", "off the frame" in note or "anywhere" in note)
+            if not cut and not covers:
+                covers = ["a symbol"]          # "over a symbol" with nothing recorded
+            said = []
+            if cut:
+                said.append(f"'{text}' cut by the frame: NOT PRINTED in full")
+            if covers:
+                said.append(f"printed over {_named_symbols(covers)}: "
+                            f"{'that symbol' if len(covers) == 1 else 'those symbols'} MAY BE HIDDEN")
+            problem, effect = "no free place for its label", "; ".join(said)
         else:
             continue
         out.append({"source": "sheet", "item": text or lab.id, "problem": problem,

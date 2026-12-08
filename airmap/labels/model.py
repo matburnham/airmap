@@ -18,6 +18,7 @@ class Candidate:
     angle: float = 0.0              # the text is turned this many degrees clockwise (QGIS), about its lower left
     anchor: tuple = None            # where a turned text is pinned (its lower left), page mm
     covers: list = None             # when a tier 1 limit was relaxed: what this position lies over
+    off: bool = False               # when a tier 1 limit was relaxed: a part of it is outside the allowed area
 
     def __post_init__(self):
         if self.parts is None:

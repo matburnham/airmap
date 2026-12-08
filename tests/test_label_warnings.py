@@ -63,3 +63,46 @@ def test_an_overlapping_label_says_which_and_is_incomplete():
     (g,) = tier1_problems([l])
     assert "EGHI SOUTHAMPTON" in g["problem"] and g["effect"] == "MAY BE HARD TO READ"
     assert incomplete(g["effect"])
+
+
+# ---- SAFETY_FIXES_4 fix 9: "printed over" names every symbol it covers
+
+def _lab(note, covers, off=None):
+    from types import SimpleNamespace as N
+    chosen = N(note=note, covers=covers) if off is None else N(note=note, covers=covers, off=off)
+    return N(tier=1, kind="cas_edge", placed=True, overlap=False, id="x", text="LONDON CTR D SFC-2500'",
+             attrs={"name": ""}, chosen=chosen)
+
+
+def test_a_label_over_four_symbols_names_all_four_and_over_five_says_how_many_more(monkeypatch):
+    from airmap.render import sheet_edges as SE
+    monkeypatch.setattr(SE, "label_text", lambda l: l.text)
+    names = ["the aerodrome symbol of A", "the VRP marker of B", "an obstacle symbol (539 (360))",
+             "the site symbol of D"]
+    (w,) = SE.tier1_problems([_lab("over a symbol", names)])
+    assert all(n in w["effect"] for n in names) and "MAY BE HIDDEN" in w["effect"]
+    (w,) = SE.tier1_problems([_lab("over a symbol", names + ["e1", "e2", "e3"])])
+    assert "and 2 more symbols" in w["effect"] and "e2" not in w["effect"]
+
+
+def test_a_label_placed_anywhere_inside_the_frame_names_its_symbols_and_is_not_cut(monkeypatch):
+    from airmap.render import sheet_edges as SE
+    monkeypatch.setattr(SE, "label_text", lambda l: l.text)
+    (w,) = SE.tier1_problems([_lab("anywhere", ["the VRP marker of B"], off=False)])
+    assert "cut by the frame" not in w["effect"] and "the VRP marker of B" in w["effect"]
+
+
+def test_a_label_placed_anywhere_and_off_the_frame_says_both(monkeypatch):
+    from airmap.render import sheet_edges as SE
+    from airmap import issues
+    monkeypatch.setattr(SE, "label_text", lambda l: l.text)
+    (w,) = SE.tier1_problems([_lab("anywhere", ["the VRP marker of B"], off=True)])
+    assert "cut by the frame: NOT PRINTED in full" in w["effect"] and "MAY BE HIDDEN" in w["effect"]
+    assert issues.incomplete(w["effect"])
+
+
+def test_off_the_frame_with_nothing_under_it_is_only_cut(monkeypatch):
+    from airmap.render import sheet_edges as SE
+    monkeypatch.setattr(SE, "label_text", lambda l: l.text)
+    (w,) = SE.tier1_problems([_lab("off the frame", [], off=True)])
+    assert "cut by the frame" in w["effect"] and "MAY BE HIDDEN" not in w["effect"]

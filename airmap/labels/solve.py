@@ -88,6 +88,7 @@ def price(labels, fixed, costmap, weights, ok_box):
                         c.cost += 1000.0
                         c.covers = sorted({w for p in c.parts for f, w in zip(fixed, whats)
                                            if _overlap(p, f)})
+                        c.off = not all(ok_box(p) for p in c.parts)
                     break
         if keep and costmap is not None:
             w = lab.weights if lab.weights is not None else weights
