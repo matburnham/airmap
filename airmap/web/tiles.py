@@ -211,7 +211,7 @@ def draw(area, bbox):
         t0 = time.time()
         dpi = T.band_dpi(by0, by1)
         for cx0, cx1 in T.chunks(x0, x1, MOST_COLUMNS):
-            out.update(block(project, layers, cx0, by0, cx1, by1, dpi))
+            out.update(block(project, sheet.printed(layers), cx0, by0, cx1, by1, dpi))
         log(f"tiles: rows {by0}-{by1 - 1} at {dpi:.1f} dpi ({time.time() - t0:.0f} s)")
     del layers
     project.clear()

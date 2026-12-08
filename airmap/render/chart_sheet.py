@@ -103,6 +103,11 @@ def concerning(found, bounds):
     return mine, len(found) - len(mine)
 
 
+def _sheet():
+    from airmap.render import sheet
+    return sheet
+
+
 def incomplete(found):
     """True when something may be missing or the wrong shape on the sheet."""
     from airmap.issues import incomplete as is_incomplete
@@ -212,7 +217,7 @@ def page(sq):
     CS.add_map(layout, crs, area, [chart] if chart else [], xs[0], y1, size,
                "CAA 1:250k chart (© CAA, reference only)")
     ours, problems = placed_layers(P, area)
-    CS.add_map(layout, crs, area, [l for l in ours if l.name() != "label dropped"], xs[1], y1, size, "Ours")
+    CS.add_map(layout, crs, area, _sheet().printed(ours), xs[1], y1, size, "Ours")
     nx = xs[1] + size + CS.GAP
     from airmap.render import sheet
     box_w, box_h = PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M

@@ -208,3 +208,11 @@ def test_severity_of_the_alarm_words():
     assert severity("POSITION MAY BE WRONG") == 2
     assert severity("the symbol MAY BE HIDDEN") == 1 and severity("may be wrong") == 1
     assert severity("OBSTACLE NOT DRAWN") == 3
+
+
+def test_printed_leaves_out_the_review_layer_and_keeps_the_order():
+    from types import SimpleNamespace
+    from airmap.render import sheet
+    names = ["label points", "label dropped", "keep clear", "airspace", "ground"]
+    layers = [SimpleNamespace(name=(lambda n=n: n)) for n in names]
+    assert [l.name() for l in sheet.printed(layers)] == ["label points", "keep clear", "airspace", "ground"]

@@ -363,6 +363,14 @@ def warnings_page(layout, pw, ph, lines, aip, first_page=2):
             y += TITLE_ROW_MM
 
 
+REVIEW_LAYER = "label dropped"      # the placer's review layer: never printed
+
+
+def printed(layers):
+    """The layers a sheet, a review square or a tile draws: all but the review layer."""
+    return [l for l in layers if l.name() != REVIEW_LAYER]
+
+
 def sheet_layers(P, edges_file):
     """The sheet's layers, top first: the placed labels, the keep-clear layer, our chart."""
     layers = CH.chart_layers(P, vrp_source=edges_file)
@@ -439,8 +447,7 @@ def render(area, paper="a4", portrait=False):
         return len(map_room(paper, portrait, area, found)[0])
 
     layers, extra, room = settle(place, lines_for, lines_for([]))
-    printed = [l for l in layers if l.name() != "label dropped"]      # a review layer, never printed
-    layout = layout_page(project, crs, area, printed, paper, portrait, extra, room)
+    layout = layout_page(project, crs, area, printed(layers), paper, portrait, extra, room)
     pdf = OUT / f"{area.id}.pdf"
     CH.export(layout, pdf)
     CH.fill_layer_tree(project, area, layers, None)
