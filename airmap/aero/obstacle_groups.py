@@ -19,6 +19,12 @@ from shapely.ops import transform
 from shapely.strtree import STRtree
 
 WIND_LINK_M = 1000.0
+# Offshore turbines stand further apart: of 2,500 turbines on the 2026-11-26 data whose
+# ground (elevation less height) is at most SEA_GROUND_FT, the large farms' nearest
+# neighbours are 0.2 to 1.6 km apart (median 0.3 to 1.4 km); 2 km joins nearly all of them
+# (119 of 3,000 in no farm, against 1,403 at 1 km) and keeps farms 3 km apart separate.
+WIND_LINK_SEA_M = 2000.0
+SEA_GROUND_FT = 10
 WIND_MIN = 3
 MAJOR_WIND_MIN = 10
 CABLE_MAX_M = 2500.0
@@ -35,18 +41,20 @@ def _metric(rows):
     return [Point(*TO_M.transform(g.x, g.y)) for _, g in rows]
 
 
-def _clusters(pts, link):
-    """Single-linkage groups of point indices."""
+def _clusters(pts, link, reach=None):
+    """Single-linkage groups of point indices. `reach`: a link distance for each point when
+    they differ: two points are linked within the smaller of their two (`link` otherwise)."""
     parent = list(range(len(pts)))
     def find(i):
         while parent[i] != i:
             parent[i] = parent[parent[i]]
             i = parent[i]
         return i
+    reach = reach or [link] * len(pts)
     tree = STRtree(pts)
     for i, p in enumerate(pts):
-        for j in tree.query(p.buffer(link)):
-            if j > i and pts[j].distance(p) <= link:
+        for j in tree.query(p.buffer(reach[i])):
+            if j > i and pts[j].distance(p) <= min(reach[i], reach[j]):
                 parent[find(i)] = find(int(j))
     groups = defaultdict(list)
     for i in range(len(pts)):
@@ -64,7 +72,9 @@ def wind_farms(rows):
         a.update(farm=0, farm_major=False, farm_top=False)
     pts = _metric(turb)
     out = []
-    for g in _clusters(pts, WIND_LINK_M):
+    sea = [SEA_GROUND_FT >= t[0]["elev_ft"] - t[0]["agl_ft"] for t in turb]
+    # two turbines link within WIND_LINK_SEA_M when both stand at sea level, else WIND_LINK_M
+    for g in _clusters(pts, WIND_LINK_M, [WIND_LINK_SEA_M if s else WIND_LINK_M for s in sea]):
         if len(g) < WIND_MIN:
             continue
         gid = len(out) + 1

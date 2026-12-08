@@ -65,3 +65,29 @@ def test_a_string_of_masts_does_not_chain():
     got, _ = G.combine([mast(900, -1.000), mast(500, -0.983), mast(700, -0.966)])
     assert sorted((a["elev_ft"], a["cls"]) for a, _ in got) == [(700, "single"),
                                                                 (900, "multiple")]
+
+
+def _line_of_turbines(n, spacing_m, ground_ft, x0=400000):
+    from shapely.geometry import Point
+    return [({"cls": "turbine", "elev_ft": ground_ft + 400, "agl_ft": 400},
+             Point(*G.TO_LL.transform(x0 + i * spacing_m, 500000))) for i in range(n)]
+
+
+def test_offshore_turbines_1500_m_apart_form_a_farm_and_onshore_ones_do_not():
+    sea = _line_of_turbines(6, 1500, 0)
+    assert len(G.wind_farms(sea)) == 1 and all(a["farm"] == 1 for a, _ in sea)
+    land = _line_of_turbines(6, 1500, 400)
+    assert G.wind_farms(land) == [] and all(a["farm"] == 0 for a, _ in land)
+
+
+def test_an_onshore_turbine_does_not_join_an_offshore_farm():
+    sea = _line_of_turbines(5, 1500, 0)
+    one = _line_of_turbines(1, 1500, 400, x0=400000 + 5 * 1500)
+    G.wind_farms(sea + one)
+    assert one[0][0]["farm"] == 0 and all(a["farm"] == 1 for a, _ in sea)
+
+
+def test_sea_farms_3_km_apart_stay_separate():
+    a = _line_of_turbines(5, 1500, 0)
+    b = _line_of_turbines(5, 1500, 0, x0=400000 + 4 * 1500 + 3000)
+    assert len(G.wind_farms(a + b)) == 2
