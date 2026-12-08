@@ -106,3 +106,37 @@ def test_off_the_frame_with_nothing_under_it_is_only_cut(monkeypatch):
     monkeypatch.setattr(SE, "label_text", lambda l: l.text)
     (w,) = SE.tier1_problems([_lab("off the frame", [], off=True)])
     assert "cut by the frame" in w["effect"] and "MAY BE HIDDEN" not in w["effect"]
+
+
+# ---- SAFETY_FIXES_4 fix 12: a figure cut by the frame is named by its feature
+
+def test_a_cut_site_figure_is_named_by_its_site(monkeypatch):
+    from types import SimpleNamespace as N
+    from airmap.render import sheet_edges as SE
+    lab = N(tier=1, kind="site", placed=True, overlap=False, id="g3", text="550\n/2.6",
+            attrs={"name": "LIMERSTONE DOWN HANGGLIDER SITE", "kind": "hang_glider"},
+            chosen=N(note="off the frame", covers=[], off=True))
+    (w,) = SE.tier1_problems([lab])
+    assert w["item"] == "LIMERSTONE DOWN HANGGLIDER SITE" and "'550 /2.6'" in w["problem"]
+    assert "'550 /2.6' cut by the frame" in w["effect"]
+
+
+def test_a_cut_obstacle_figure_is_named_by_its_remark_and_an_unnamed_label_by_its_text():
+    from types import SimpleNamespace as N
+    from airmap.render import sheet_edges as SE
+    ob = N(tier=1, kind="obstacle", placed=True, overlap=False, id="o1", text="470\n(441)",
+           attrs={"name": "MAST", "cls": "mast", "remark": "ARFON TV MAST"},
+           chosen=N(note="off the frame", covers=[], off=True))
+    bare = N(tier=1, kind="obstacle", placed=True, overlap=False, id="o2", text="695\n(604)",
+             attrs={"name": "MAST", "cls": "mast", "remark": ""},
+             chosen=N(note="off the frame", covers=[], off=True))
+    a, b = SE.tier1_problems([ob, bare])
+    assert a["item"] == "ARFON TV MAST" and b["item"] == "695 (604)"
+
+
+def test_an_obstacle_whose_remark_is_the_word_none_is_named_by_its_figure():
+    from types import SimpleNamespace as N
+    from airmap.render import sheet_edges as SE
+    ob = N(tier=1, kind="obstacle", placed=True, overlap=False, id="o1", text="470\n(441)",
+           attrs={"name": "MAST", "remark": "None"}, chosen=N(note="off the frame", covers=[], off=True))
+    assert SE.tier1_problems([ob])[0]["item"] == "470 (441)"

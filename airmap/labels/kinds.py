@@ -547,7 +547,8 @@ def obstacle_labels(page, rows):
                                  ["N", "NE", "NW", "E", "W", "SE", "SW", "S"], gap=gap,
                                  extras=(1.0, 2.0, 4.0))
         out.append(Label(f"o{i}", "obstacle", text, MUST, (p.x, p.y), cands, style="obstacle",
-                         attrs={"name": f"{a['cls']}", "cls": a["cls"]}))
+                         attrs={"name": f"{a['cls']}", "cls": a["cls"],
+                                "remark": (a.get("remark") or "").strip()}))
     return out
 
 

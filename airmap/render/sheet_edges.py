@@ -126,6 +126,18 @@ def unplaced_problems(labels, ids):
             for l in labels if l.id in ids and l.tier == 1 and l.placed]
 
 
+def feature_name(lab):
+    """The name of the feature a label belongs to, when it has one: a site's or aerodrome's name,
+    an obstacle's remark. "" otherwise (the warning then names the label's text)."""
+    attrs = getattr(lab, "attrs", None) or {}
+    if lab.kind in ("site", "site_name", "aerodrome"):
+        return (attrs.get("name") or "").strip()
+    if lab.kind == "obstacle":      # the file's remark; many obstacles have none, or the word "None"
+        remark = (attrs.get("remark") or "").strip()
+        return "" if remark.lower() == "none" else remark
+    return ""
+
+
 def _named_symbols(covers, limit=5):
     """"A", "A and B", "A, B and C"; over `limit` symbols, the first `limit` and "and k more symbols"."""
     if len(covers) > limit:
@@ -167,7 +179,10 @@ def tier1_problems(labels):
             problem, effect = "no free place for its label", "; ".join(said)
         else:
             continue
-        out.append({"source": "sheet", "item": text or lab.id, "problem": problem,
+        name = feature_name(lab)
+        if name and text:
+            problem = f"{problem} ('{text}')"
+        out.append({"source": "sheet", "item": name or text or lab.id, "problem": problem,
                     "effect": effect, "bbox": None})
     return out
 
