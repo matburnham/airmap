@@ -162,6 +162,19 @@ def test_a_vrp_with_its_sign_wrong_is_named_for_distance_and_position(tmp_path, 
     B._vrps(issues, vrp_ads, _vrp_file_edited(tmp_path, _east("BEAULIEU (DISUSED AD)")))
     (i,) = issues.items
     assert i.item.startswith("BEAULIEU (DISUSED AD)") and "km from" in i.problem and " m from its position" in i.problem
+    assert i.item == "BEAULIEU (DISUSED AD)"         # two problems of one VRP: not "(2 items)" (fix 11)
+
+
+def test_two_vrps_of_one_name_at_two_places_are_two_items(tmp_path, vrp_ads):
+    def edit(rows):
+        first = next(r for r in rows if r["VRP name"] == "BURGESS PARK")
+        twin = dict(first)
+        first["Longitude"] = "0000446.37E"          # each moved: a problem at each place
+        twin["Longitude"], twin["Latitude"] = "0000546.37E", "512905.58N"
+        rows.append(twin)
+    issues = Issues()
+    B._vrps(issues, vrp_ads, _vrp_file_edited(tmp_path, edit))
+    assert [i.item for i in issues.items] == ["BURGESS PARK (2 items)"]
 
 
 def test_a_vrp_moved_a_few_km_is_caught_by_the_recorded_position_only(tmp_path, vrp_ads):

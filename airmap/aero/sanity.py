@@ -50,8 +50,9 @@ class Extent:
         self.source, self.issues = source, issues
         self.total = self.outside = 0
 
-    def ok(self, item, bounds):
-        """bounds: (x0, y0, x1, y1) or (lon, lat). False when the item must not be drawn."""
+    def ok(self, item, bounds, key=None):
+        """bounds: (x0, y0, x1, y1) or (lon, lat). False when the item must not be drawn. key: as
+        for issues.flag (a MATZ's problems are one item, whatever the place)."""
         self.total += 1
         if in_box(*bounds):
             return True
@@ -59,7 +60,7 @@ class Extent:
         flag(self.issues, SourceError("position outside the area of the chart "
                                       f"(bounds {', '.join(f'{v:.2f}' for v in bounds)})"),
              self.source, item, f"NOT DRAWN: position outside {BOX[0]} to {BOX[2]} E, "
-                                f"{BOX[1]} to {BOX[3]} N")
+                                f"{BOX[1]} to {BOX[3]} N", key=key)
         return False
 
     def finish(self):

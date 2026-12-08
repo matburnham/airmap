@@ -445,7 +445,7 @@ def run(log=print):
     got["MATZ"] = len(zones)
     sanity.counts({"MATZ": len(zones)}, issues)
     extent = sanity.Extent("ENR 2.2", issues)
-    zones = [z for z in zones if extent.ok(z.name, (z.lon, z.lat))]
+    zones = [z for z in zones if extent.ok(z.name, (z.lon, z.lat), key=z.name)]
     extent.finish()
     mrows = [({"name": z.name, "part": k, "lower_ft": lo, "upper_ft": up,
                "elevation_ft": z.elevation_ft}, p)
@@ -607,6 +607,7 @@ def _vrps(issues=None, ads=None, src=None):
         if not extent.ok(name, (lon, lat)):
             continue
         effect = "drawn as published: POSITION MAY BE WRONG"
+        key = (name, lon, lat)      # this VRP: its problems, found at two places, are one item
         here = issue_around(lon, lat, 2)
         was = known.get(name)
         if was is not None:
@@ -614,18 +615,18 @@ def _vrps(issues=None, ads=None, src=None):
             if m > VRP_MOVED_M:
                 flag(issues, ValueError(f"{m:.0f} m from its position in the VRP file of "
                                         f"{ref.get('checked')}"), "VRPs", name, effect,
-                     _union_box(here, issue_around(was[0], was[1], 2)))
+                     _union_box(here, issue_around(was[0], was[1], 2)), key)
         if ads is not None and gb.in_gb(lon, lat):
             near = [a for c in codes for a in by_icao.get(c, [])]
             if not near:
                 flag(issues, ValueError(f"its aerodrome {', '.join(codes) or assoc} is not in "
                                         "the aerodrome list: position not checked"),
-                     "VRPs", name, effect, here)
+                     "VRPs", name, effect, here, key)
             else:
                 d, a = min((GEOD.inv(lon, lat, a.lon, a.lat)[2] / 1000, a) for a in near)
                 if d > VRP_AERODROME_KM:
                     flag(issues, ValueError(f"{d:.0f} km from {a.name}"), "VRPs", name, effect,
-                         _union_box(here, issue_around(a.lon, a.lat, 2)))
+                         _union_box(here, issue_around(a.lon, a.lat, 2)), key)
         if gb.in_gb(lon, lat):
             out.append(({"name": name, "aerodrome": assoc}, Point(lon, lat)))
     extent.finish()

@@ -151,8 +151,8 @@ class Pending:
     def __init__(self):
         self.items = []
 
-    def add(self, source, item, problem, effect, bbox=None):
-        self.items.append(Issue(source, item.strip(), _text(item, problem), effect, bbox))
+    def add(self, source, item, problem, effect, bbox=None, key=None):
+        self.items.append(Issue(source, item.strip(), _text(item, problem), effect, bbox))   # one release, one key
 
     def __len__(self):
         return len(self.items)
@@ -164,12 +164,14 @@ class Pending:
             issues.add(i.source, i.item, i.problem, i.effect, i.bbox or bbox, key=key)
 
 
-def flag(issues, error, source, item, effect, bbox=None):
+def flag(issues, error, source, item, effect, bbox=None, key=None):
     """Record the problem, or raise it when there is nowhere to record it. bbox: where
-    on the map it matters (west, south, east, north), or None for every sheet."""
+    on the map it matters (west, south, east, north), or None for every sheet. key: what makes
+    this a separate item of the same name (default: the place); problems of one VRP or MATZ
+    found at different places pass one key, so that they are one item, not "(2 items)"."""
     if issues is None:
         raise error
-    issues.add(source, item, error, effect, bbox)
+    issues.add(source, item, error, effect, bbox, key=key)
 
 
 def around(lon, lat, km):

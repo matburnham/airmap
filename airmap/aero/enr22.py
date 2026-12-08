@@ -220,7 +220,7 @@ def check_centres(zones, ads, issues):
             where = (min(here[0], there[0]), min(here[1], there[1]),
                      max(here[2], there[2]), max(here[3], there[3]))
         issues.add("ENR 2.2", z.name, problem,
-                   "drawn at the published centre: POSITION MAY BE WRONG", where)
+                   "drawn at the published centre: POSITION MAY BE WRONG", where, key=z.name)
 
 
 def _km(lon1, lat1, lon2, lat2):

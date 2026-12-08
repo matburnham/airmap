@@ -136,3 +136,17 @@ def test_the_limit_is_2_km(zones, aerodromes):
     enr22.check_centres([_moved(zones, "Odiham", 1.9)], aerodromes, ok)
     enr22.check_centres([_moved(zones, "Odiham", 2.1)], aerodromes, bad)
     assert not ok.items and len(bad.items) == 1
+
+
+def test_a_matz_with_its_longitude_wrong_is_one_item_not_two(zones, aerodromes):
+    """SAFETY_FIXES_4 fix 11: the centre check and the extent check name one MATZ at two places."""
+    import copy
+    from airmap.aero import sanity
+    from airmap.issues import Issues
+    z = copy.copy(zones["Barkston Heath"])
+    z.lon = -20.0
+    issues = Issues()
+    enr22.check_centres([z], aerodromes, issues)
+    sanity.Extent("ENR 2.2", issues).ok(z.name, (z.lon, z.lat), key=z.name)
+    (i,) = issues.items
+    assert i.item == "Barkston Heath" and "km from" in i.problem and "outside" in i.problem
