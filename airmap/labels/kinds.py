@@ -494,9 +494,11 @@ def site_labels(page, rows):
         elif kind == "aerodrome_mark":
             figure = ("T" if a.get("training") else "") + (" " if a.get("training") and a.get("unusual") else "") \
                 + ("U" if a.get("unusual") else "")
+        elif win:
+            figure = win                # a winch marker on a microlight or parachute site
         if figure:
             w, h = measure.size_mm("site", figure)
-            if kind == "aerodrome_mark":
+            if kind not in RING_KINDS:
                 cands = C.around_symbol(anchor, (1.6, 1.6), (w, h), ["E", "W", "N", "S", "NE", "SE", "NW", "SW"],
                                         gap=0.5, extras=(0.0, 1.0, 2.0, 3.0))
             else:

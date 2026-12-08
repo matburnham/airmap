@@ -164,3 +164,15 @@ def test_an_obstacle_just_off_the_side_whose_symbol_reaches_the_map_is_labelled(
     a = {"cls": "single", "elev_ft": 500, "agl_ft": 400}
     assert len(kinds.obstacle_labels(FakePage(), [(a, Point(101, 0))])) == 1
     assert kinds.obstacle_labels(FakePage(), [(a, Point(110, 0))]) == []
+
+
+def test_a_microlight_or_parachute_site_with_a_winch_marker_prints_its_cable_altitude():
+    m = {"kind": "microlight", "name": "EAST FORTUNE MICROLIGHT SITE", "winch_label": "/2.2"}
+    p = {"kind": "parachute", "name": "NETHERAVON PARACHUTE SITE", "winch_label": "/?"}
+    labs = kinds.site_labels(FakePage(), [(m, Point(0, 0)), (p, Point(40, 0))])
+    assert [(l.text, l.tier) for l in labs] == [("/2.2", 1), ("/?", 1)]
+
+
+def test_a_microlight_site_without_a_winch_marker_has_no_label():
+    m = {"kind": "microlight", "name": "X MICROLIGHT SITE", "winch_label": ""}
+    assert kinds.site_labels(FakePage(), [(m, Point(0, 0))]) == []
