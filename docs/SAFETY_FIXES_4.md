@@ -1,6 +1,7 @@
 # Safety fixes from the fourth task B run
 
-Status: planned 2026-12-08, not built.
+Status: planned 2026-12-08; **amended the same day** (see "Decision: no snapshot checks of the
+published data"); not built. Fixes 3 and 5 are dropped and fix 4 is changed; the rest stand.
 
 **Where the findings are.**
 
@@ -13,6 +14,44 @@ Status: planned 2026-12-08, not built.
 to check it.
 
 **How to build them.** In a new session, in the order below, **strictly one commit per fix**.
+
+## Decision: no snapshot checks of the published data (organiser, 2026-12-08)
+
+**What was asked.** Fixes 3, 4 and 5 as first planned each kept a record of the last checked cycle
+(`reference/obstacle_heights.json`, `reference/matz_centres.json`, and a VRP name list) and warned
+when the new cycle differed.
+
+**Why not.**
+
+- The AIP is regulated data and should be right. A snapshot comparison assumes the *publisher* may
+  have moved a mast or a MATZ. Nobody has seen that happen; the faults came from reviewers who
+  damaged copies of the data on purpose (task B).
+- It cannot tell a real change from a fault. Every AIRAC cycle moves, adds and renames things, so
+  each cycle would warn on every sheet that reaches a legitimate change until someone re-records.
+  A warning that is always on is ignored, and the one that matters is lost among them.
+- It adds files to maintain, a re-recording step, and questions for the organiser at every cycle.
+
+**What stays: checks that a source was read correctly.** These ask "is this plausible, and does
+another source agree?", not "is it the same as last time?":
+
+- the stop checks (a source that parses to nothing, under half its count, outside the box, with
+  units or columns that are plainly wrong in bulk);
+- the checks of one source against another (a MATZ centre against its aerodrome, a VRP against its
+  aerodrome);
+- warnings for what our code does not understand.
+
+**What this leaves unchecked, said plainly** (and written in HOW_IT_WORKS section 4):
+
+- A single obstacle written in metres whose height in feet is over 1,077 (five on 2026-11-26) still
+  passes. It would print at about 30% of its height. This is a fault in the published file, not in
+  our reading of it, and no check inside one record can see it.
+- A MATZ centre moved under 2 km, and a VRP moved under 60 km and not near its aerodrome, pass.
+- A reader of the sheet is told, as for every chart, to check against the AIP.
+
+**What is not changed here.** `reference/airspace_areas.json`, `reference/vrp_positions.json` and
+`reference/coast_checked.yaml` are snapshot-type records that earlier plans built. They are kept
+for now. **Organiser question:** keep them, or remove them in the same spirit? Fix 6 only makes
+them fail loudly if missing, so they cannot be off silently.
 
 ## Before you start
 
@@ -67,9 +106,7 @@ to check it.
 New thresholds below were measured on that data so that none of the new checks fires on it. If one
 does, stop and report it.
 
-**Re-recording.** Fixes 3 and 4 add reference files. `python3 -m airmap.aero.shapes record` must
-write them. Commit each re-recorded file with its fix, and diff it first: only the new file or
-fields may change.
+**Re-recording.** No fix adds a reference file now (fixes 3 and 5 are dropped). If one is re-recorded, diff it first.
 
 **Organiser.** Points marked **Organiser** are choices to confirm. Build the stated default and list
 the question in HANDOVER.md.
@@ -79,9 +116,9 @@ the question in HANDOVER.md.
 ## Order
 
 - **1** corrects documentation.
-- **2 to 5** are the serious findings: an airspace part with no name (finding 1), tall obstacles in
-  metres (finding 2), and MATZ and VRP positions (finding 3).
-- **6** makes every record file required.
+- **2** is the serious finding that stands: an airspace part with no name (finding 1).
+- **3 and 5** are dropped, and **4** is changed to one cross-source limit (see the decision above).
+- **6** makes every record file that remains required.
 - **7 and 8** make warnings say what they concern: merged lines and alarm words.
 - **9 to 12** are the minor findings, one each.
 
@@ -99,8 +136,10 @@ the question in HANDOVER.md.
 **Change.**
 
 - Correct each of these to what is true at this commit.
-- Add one row to HOW_IT_WORKS section 4's first table: "A MATZ or VRP position", with what happens
-  now. Fixes 4 and 5 then change that row in their own commits.
+- Add rows to HOW_IT_WORKS section 4's first table: "A MATZ or VRP position" (what happens now), and
+  "An obstacle of 1,077 ft or more written in metres" (passes; the limit, and why: the decision
+  above). Fix 4 changes the MATZ row in its own commit.
+- Add the same limit to KNOWN_ISSUES.md.
 
 **Check.** Read each changed sentence against the code (`grep` the constant or function it names).
 
@@ -147,84 +186,33 @@ the question in HANDOVER.md.
   more and whether a placed label lies in it. Run it on all eight squares and both sheets; there
   must be no part without a label or a warning.
 
-## Fix 3. Tall obstacles are checked against the checked cycle (finding 2)
+## Fix 3. Dropped: tall obstacles against the checked cycle (finding 2)
+
+**Not built, by decision** (above). The finding stands as a known limit: an obstacle of 1,077 ft or
+more written in metres passes (`o_tallm`). Written in HOW_IT_WORKS section 4 and KNOWN_ISSUES in
+fix 1's commit, so the limit is stated, not hidden.
+
+## Fix 4. MATZ centre against its aerodrome: a limit that fits the data (finding 3)
 
 **Problem.**
 
-- Fix 5 of the third plan warns for an obstacle under 328 ft. That catches a height in metres only
-  below 328 m (1,077 ft).
-- `o_tallm` (the five obstacles of 1,077 ft or more, in metres under a FT unit) builds with no
-  warning. Arfon, Belmont, Caldbeck, Emley Moor and Skelton each print about 30% of their height
-  and lose the "high" symbol.
-- A single record in metres is a realistic slip, and these are the most dangerous obstacles.
-- Elevation less height (the ground) scales with them, so no ratio inside the record can catch it.
+- The check compares a MATZ centre with the aerodrome of the same name, from another source, and
+  warns above `MATZ_CENTRE_KM = 5`.
+- `m_move4` (Odiham's centre 4′ of longitude east, 4.6 km) builds with no warning.
+- Measured on 2026-11-26 (27 MATZs): 25 are within 250 m of their aerodrome; Middle Wallop is
+  947 m and Leuchars 1,480 m. So 200 m would warn on two MATZs on every sheet; 2 km warns on none.
 
-**Change.**
+**Change.** Lower `MATZ_CENTRE_KM` to 2. No record file, no snapshot. Update the comment beside it
+with the measured figures and the date.
 
-- New `reference/obstacle_heights.json`:
-  `{"checked": "<obstacle file date>", "tall": [[lon, lat, elev_ft, agl_ft, name], …]}`, with
-  every obstacle of `TALL_FT = 1000` ft or more above ground. There are 13 on 2026-11-26, cranes
-  left out as in the build. Written by `shapes.record`.
-- In the obstacle build, for each recorded obstacle, find the nearest parsed obstacle within
-  `TALL_MOVED_M = 100`.
-- **Found, but its height or elevation differs from the record by more than 10% either way:**
-  - problem `"height <agl> ft, elevation <elev> ft; <agl0> ft, <elev0> ft in the obstacle file of
-    <checked>"`;
-  - effect `"drawn as published: HEIGHTS MAY BE WRONG"`;
-  - placed round it.
-- **None found:**
-  - problem `"<name>, <agl0> ft, in the obstacle file of <checked>, is not in this one"`;
-  - effect `"MAY BE MISSING: compare the source"`;
-  - placed round the recorded position.
-- An obstacle of 1,000 ft or more that is not in the record:
-  - problem `"<agl> ft, not in the obstacle file of <checked>"`;
-  - effect `"drawn as published: HEIGHT NOT CHECKED"`, which is not an alarm.
-- A new tall obstacle written in metres still passes; that is accepted and is said in HOW_IT_WORKS.
-
-**Organiser.** The 1,000 ft line, 10% and 100 m.
-
-**Tests.**
-
-- The real file: no problem.
-- Emley Moor in metres: one problem.
-- Emley Moor removed: one MAY BE MISSING.
-- A new 1,100 ft obstacle: the note only.
-
-**Check.**
-
-- `fullbuild.py OUT obs=o_tallm.xml`: 7 warnings, five naming each mast.
-- `o_metres200.xml`: 52. The one obstacle over 1,077 ft that fix 5 of the third plan could not
-  name is now named by this fix.
-- Invariant.
-
-## Fix 4. MATZ centres are checked against the checked cycle (finding 3)
-
-**Problem.**
-
-- The MATZ centre check is against its aerodrome at `MATZ_CENTRE_KM = 5`.
-- `m_move4` (Odiham's centre 4′ of longitude east, 4.6 km) builds with no warning, and one wrong
-  digit moves a centre 1.2 to 7 km.
-- On 2026-11-26 every centre is within 1.5 km of its aerodrome.
-
-**Change.**
-
-- New `reference/matz_centres.json`: `{"checked": "<cycle>", "centres": {<name>: [lon, lat]}}`,
-  from the ENR 2.2 parse, written by `shapes.record`.
-- In `enr22.check_centres`:
-  - a recorded MATZ more than `MATZ_MOVED_M = 100` from its record gets problem
-    `"centre <d> m from its position in the cycle checked on <checked>"`;
-  - the effect is as now (`POSITION MAY BE WRONG`), placed round both positions.
-- Lower `MATZ_CENTRE_KM` to 2.5. It still applies to every MATZ, and is the only check for a new
-  one.
-
-**Organiser.** 100 m and 2.5 km.
+**Organiser.** 2 km. A MATZ centre wrong by under 2 km passes, and is the only case this leaves
+unchecked.
 
 **Tests.**
 
 - Real page: no problem.
 - Odiham moved 4.6 km: one problem.
-- Odiham moved 1.2 km: one problem, from the record.
-- A new MATZ 3 km from its aerodrome: one problem.
+- A MATZ 1.9 km from its aerodrome: none; 2.1 km: one.
 
 **Check.**
 
@@ -232,38 +220,10 @@ the question in HANDOVER.md.
 - `m_flip1`, `m_20w`: as before.
 - Invariant.
 
-## Fix 5. A VRP not in the record warns (finding 3)
+## Fix 5. Dropped: a VRP not in the record warns (finding 3)
 
-**Problem.**
-
-- A VRP whose name is not in `reference/vrp_positions.json` is checked only against its aerodrome,
-  at 60 km.
-- `v_newflip` (a renamed VRP with E for W, 31 km off) builds with no warning.
-- New and renamed VRPs are what a new cycle brings.
-
-**Change.**
-
-- In `build._vrps`, a VRP in GB whose name is not recorded gets:
-  - problem `"not in the VRP file checked on <checked>"`;
-  - effect `"drawn as published: POSITION MAY BE WRONG; compare with the AIP"`;
-  - placed round it.
-- The aerodrome check still runs; the two join as now.
-- This is the same rule fix 11 of the third plan gave new airspace: warned on every sheet that
-  reaches it, until `shapes.record` is run for a checked cycle.
-
-**Organiser.** New VRPs warn until re-recorded. Default: yes.
-
-**Tests.**
-
-- Real CSV: no problem.
-- One VRP renamed: one problem.
-- One renamed and flipped: one line with both problems.
-
-**Check.**
-
-- `fullbuild.py OUT vrp=v_newflip.csv`: 3 warnings.
-- `v_ci.csv`: PEEL CASTLE NEW named, by both checks.
-- Invariant.
+**Not built, by decision** (above). A VRP is still checked against its aerodrome at 60 km. A VRP
+that is both new and wrongly placed by under 60 km passes: stated in HOW_IT_WORKS section 4.
 
 ## Fix 6. Every record file is required, in its current form (finding 4)
 
@@ -278,13 +238,13 @@ the question in HANDOVER.md.
 
 **Change.**
 
-- `shapes.load_vrps`, and the loaders of fixes 3 and 4, raise `SourceError("<file> is missing or
+- `shapes.load_vrps` raises `SourceError("<file> is missing or
   unreadable: <what> cannot be checked")` as the areas loader does.
 - The areas loader also stops when any entry lacks one of `type`, `name`, `lower`, `upper`, `ident`,
   `km2` or `bbox`: `"<file> is in an older form: re-record it with python3 -m airmap.aero.shapes
   record"`.
 - Each loader checks its own required keys the same way.
-- HOW_IT_WORKS section 4's list of stops names all four files.
+- HOW_IT_WORKS section 4's list of stops names both files.
 
 **Tests.** For each record: missing stops, unreadable stops, and an entry missing a key stops. The
 committed files load.
@@ -460,7 +420,7 @@ cut by the frame".
 **Record and hand over.**
 
 - Record the results in PLAN 7.5 under "Safety fixes 4".
-- HANDOVER.md: the organiser questions from fixes 3, 4 and 5, and anything noticed and not fixed.
+- HANDOVER.md: the organiser questions (the 2 km MATZ limit; keep or remove the existing snapshot records), and anything noticed and not fixed.
 - Archive this file to `docs/archive/` with a one-line status at the top.
 
 **Then the fifth task B run.**
