@@ -87,3 +87,26 @@ def test_a_missing_unit_is_not_drawn_and_is_named(tmp_path):
     assert list(obstacles.parse(_file(tmp_path, unit=""), issues)) == []
     (i,) = issues.items
     assert i.item == "NIL MAST" and i.effect == "OBSTACLE NOT DRAWN"
+
+
+def test_a_height_under_the_dataset_floor_is_drawn_and_warned(tmp_path):
+    from airmap.issues import Issues, incomplete
+    issues = Issues()
+    ((a, _),) = list(obstacles.parse(_file(tmp_path, elev="900", agl="107"), issues))
+    assert a["agl_ft"] == 107
+    (i,) = issues.items
+    assert "328 ft floor" in i.problem and incomplete(i.effect) and i.bbox is not None
+
+
+def test_a_height_at_the_floor_is_not_warned(tmp_path):
+    from airmap.issues import Issues
+    issues = Issues()
+    list(obstacles.parse(_file(tmp_path, elev="900", agl="328"), issues))
+    assert not issues.items
+
+
+def test_the_real_file_has_nothing_under_the_floor():
+    from airmap.issues import Issues
+    issues = Issues()
+    list(obstacles.parse(issues=issues))
+    assert not issues.items

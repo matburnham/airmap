@@ -63,6 +63,7 @@ def _where(ts):
         return None
 
 
+DATASET_FLOOR_FT = 328       # the dataset holds no obstacle lower (100 m): lower means metres
 MAX_AGL_OVER_ELEV_FT = 50    # a height above ground more than this over the elevation is odd
 
 
@@ -83,6 +84,10 @@ def _obstacle(ts, typ, issues=None):
         flag(issues, ValueError(f"height above ground {agl:.0f} ft is over its elevation "
                                 f"{elev:.0f} ft"), "obstacles", name,
              "drawn as published: height and elevation may be exchanged", _where(ts))
+    if agl < DATASET_FLOOR_FT:
+        flag(issues, ValueError(f"height {agl:.0f} ft is under the dataset's "
+                                f"{DATASET_FLOOR_FT} ft floor: in metres?"), "obstacles", name,
+             "drawn as published: HEIGHTS MAY BE WRONG", _where(ts))
     group = ts.findtext("aixm:group", "", NS) == "YES"
     note = ts.findtext(".//aixm:note", "", NS)
     remark = ""
