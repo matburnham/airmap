@@ -182,7 +182,8 @@ def _cas_attrs(a):
 
 
 def _named(lab, regions):
-    """Which of `regions` ([(attrs, polygon)]) a placed airspace label names."""
+    """Which of `regions` ([(attrs, polygon)], each a separate part of the page) a placed
+    airspace label names."""
     out = set()
     for i, (a, poly) in enumerate(regions):
         if lab.attrs["label"] != a["label"]:
@@ -205,10 +206,23 @@ def _shorten(labels, price):
     return bool(labels)
 
 
+def _parts(regions, inside):
+    """Each region cut by the frame into its separate polygons: [(attrs, polygon, region number,
+    part number, parts of that region)]. A name on one part does not name another (SAFETY_FIXES_4
+    fix 2). Pieces under SMALL_MM2 are left out."""
+    out = []
+    for i, (a, poly) in enumerate(regions):
+        seen = poly.intersection(inside)
+        polys = [g for g in getattr(seen, "geoms", [seen]) if g.geom_type == "Polygon"
+                 and g.area >= kinds.SMALL_MM2]
+        out += [(a, g, i, k, len(polys)) for k, g in enumerate(polys)]
+    return out
+
+
 def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
-    """Place the airspace names with the other labels. Every region that shows FLOOR_MM2 or
-    more of the page needs a name, on an edge or inside it; where the edges give none it is named
-    inside, and the whole page placed again. Returns (labels, regions left unnamed)."""
+    """Place the airspace names with the other labels. Every part of a region that shows
+    FLOOR_MM2 or more of the page needs a name, on an edge or inside it; where the edges give none
+    it is named inside, and the whole page placed again. Returns (labels, parts left unnamed)."""
     from shapely.geometry import box as sbox_  # noqa: F401
     from shapely.ops import unary_union
     inside = page.frame.buffer(-get("labels.frame_clear_mm"), join_style=2)
@@ -216,6 +230,7 @@ def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
     for a, g in page.rows(aero, "cas_label_line", 4326):
         lines.append((a, g))
     regions = [(a, g) for a, g in page.rows(aero, "cas_region", 4326)]
+    parts = _parts(regions, inside)
     cas = [(a, g) for a, g in page.rows(aero, "airspace", 4326) if a["layer"] == "cas"]
     edge = keep(kinds.edge_labels(page, lines, get("air.cas.label_every_mm")))
     for lab in edge:
@@ -251,15 +266,14 @@ def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
         named = set()
         for lab in every:
             if lab.kind in ("cas_edge", "cas_inner") and lab.placed:
-                named |= _named(lab, regions)
+                named |= _named(lab, [(a, g) for a, g, *_ in parts])
         have = {l.id for l in extra}
         new = []
-        for i, (a, poly) in enumerate(regions):
-            seen = poly.intersection(inside)
-            if i in named or seen.area < kinds.SMALL_MM2 or f"i{i}" in have:
+        for n, (a, seen, i, k, _) in enumerate(parts):
+            if n in named or f"i{i}p{k}" in have:
                 continue
             tier = 1 if seen.area >= kinds.FLOOR_MM2 else 2
-            new.append(kinds.area_label(page, f"i{i}", _cas_attrs(a), seen, tier, "cas_inner"))
+            new.append(kinds.area_label(page, f"i{i}p{k}", _cas_attrs(a), seen, tier, "cas_inner"))
         if not new:
             break
         new = keep(new)
@@ -267,6 +281,6 @@ def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
             break
         price(new)
         extra += new
-    unnamed = [(a, poly.intersection(inside)) for i, (a, poly) in enumerate(regions)
-               if i not in named and poly.intersection(inside).area >= kinds.FLOOR_MM2]
+    unnamed = [({**a, "parts": total}, seen) for n, (a, seen, i, k, total) in enumerate(parts)
+               if n not in named and seen.area >= kinds.FLOOR_MM2]
     return every, unnamed

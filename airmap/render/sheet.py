@@ -409,7 +409,8 @@ def unnamed_airspace(edges):
     airspace left without a name (SAFETY_FIXES 8)."""
     return edges.label_problems + [
         {"source": "sheet", "item": a["name"].strip(),
-         "problem": f"its name could not be placed ({a['label']})",
+         "problem": (f"its name could not be placed ({a['label']})" if a.get("parts", 1) < 2 else
+                     f"one of its {a['parts']} parts on this sheet has no name ({a['label']})"),
          "effect": f"limits NOT PRINTED on this sheet ({a['label']})", "bbox": None}
         for a, _ in edges.unnamed]
 
