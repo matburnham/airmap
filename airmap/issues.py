@@ -99,6 +99,27 @@ class Issues:
     def as_dicts(self):
         return [asdict(i) for i in self.items]
 
+    def summarised(self, limit=20):
+        """as_dicts, with more than `limit` items of one source that share a problem and an effect
+        (a flag wrong in every row) made one line, "<n> <source> items", placed at the union of
+        their places. Problems that differ (each naming its own height or distance) stay apart."""
+        groups = {}
+        for i in self.items:
+            groups.setdefault((i.source, i.problem, i.effect), []).append(i)
+        out, done = [], set()
+        for i in self.items:
+            key = (i.source, i.problem, i.effect)
+            if len(groups[key]) <= limit:
+                out.append(asdict(i))
+            elif key not in done:
+                done.add(key)
+                box = groups[key][0].bbox
+                for j in groups[key][1:]:
+                    box = _union(box, j.bbox)
+                out.append(asdict(Issue(i.source, f"{len(groups[key])} {i.source} items",
+                                        i.problem, i.effect, box)))
+        return out
+
     def __len__(self):
         return len(self.items)
 

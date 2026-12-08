@@ -551,7 +551,8 @@ def run(log=print):
     report["vrp"] = len(vrps)
 
     report["checks"] = _checks(got)
-    report["warnings"] = issues.as_dicts()
+    report["warnings"] = issues.summarised()          # what sheets, squares and tiles read
+    report["warnings_items"] = issues.as_dicts()      # every item
     (OUT / "report.json").write_text(json.dumps(report, indent=1, default=str))
     (OUT / "report.md").write_text(_markdown(report))
     if issues:
@@ -665,6 +666,9 @@ def _markdown(r):
     w = r.get("warnings", [])
     L += [f"## Warnings: {len(w)}", ""]
     L += [f"- {issue_line(i)}" for i in w] or ["None: everything in the sources was understood."]
+    every = r.get("warnings_items", w)
+    if len(every) != len(w):
+        L += ["", f"## Every warning: {len(every)}", ""] + [f"- {issue_line(i)}" for i in every]
     L += [""]
     L += ["## Count checks (PLAN 8)", "", "| Item | Expected | Got | |", "|---|---|---|---|"]
     for k, c in r["checks"].items():

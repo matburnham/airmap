@@ -381,3 +381,36 @@ def test_two_airspaces_of_one_name_are_two_items():
         p.add("AIXM", "HEBRIDES", "limits", "LIMITS MAY BE WRONG", box)
         p.release(issues)
     assert issues.items[0].item == "HEBRIDES (2 items)"
+
+
+def _many(n, problem="lighting 'y' is neither YES nor NO", effect="drawn lit: lighting not understood",
+          source="obstacles"):
+    issues = Issues()
+    for k in range(n):
+        issues.add(source, f"UK{k:04d}", problem, effect, (k, k, k + 1, k + 1))
+    return issues
+
+
+def test_more_than_twenty_identical_warnings_become_one_line():
+    (i,) = _many(25).summarised()
+    assert i["item"] == "25 obstacles items" and i["bbox"] == (0, 0, 25, 25)
+    assert i["problem"].startswith("lighting") and i["effect"].startswith("drawn lit")
+
+
+def test_twenty_or_fewer_stay_as_they_are():
+    assert len(_many(19).summarised()) == 19 and len(_many(20).summarised()) == 20
+
+
+def test_groups_with_different_effects_make_two_lines():
+    issues = _many(25)
+    for k in range(25):
+        issues.add("obstacles", f"X{k}", "no height", "OBSTACLE NOT DRAWN", (k, k, k + 1, k + 1))
+    assert [i["item"] for i in issues.summarised()] == ["25 obstacles items", "25 obstacles items"]
+    assert len(issues.as_dicts()) == 50
+
+
+def test_problems_that_differ_are_not_merged():
+    issues = Issues()
+    for k in range(25):
+        issues.add("obstacles", f"UK{k}", f"height {k} ft is under the floor", "HEIGHTS MAY BE WRONG", (k, k, k + 1, k + 1))
+    assert len(issues.summarised()) == 25
