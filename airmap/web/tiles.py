@@ -242,7 +242,8 @@ def notices(bbox=None, extra=()):
     found, others = CH.concerning(CH.warnings_found(), padded)
     found = found + list(extra)
     warnings = [f"{i['item']}: {i['problem']}. {i['effect']}" for i in found]
-    return {"incomplete": CH.incomplete(found),
+    from airmap.issues import count
+    return {"incomplete": CH.incomplete(found), "items": count(found),
             "others": (f"{others} other warnings concern the rest of GB: see the build report."
                        if others else ""),
             "airac": aip.isoformat(), "replaced": (aip + timedelta(days=28)).isoformat(),

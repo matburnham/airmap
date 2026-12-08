@@ -414,3 +414,46 @@ def test_problems_that_differ_are_not_merged():
     for k in range(25):
         issues.add("obstacles", f"UK{k}", f"height {k} ft is under the floor", "HEIGHTS MAY BE WRONG", (k, k, k + 1, k + 1))
     assert len(issues.summarised()) == 25
+
+
+# ---- SAFETY_FIXES_4 fix 7: a sheet merges what concerns it, names the items, counts items
+
+def _found(n, on_sheet, effect="OBSTACLE NOT DRAWN", problem="no height"):
+    """n obstacle warnings; the first `on_sheet` lie on the sheet (0 to 1 degree), the rest far off."""
+    return [{"source": "obstacles", "item": f"UK{k:04d}", "problem": problem, "effect": effect,
+             "bbox": (0.1, 0.1, 0.2, 0.2) if k < on_sheet else (50, 50, 51, 51)} for k in range(n)]
+
+
+SHEET = (0, 0, 1, 1)
+
+
+def test_25_items_with_5_on_the_sheet_are_5_lines_and_a_count_of_5():
+    from airmap.issues import count
+    from airmap.render import chart_sheet as CH
+    mine, others = CH.concerning(_found(25, 5), SHEET)
+    assert len(mine) == 5 and count(mine) == 5 and others == 20
+    assert "WARNING: 5 items" in CH.warning_blocks(mine, others, 200)[0]
+
+
+def test_25_items_on_the_sheet_are_one_line_naming_10_and_a_count_of_25():
+    from airmap.issues import count
+    from airmap.render import chart_sheet as CH
+    mine, others = CH.concerning(_found(25, 25), SHEET)
+    (i,) = mine
+    assert i["item"].startswith("25 obstacles items: UK0000, UK0001") and i["item"].endswith("and 15 more")
+    assert i["item"].count("UK") == 10 and count(mine) == 25 and others == 0
+    assert "WARNING: 25 items" in CH.warning_blocks(mine, 0, 400)[0]
+    assert "INCOMPLETE SHEET" in CH.warning_blocks(mine, 0, 400)[0]
+
+
+def test_two_groups_are_two_lines():
+    from airmap.issues import count
+    from airmap.render import chart_sheet as CH
+    both = _found(25, 25) + _found(25, 25, "HEIGHTS MAY BE WRONG", "units")
+    mine, _ = CH.concerning(both, SHEET)
+    assert len(mine) == 2 and count(mine) == 50
+
+
+def test_the_report_keeps_the_old_merged_line():
+    (i,) = _many(25).summarised()
+    assert i["item"] == "25 obstacles items"

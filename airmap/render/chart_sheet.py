@@ -81,9 +81,13 @@ def square_listing(area):
     return lines
 
 def warnings_found():
-    """The aero build's warnings (airmap.issues)."""
+    """The aero build's warnings (airmap.issues), every item: a sheet merges only those that
+    concern it (`concerning`)."""
     report = BUILD / "aero" / "report.json"
-    return json.loads(report.read_text()).get("warnings", []) if report.exists() else []
+    if not report.exists():
+        return []
+    r = json.loads(report.read_text())
+    return r.get("warnings_items", r.get("warnings", []))
 
 
 def sheet_bounds(area, pad_km=PAD_KM):
@@ -92,15 +96,18 @@ def sheet_bounds(area, pad_km=PAD_KM):
 
 
 def concerning(found, bounds):
-    """(warnings that concern a sheet with these lon/lat bounds, how many others).
-    Those with no place (the whole source) concern every sheet. bounds None: all."""
+    """(warnings that concern a sheet with these lon/lat bounds, how many others). Those with no
+    place (the whole source) concern every sheet; bounds None: all. More than 20 of one problem
+    and effect that concern the sheet are merged into one line that names some of them
+    (issues.summarise); `others` counts items."""
+    from airmap.issues import summarise
     if bounds is None:
-        return list(found), 0
+        return summarise(list(found)), 0
     w, s, e, n = bounds
     mine = [i for i in found
             if not i.get("bbox") or not (i["bbox"][2] < w or i["bbox"][0] > e
                                          or i["bbox"][3] < s or i["bbox"][1] > n)]
-    return mine, len(found) - len(mine)
+    return summarise(mine), len(found) - len(mine)
 
 
 def _sheet():
@@ -123,7 +130,8 @@ def warning_blocks(found, others, chars, full=False, fill=None):
     head = "INCOMPLETE SHEET: " if incomplete(found) else ""
     out = []
     if found:
-        out.append(f"{head}WARNING: {len(found)} items in the source data concerning this "
+        from airmap.issues import count
+        out.append(f"{head}WARNING: {count(found)} items in the source data concerning this "
                    "sheet were not fully understood. Check them against the AIP before "
                    "using this sheet.")
     if others:

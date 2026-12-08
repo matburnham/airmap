@@ -102,26 +102,46 @@ class Issues:
     def summarised(self, limit=20):
         """as_dicts, with more than `limit` items of one source that share a problem and an effect
         (a flag wrong in every row) made one line, "<n> <source> items", placed at the union of
-        their places. Problems that differ (each naming its own height or distance) stay apart."""
-        groups = {}
-        for i in self.items:
-            groups.setdefault((i.source, i.problem, i.effect), []).append(i)
-        out, done = [], set()
-        for i in self.items:
-            key = (i.source, i.problem, i.effect)
-            if len(groups[key]) <= limit:
-                out.append(asdict(i))
-            elif key not in done:
-                done.add(key)
-                box = groups[key][0].bbox
-                for j in groups[key][1:]:
-                    box = _union(box, j.bbox)
-                out.append(asdict(Issue(i.source, f"{len(groups[key])} {i.source} items",
-                                        i.problem, i.effect, box)))
-        return out
+        their places. For `report.md`; a sheet merges only what concerns it (`summarise`)."""
+        return summarise(self.as_dicts(), limit, names=0)
 
     def __len__(self):
         return len(self.items)
+
+
+def summarise(dicts, limit=20, names=10):
+    """`dicts` (as_dicts), with more than `limit` of one source that share a problem and an effect
+    made one line: "<n> <source> items: <name>, <name>, … and <k> more" (the first `names`
+    distinct names; none if names is 0), placed at the union of their places, and carrying "n".
+    Problems that differ (each naming its own height or distance) stay apart."""
+    groups = {}
+    for i in dicts:
+        groups.setdefault((i["source"], i["problem"], i["effect"]), []).append(i)
+    out, done = [], set()
+    for i in dicts:
+        key = (i["source"], i["problem"], i["effect"])
+        if len(groups[key]) <= limit:
+            out.append(i)
+        elif key not in done:
+            done.add(key)
+            rows = groups[key]
+            box = rows[0]["bbox"]
+            for j in rows[1:]:
+                box = _union(box, j["bbox"])
+            n = sum(j.get("n", 1) for j in rows)
+            item = f"{n} {i['source']} items"
+            if names:
+                seen = list(dict.fromkeys(j["item"] for j in rows))
+                item += ": " + ", ".join(seen[:names]) + (
+                    f" and {len(seen) - names} more" if len(seen) > names else "")
+            out.append({"source": i["source"], "item": item, "problem": i["problem"],
+                        "effect": i["effect"], "bbox": box, "n": n})
+    return out
+
+
+def count(dicts):
+    """How many items the warnings are of: a merged line counts as the items it holds."""
+    return sum(i.get("n", 1) for i in dicts)
 
 
 class Pending:

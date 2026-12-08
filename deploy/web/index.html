@@ -52,8 +52,9 @@ function show(c) {
     status.push(`OUT OF DATE: aeronautical data of ${c.airac}, replaced on ${c.replaced}.`);
   if (c.incomplete)
     status.push("INCOMPLETE MAP: something may be missing or the wrong shape.");
+  const items = c.items ?? c.warnings.length;   // items, not lines: a merged line holds many
   if (c.warnings.length)
-    status.push(`WARNING: ${c.warnings.length} items concerning this map were not fully understood (see notices).`);
+    status.push(`WARNING: ${items} items concerning this map were not fully understood (see notices).`);
   document.getElementById("status").textContent = status.join(" ");
   for (const text of c.warnings) {
     const item = document.createElement("li");

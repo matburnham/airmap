@@ -89,7 +89,7 @@ def test_150_warnings_are_spread_over_pages_that_each_fit():
 def test_a_review_square_with_60_warnings_cuts_to_its_box_and_lists_all_on_later_pages(monkeypatch):
     from airmap.render import chart_sheet as CH
     monkeypatch.setattr(CH, "warnings_found",
-                        lambda: [_w(f"AREA {n}", None, "NOT DRAWN") for n in range(60)])
+                        lambda: [{**_w(f"AREA {n}", None, "NOT DRAWN"), "problem": f"odd {n}"} for n in range(60)])
     text, page2 = CH.warning_text(None, fit=30)
     assert len(text.rstrip("\n").split("\n")) == 30 and "CONTINUED ON PAGE 2" in text
     assert all(f"AREA {n}:" in " ".join(page2) for n in range(60))
