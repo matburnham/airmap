@@ -10,7 +10,7 @@ from airmap.issues import flag
 
 # A generous box round the British Isles and their airspace: lon, lat.
 BOX = (-16.0, 48.0, 8.0, 63.0)
-MAX_OUTSIDE = 0.01          # more than this share of a source outside BOX stops the build
+MAX_OUTSIDE = 0.01          # more than this share (and more than one item) of a source outside BOX stops the build
 MIN_SHARE = 0.5             # under this share of the expected count stops the build
 
 CHECKED = "2026-11-26"      # the cycle EXPECTED was last checked against; update with it
@@ -63,7 +63,10 @@ class Extent:
         return False
 
     def finish(self):
-        if self.total and self.outside / self.total > MAX_OUTSIDE:
+        # One item alone is a bad row (warned, NOT DRAWN), however small the source; a source
+        # whose every item is outside is unusable
+        if self.total and (self.outside > 1 or self.outside == self.total) \
+                and self.outside / self.total > MAX_OUTSIDE:
             raise SourceError(f"{self.source}: {self.outside} of {self.total} items lie "
                               "outside the British Isles: swapped latitude and longitude, "
                               "or a different coordinate system?")

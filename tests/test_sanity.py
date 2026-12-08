@@ -187,3 +187,16 @@ def test_a_new_vrp_near_its_aerodrome_is_not_warned(tmp_path, vrp_ads):
     issues = Issues()
     B._vrps(issues, vrp_ads, _vrp_file_edited(tmp_path, edit))
     assert not issues.items
+
+
+@pytest.mark.parametrize("outside,total,stops", [(1, 27, False), (2, 27, True), (4, 404, False),
+                                                 (5, 404, True)])
+def test_one_item_outside_the_box_warns_but_over_one_per_cent_and_more_than_one_stops(outside, total, stops):
+    ext = sanity.Extent("X", Issues())
+    for i in range(total):
+        ext.ok(f"item {i}", (0.0, 51.0) if i >= outside else (0.0, 80.0))
+    if stops:
+        with pytest.raises(sanity.SourceError):
+            ext.finish()
+    else:
+        ext.finish()
