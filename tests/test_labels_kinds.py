@@ -17,6 +17,9 @@ class FakePage:
     def on_page(self, x, y):
         return abs(x) < 100 and abs(y) < 100
 
+    def reaches(self, x, y, r):
+        return abs(x) < 100 + r and abs(y) < 100 + r
+
 
 def test_a_name_stays_nearer_its_own_place_than_another():
     rows = [({"name": "Totland Bay", "rank": 3}, Point(0, 0)),
@@ -140,3 +143,24 @@ def test_spot_heights_are_tier_three_east_first():
     labs = kinds.spot_labels(FakePage(), [({"ft": 482}, Point(0, 0)), ({"ft": None}, Point(30, 0))])
     assert len(labs) == 1 and labs[0].tier == 3 and labs[0].text == "482"
     assert labs[0].candidates[0].box[0] > 0
+
+
+def _glider():
+    return {"kind": "glider", "name": "LIMERSTONE DOWN GLIDER SITE", "winch_label": "550 /2.6",
+            "at_aerodrome": 0, "elevation_ft": None, "training": 0, "unusual": 0}
+
+
+def test_a_site_whose_ring_reaches_the_map_is_labelled_inside_the_frame():
+    (lab,) = [l for l in kinds.site_labels(FakePage(), [(_glider(), Point(0, -102.8))])
+              if l.kind == "site"]
+    assert any(c.box[1] >= -100 for c in lab.candidates)
+
+
+def test_a_site_whose_ring_is_off_the_map_is_not_labelled():
+    assert kinds.site_labels(FakePage(), [(_glider(), Point(0, -108))]) == []
+
+
+def test_an_obstacle_just_off_the_side_whose_symbol_reaches_the_map_is_labelled():
+    a = {"cls": "single", "elev_ft": 500, "agl_ft": 400}
+    assert len(kinds.obstacle_labels(FakePage(), [(a, Point(101, 0))])) == 1
+    assert kinds.obstacle_labels(FakePage(), [(a, Point(110, 0))]) == []

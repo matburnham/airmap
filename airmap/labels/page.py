@@ -59,3 +59,7 @@ class Page:
 
     def on_page(self, x, y):
         return abs(x) <= self.half_w and abs(y) <= self.half_h
+
+    def reaches(self, x, y, r):
+        """Whether a symbol of radius `r` mm about (x, y) is at least partly on the page."""
+        return abs(x) <= self.half_w + r and abs(y) <= self.half_h + r

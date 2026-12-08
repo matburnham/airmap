@@ -18,7 +18,7 @@ def vrp_labels(page, rows):
     dist, step = get("labels.distance_cost"), get("labels.order_cost")
     out = []
     for i, (a, p) in enumerate(rows):
-        if not page.on_page(p.x, p.y):
+        if not page.reaches(p.x, p.y, VRP_MARKER_MM / 2):
             continue
         text = "VRP" if a.get("named") else vrp_place.wrap(a["name"])
         tw, th = measure.size_mm("vrp", text)
@@ -90,7 +90,7 @@ def aerodrome_labels(page, rows):
     gap = get("air.aerodrome.label_gap_mm")
     out = []
     for i, (a, p) in enumerate(rows):
-        if not page.on_page(p.x, p.y):
+        if not page.reaches(p.x, p.y, 1.6):
             continue
         nm = _plain_name(a["name"]).upper()
         disused = a["category"] == "disused"
@@ -463,6 +463,9 @@ def _ring_positions(anchor, R, size, step_deg=22.5, near=0.0):
     return out
 
 
+RING_KINDS = ("glider", "hang_glider", "unknown")   # sites drawn with a 1 NM ring
+
+
 def site_labels(page, rows):
     """Winch figures, hang-glider heights and names of glider sites, T/U marks. rows: [(attrs of
     the aero `site` layer; Point in mm)]. A figure (and G at an aerodrome, a hang-glider height, a
@@ -472,7 +475,7 @@ def site_labels(page, rows):
     R = SITE_RING_MM / 2
     out = []
     for i, (a, p) in enumerate(rows):
-        if not page.on_page(p.x, p.y):
+        if not page.reaches(p.x, p.y, R if a["kind"] in RING_KINDS else 1.6):
             continue
         kind, win = a["kind"], (a.get("winch_label") or "").strip()
         anchor = (p.x, p.y)
@@ -518,7 +521,8 @@ def obstacle_labels(page, rows):
     from airmap.dimensions import FIGURES_GAP_MM, OBSTACLE_MM
     out = []
     for i, (a, p) in enumerate(rows):
-        if not page.on_page(p.x, p.y) or a.get("elev_ft") is None or a.get("agl_ft") is None:
+        if a.get("elev_ft") is None or a.get("agl_ft") is None \
+                or not page.reaches(p.x, p.y, 2 * OBSTACLE_MM.get(a["cls"], 2.0)):
             continue
         if a.get("farm", 0) and not a.get("farm_top"):
             continue                    # only the highest turbine of a wind farm carries figures
