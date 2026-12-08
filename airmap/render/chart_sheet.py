@@ -114,7 +114,7 @@ def incomplete(found):
     return any(is_incomplete(i["effect"]) for i in found)
 
 
-def warning_blocks(found, others, chars, full=False):
+def warning_blocks(found, others, chars, full=False, fill=None):
     """The sheet's warnings as paragraphs, each wrapped to `chars`: a header, then one
     paragraph per warning (item and effect; with full=True the problem too). []
     when there is nothing to say."""
@@ -132,10 +132,11 @@ def warning_blocks(found, others, chars, full=False):
         text = (f"{i['item']}: {i['problem']}. {i['effect']}" if full
                 else f"{i['item']}: {i['effect']}")
         out.append("- " + text)
-    return [textwrap.fill(t, chars, subsequent_indent="  ") for t in out]
+    fill = fill or (lambda t: textwrap.fill(t, chars, subsequent_indent="  "))
+    return [fill(t) for t in out]
 
 
-def warning_text(area=None, extra=(), fit=None, chars=55):
+def warning_text(area=None, extra=(), fit=None, chars=55, fill=None):
     """(the build's warnings that concern a review sheet, to be printed on it, the lines for
     the pages after it). A sheet must not look complete when the build did not understand all
     of its sources. extra: warnings found on this square, as the placer's. With `fit` lines
@@ -143,10 +144,11 @@ def warning_text(area=None, extra=(), fit=None, chars=55):
     whole list is the second part."""
     found, others = concerning(warnings_found(), sheet_bounds(area) if area else None)
     found = found + list(extra)
-    lines = [l for b in warning_blocks(found, others, chars) for l in b.split("\n")]
+    lines = [l for b in warning_blocks(found, others, chars, fill=fill) for l in b.split("\n")]
     page2 = []
     if fit is not None and len(lines) > fit:
-        page2 = [l for b in warning_blocks(found, others, chars, full=True) for l in b.split("\n")]
+        page2 = [l for b in warning_blocks(found, others, chars, full=True, fill=fill)
+                 for l in b.split("\n")]
         lines = lines[:max(fit - 1, 1)] + ["CONTINUED ON PAGE 2"]
     return "\n".join(lines) + ("\n\n" if found or others else ""), page2
 
@@ -221,11 +223,15 @@ def page(sq):
     nx = xs[1] + size + CS.GAP
     from airmap.render import sheet
     box_w, box_h = PAGE_W - nx - CS.M, PAGE_H - y1 - CS.M
+    from airmap.labels import measure
     chars = int(box_w / (6 * sheet.MM_PER_PT * sheet.CHAR_EM))
-    notes_lines = sum(len(textwrap.wrap(t, chars)) or 1 for t in NOTES.split("\n"))
+    # Wrapped as QGIS sets the box: measured in its font, so the line count is the printed one
+    fill = lambda t: "\n".join(measure.wrap(t, box_w, 6, True, "  "))
+    notes = [l for t in NOTES.split("\n") for l in measure.wrap(t, box_w, 6, True)]
+    notes_lines = len(notes)
     warned, page2 = warning_text(area, problems, sheet.lines_fitting(box_h, 6) - notes_lines - 2,
-                                 chars)
-    CS.add_label(layout, warned + NOTES, nx, y1, box_w, box_h,
+                                 chars, fill)
+    CS.add_label(layout, warned + "\n".join(notes), nx, y1, box_w, box_h,
                  S.text_format(6, QColor(200, 0, 0) if warned else None, bold=bool(warned)))
     y2 = y1 + size + CS.CAP_H + CS.GAP
     listing = square_listing(area)

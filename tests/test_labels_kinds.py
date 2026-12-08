@@ -196,3 +196,19 @@ def test_the_solver_knows_which_label_a_last_resort_overlaps():
     assert [x.overlap for x in (a, b)].count(True) == 1
     over = a if a.overlap else b
     assert over.overlaps == [" ".join((b if over is a else a).text.split())]
+
+
+def test_wrapped_lines_measure_within_the_width_and_join_back_to_the_paragraph():
+    from qgis.PyQt.QtGui import QFont, QFontMetricsF
+    from airmap.labels import measure
+    from airmap.render import style as S
+    text = ("SOLENT CTA 2 AND BIRMINGHAM CTA 8 AND PORTSMOUTH FLEETLANDS ATZ: AREA 2826.4 KM2 "
+            "AGAINST 1749.1 KM2 IN THE CYCLE CHECKED ON 2026-11-26; SHAPE MAY BE WRONG")
+    lines = measure.wrap(text, 40, 6, True)
+    f = QFont(S.FONT)
+    f.setBold(True)
+    f.setPointSizeF(6)
+    fm = QFontMetricsF(f)
+    assert len(lines) > 3
+    assert all(fm.horizontalAdvance(l) * 25.4 / 72 <= 40 for l in lines)
+    assert " ".join(lines) == text

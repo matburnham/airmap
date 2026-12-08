@@ -66,3 +66,37 @@ def sea_width_mm(text, spacing_pt):
     f.setWordSpacing(spacing_pt * 2)
     tf.setFont(f)
     return QgsTextRenderer.textWidth(_context(), tf, [text.upper()]) / SCALE
+
+
+def wrap(text, width_mm, size_pt=6.0, bold=True, subsequent_indent=""):
+    """The lines of one paragraph, broken at spaces so that each measures at most `width_mm` less
+    1 mm in the font of the notes boxes (Fira Sans, `size_pt`, bold or not), measured with
+    QFontMetricsF as QGIS sets it. A word wider than a line is broken where it must be. Joining
+    the lines with a space gives the paragraph back (the indent of continuation lines aside)."""
+    from qgis.PyQt.QtGui import QFont, QFontMetricsF
+    from airmap.render import style as S
+    font = QFont(S.FONT)
+    font.setBold(bold)
+    font.setPointSizeF(size_pt)
+    fm = QFontMetricsF(font)                      # at 72 dpi a point is a pixel
+    limit = (width_mm - 1.0) * 72 / 25.4
+    wide = lambda s: fm.horizontalAdvance(s) <= limit
+    lines, line, indent = [], "", ""
+    for word in text.split():
+        trial = f"{line} {word}" if line.strip() else f"{indent}{word}"
+        if wide(trial):
+            line = trial
+            continue
+        if line.strip():
+            lines.append(line)
+            indent = subsequent_indent
+        line = f"{indent}{word}"
+        while not wide(line) and len(line) > len(indent) + 1:     # a word wider than the line
+            n = len(line) - 1
+            while n > len(indent) + 1 and not wide(line[:n]):
+                n -= 1
+            lines.append(line[:n])
+            line = indent + line[n:]
+    if line.strip() or not lines:
+        lines.append(line)
+    return lines
