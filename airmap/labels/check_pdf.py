@@ -28,6 +28,28 @@ def _items(a):
     return [l for l in a["text"].split("\n") if l.strip()]
 
 
+NEAR_MM = 3.0     # a span that holds the line among other words must lie this near the label's box
+
+
+def _gap(b, box):
+    """Distance in mm between two boxes (0 when they touch or overlap)."""
+    dx = max(box[0] - b[2], b[0] - box[2], 0.0)
+    dy = max(box[1] - b[3], b[1] - box[3], 0.0)
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def find(item, spans, box):
+    """The spans that print a label's line: those equal to it (after `norm`); only if there are
+    none, those that contain it as whole words (QGIS may set two lines of a label as one span)
+    and lie within NEAR_MM of the label's box. `box`: the label's (x0, y0, x1, y1) on the page."""
+    same = [b for t, b in spans if t == item]
+    if same:
+        return same
+    import re
+    whole = re.compile(r"(?<!\w)" + re.escape(item) + r"(?!\w)")
+    return [b for t, b in spans if whole.search(t) and _gap(b, box) <= NEAR_MM]
+
+
 def check(pdf, edges, mw, mh, tol=0.3):
     """Every line of every pinned label (`label point`) lies inside its box, and every airspace
     name set along an edge (`label line`) has its text printed along its stretch. Each line is
@@ -43,7 +65,7 @@ def check(pdf, edges, mw, mh, tol=0.3):
         cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2
         n += 1
         for item in map(norm, _items(a)):
-            same = [b for t, b in spans if t == item or item in t]
+            same = find(item, spans, (X0, Y0, X1, Y1))
             if not same:
                 bad.append((a["id"], a["text"], f"'{item}' not printed")); continue
             b = min(same, key=lambda b: (((b[0] + b[2]) / 2 - cx) ** 2 + ((b[1] + b[3]) / 2 - cy) ** 2))

@@ -117,3 +117,37 @@ def test_a_style_key_with_no_rule_still_gets_a_labelling_rule(qgis_app):
     job = QgsMapRendererSequentialJob(ms)
     job.start(); job.waitForFinished()
     assert [lp.labelText for lp in job.takeLabelingResults().allLabels()] == ["NEWTHING"]
+
+
+# ---- check_pdf matches whole lines (SAFETY_FIXES_3 fix 21)
+
+def _pdf(tmp_path, texts):
+    import pymupdf
+    doc = pymupdf.open()
+    page = doc.new_page(width=300, height=200)
+    for (x, y), t in texts:
+        page.insert_text((x, y), t, fontsize=8)
+    f = tmp_path / "t.pdf"
+    doc.save(str(f))
+    return f
+
+
+def test_a_line_matches_only_a_span_equal_to_it_or_one_that_holds_it_as_words_near_its_box(tmp_path):
+    from airmap.labels import check_pdf as CP
+    far = _pdf(tmp_path, [((200, 150), "FARNBOROUGH CTA")])
+    spans = CP._spans(far)
+    box = (10, 10, 20, 14)                      # the label "CTA", far from the span
+    assert CP.find("CTA", spans, box) == []     # not printed: the other label's span is far away
+    near = _pdf(tmp_path, [((10, 20), "CTA")])
+    assert len(CP.find("CTA", CP._spans(near), (3, 3, 13, 9))) == 1     # equal: matched
+    two_lines = _pdf(tmp_path, [((10, 20), "FARNBOROUGH CTA")])
+    spans = CP._spans(two_lines)
+    b = spans[0][1]
+    assert len(CP.find("CTA", spans, (b[0], b[1], b[2], b[3]))) == 1    # whole word, in its box
+
+
+def test_a_number_does_not_match_a_longer_number(tmp_path):
+    from airmap.labels import check_pdf as CP
+    spans = CP._spans(_pdf(tmp_path, [((10, 20), "11576")]))
+    b = spans[0][1]
+    assert CP.find("1576", spans, b) == []
