@@ -1,23 +1,27 @@
 # What airmap does and how it works
 
-Describes the code as it stands on 2026-12-05 (Phase 3, round 7). [PLAN.md](../PLAN.md) is the
+Describes the code as it stands on 2026-12-08 (Phase 3, round 14; Phase 4 started; fourth safety review done). [PLAN.md](../PLAN.md) is the
 record of requirements and decisions; this page is the overview.
 
 ## 1. Where it stands
 
-**You can now:** download all the source data, build the aeronautical data for the whole of
-Great Britain, make a first version of an A4 or A3 sheet at 1:250,000 centred anywhere in it,
-and produce A4 review sheets (CAA chart beside ours, 26 km squares). Each comes with a QGIS
-project.
+**You can now:**
+
+- download all the source data and build the aeronautical data for the whole of Great Britain;
+- make an A4 or A3 sheet at 1:250,000 centred anywhere in it (`airmap sheet`), as a vector PDF with
+  a QGIS project;
+- make A4 review sheets (CAA chart beside ours, 26 km squares);
+- make web tiles of a region with a viewer (`airmap tiles`), deployed on Dokploy for the Solent.
 
 **Not yet,** before a sheet is fit to hand out:
 
 | Missing | Note |
 |---|---|
-| Review of the full sheet | First version; labels at the edges and clutter not yet looked at |
-| Printed check | The 100 mm lines have not been measured from your printer |
-| Names inside airspace whose edges are off the sheet | |
+| A safety review that finds nothing serious | Four runs done; the fifth fix plan is [SAFETY_FIXES_4.md](SAFETY_FIXES_4.md). The deployed web map shows airspace: do not announce it yet |
+| Review by the organiser of the label placer and the full sheets | Built, partly looked at |
+| Printed check | The 100 mm lines were the right size on the first Solent sheet; later sheets not re-measured |
 | National web map | `airmap tiles` covers one region ([deploy/README.md](../deploy/README.md)) |
+| Rebuild on a new AIRAC cycle | Not yet tried (next: 2026-12-24) |
 | Task overlay, 1:200,000 | After version 1 |
 
 ## 2. The pipeline
@@ -31,9 +35,17 @@ project.
    ├─ compare-build   ground map, relief, names, landmarks (one square at a time)
    │                  → build/compare/<square>/*.gpkg        (needs aero-build first)
    │
-   └─ chart_sheet     styles both and lays out the page
-                      → build/chart/review_<square>.pdf and <square>.qgs
+   ├─ chart_sheet     review squares: styles both and lays out the page
+   │                  → build/chart/review_<square>.pdf and <square>.qgs
+   │
+   ├─ sheet           a full sheet: ground map for the area, placer, QGIS layout
+   │                  → build/sheet/<name>.pdf, <name>.qgs, <name>_edges.gpkg, <name>_labels.json
+   │
+   └─ tiles           the same style as web tiles of a region, placed in blocks
+                      → build/web/<name>/publish/ (PMTiles, info file, viewer)
 ```
+
+Sheets and tiles stop if `aero-build` was not run on the data last fetched.
 
 Everything runs in a Docker container (QGIS 4.4, GDAL, fixed fonts), so a build does not depend
 on what is installed on the computer.
@@ -50,8 +62,8 @@ on what is installed on the computer.
 | Tests | `bin/airmap --sh "python3 -m pytest -q tests"` |
 
 The names `compare-build`, "D" and "L" are left over from choosing the ground map: D is the mix
-you picked, L is the landmarks. A, B and C are the rejected candidates and the code for them is
-still there (D is built on top of A).
+you picked, L is the landmarks. Only A (the base D is built on) and D remain in
+`build/candidates.py`; B and C were removed. Renaming these is on the tidy list (section 10).
 
 ## 3. Where the data comes from
 
@@ -208,46 +220,70 @@ Two things matter when judging or changing the look:
 
 ## 8. The code
 
-About 6,400 lines of Python and 1,300 of tests.
+About 11,000 lines of Python in `airmap/` and 3,500 of tests (`tests/`). Docstrings at the top of
+each file say what it is for.
+
+**Command line.** `bin/airmap` runs `python3 -m airmap` inside the container; `airmap/__main__.py`
+holds the commands `fetch`, `reference`, `aero-build`, `compare-build`, `sheet` and `tiles`.
 
 | Folder or file in `airmap/` | Role |
 |---|---|
-| `fetch/` | Downloads: `nats.py`, `os_open.py`, `osm.py`; checksums and disk-space guard in `common.py` |
-| `airac.py` | AIRAC cycle dates |
-| `settings.py` | Loads and checks `settings.yaml`; the declared list of settings |
-| `dimensions.py` | Paper sizes shared by the build and the drawing |
-| `render/sheet_edges.py` | Puts right what a sheet's edges cut: names airspace inside where no edge on the sheet carries its name; moves VRP boxes inside the frame |
-| `issues.py` | Collects the warnings about unfamiliar source data |
-| `aero/aixm.py`, `select.py`, `coast.py` | Read airspace, choose what is drawn, fix coast boundaries |
+| `fetch/` | Downloads: `nats.py`, `os_open.py`, `osm.py`; checksums, manifest and disk-space guard in `common.py` |
+| `airac.py`, `paths.py`, `dimensions.py` | AIRAC cycle dates; folder names; paper sizes shared by build and drawing |
+| `settings.py` | Loads and checks `settings.yaml`; the declared list of settings (a setting not read in code fails a test) |
+| `issues.py` | Collects the warnings about unfamiliar source data; which effects make a sheet INCOMPLETE |
+| **`aero/`** | **The aeronautical build** (section 4) |
+| `aero/build.py` | Runs the rest, writes `build/aero/aero.gpkg`, `report.md` and `report.json` |
+| `aero/aixm.py`, `select.py`, `coast.py` | Read airspace; choose what is drawn; fix "along the coast" boundaries |
 | `aero/enr22.py`, `enr55.py` | Read MATZs and sporting sites from the AIP pages |
-| `aero/aerodromes.py`, `obstacle_groups.py`, `gb.py` | Aerodrome merging; obstacle grouping, wind farms, cables; GB filter |
-| `aero/bands.py`, `vrp_place.py` | Airspace bands and label lines; VRP name wrapping and the positions the placer tries |
-| `aero/build.py` | Runs the above and writes the report |
-| `build/candidates.py`, `generalise.py`, `waters.py` | Ground map recipes, names |
+| `aero/aerodromes.py`, `obstacle_groups.py`, `gb.py` | Aerodrome merging; obstacle grouping, wind farms, cables; the GB filter |
+| `aero/sanity.py`, `shapes.py` | Whole-source checks (counts, boxes, units); airspace shapes against `reference/airspace_areas.json` |
+| `aero/bands.py`, `vrp_place.py` | Airspace bands, hatching and label lines; VRP name wrapping and trial positions |
+| **`build/`** | **The ground map** (section 5) |
+| `build/compare.py`, `area.py`, `gio.py` | Per-square and per-area build; sheet projection; file reading and writing |
+| `build/candidates.py`, `generalise.py`, `waters.py` | Ground map recipes (largest file; names describe phases); generalising; water names |
 | `build/terrain.py`, `landmarks.py`, `obstacles.py` | Relief and spot heights; OpenStreetMap features; obstacle reader |
-| `build/compare.py`, `area.py`, `gio.py` | Per-square build; sheet projection; file reading and writing |
-| `render/sheet.py` | Full sheet: graticule, notes, combined scale and check lines |
-| `render/chart_sheet.py` | Review sheet and QGIS project; the chart layers used by both sheets |
-| `render/style.py`, `aero_style.py`, `symbols/` | Styles and our symbol drawings |
-| `render/panels.py` | Layers and page items shared by the sheets: the ground map of an area, label and map items of a review page |
-| `web/` | Web tiles by latitude (`tiles.py`, `tilemath.py`); the viewer is in `deploy/web/` |
+| **`labels/`** | **The label placer** (design: [LABELS.md](LABELS.md)) |
+| `labels/run.py` | Runs the placer for a page; names airspace inside where no edge carries it |
+| `labels/kinds.py`, `candidates.py`, `formats.py` | The labels of each kind, the positions each may take, every text format |
+| `labels/scene.py`, `costmap.py`, `graticule.py`, `page.py`, `model.py` | What a label must keep off; the page in millimetres; the data structures |
+| `labels/solve.py`, `measure.py` | Choosing positions; measuring text with QGIS |
+| `labels/write.py`, `draw.py` | Writing the choice as layers QGIS draws, and their styles |
+| `labels/audit.py`, `qgis_check.py`, `check_pdf.py` | Checks after drawing: what QGIS dropped, did not draw, or printed outside its box |
+| **`render/`** | **Drawing** (section 7) |
+| `render/sheet.py` | Full sheet: graticule, notes, warnings, combined scale and check lines |
+| `render/sheet_edges.py` | What a sheet's edges cut: puts VRP boxes inside the frame, asks the placer for the sheet's names |
+| `render/chart_sheet.py`, `panels.py` | Review sheet and QGIS project; layers and page items the sheets share |
+| `render/style.py`, `aero_style.py`, `symbols/` | Styles for the ground map and for airspace; our symbol drawings (SVG) |
+| `web/` | Web tiles by latitude (`tiles.py`, `tilemath.py`); the viewer itself is in `deploy/web/` |
 | `reference/mapwarper.py` | Fetches and aligns the CAA chart squares |
 
-Outside it: `settings.yaml`, `reference/` (the comparison squares and MATZ exceptions), `docker/`, `fonts/`, `deploy/` (the web map's server), `spike/` (first trial,
-kept for reference).
+Outside `airmap/`:
+
+| Folder or file | What it is |
+|---|---|
+| `settings.yaml` | Colours, widths, sizes and clutter rules |
+| `reference/` | Hand-kept data: MATZ exceptions, coast boundaries checked, the airspace areas and VRP positions the build compares with, the review squares' list |
+| `tests/` | The automated tests |
+| `docker/`, `fonts/`, `bin/` | The toolchain image, bundled fonts, the launcher |
+| `deploy/` | The web map's server (Dokploy compose file, viewer) |
+| `docs/` | This page, DECISIONS, LABELS, WEB, QGIS, KNOWN_ISSUES; `docs/archive/` holds finished plans; the task B findings and the current fix plan |
+| `PLAN.md`, `HANDOVER.md` | The record of requirements and decisions (PLAN); where the last session stopped (HANDOVER) |
+| `spike/` | The first trial, kept for reference |
+| `data/`, `build/`, `one-off-data/` | Downloads and outputs; never committed. `build/README` does not exist yet: the current outputs are listed in HANDOVER |
 
 ## 9. What is tested
 
-170 automated tests, all passing.
+367 automated tests, all passing (`bin/airmap --sh "QT_QPA_PLATFORM=offscreen python3 -m pytest -q tests"`).
 
 | Well covered | Thin or not covered |
 |---|---|
 | Reading airspace, including the five ways the data can mislead | The appearance of anything: judged only by your reviews |
 | MATZ shapes and exceptions; ENR 5.5 sites and winch altitudes | Relief tints and contours: no tests (spot height selection has some) |
 | Coast boundary walking; vertical limits and labels; warnings on bad data | The full builds from download to PDF: run by hand |
-| Airspace banding and label lines | Positions on the printed page (checked once, in the first trial) |
+| Airspace banding and label lines; the placer's kinds, solver and warnings; tiles and tile blocks | Positions on the printed page (checked by `check_pdf` and by eye) |
 | Aerodrome merging, obstacle grouping, wind farms, cables | Printing at true size on your printer (still to be measured) |
-| Choosing the right AIRAC download | Rebuilding on a new AIRAC cycle (not yet tried) |
+| Choosing the right AIRAC download; every safety check has a test, and damaged copies of the data were built by hand in four review runs | Rebuilding on a new AIRAC cycle (not yet tried) |
 
 Many tests use the real 2026-11-26 data and expect its counts and features, so some may need
 updating when the cycle changes.
@@ -255,7 +291,7 @@ updating when the cycle changes.
 ## 10. Weaknesses and debts
 
 - **The full sheet is new.** The ground map is rebuilt for each sheet (a few minutes for A4),
-  and only a few areas have been looked at.
+  and only the Solent and Farnborough have been looked at. A national build has not been timed.
 - **Review history shows in the code:** some names describe phases rather than purpose (`candidate_a` and `candidate_d` in `build/candidates.py`, `ROUND` in `chart_sheet.py`, `compare-build`). Worth tidying before the whole-codebase review.
 - **Generalisation is simple.** No displacement of roads from railways or coast, as a
   cartographer would do.
