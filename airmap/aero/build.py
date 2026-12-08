@@ -186,14 +186,14 @@ def _cas_or_unknown(a, issues):
         flag(issues, S.SelectionError(f"{a.name}: limits not understood "
                                       f"({_short(a.lower)}-{_short(a.upper)})"),
              "AIXM", a.name, "drawn as an unknown area over the airspace below it; "
-                             "its limits are not known: LIMITS MAY BE WRONG")
+                             "LIMITS MAY BE WRONG (not known)")
         return S.UNCLASSIFIED
     classes = _label_classes(a)
     if not classes or not set(classes) <= CHART_CLASSES:
         flag(issues, S.SelectionError(f"{a.name}: class {','.join(classes) or 'none'} "
                                       "not expected for controlled airspace"),
              "AIXM", a.name, "drawn as an unknown area over the airspace below it; "
-                             "its class is not known: CLASS MAY BE WRONG")
+                             "CLASS MAY BE WRONG (not known)")
         return S.UNCLASSIFIED
     return S.CAS
 
@@ -229,7 +229,7 @@ def airspace_layer(report, issues=None, reference=None):
         bad = S.limits_problem(a)
         if bad:
             flag(local, S.SelectionError(bad), "AIXM", a.name,
-                 "drawn as an unknown area: its limits do not make sense: LIMITS MAY BE WRONG")
+                 "drawn as an unknown area: LIMITS MAY BE WRONG (they do not make sense)")
         long_arcs += sum(1 for s in a.segments or () if s.kind == "arc"
                          and abs(s.end - s.start) > 180)
         if a.segments is None:

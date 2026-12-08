@@ -466,3 +466,14 @@ def test_effects_that_say_a_limit_or_altitude_may_be_wrong_are_alarms(monkeypatc
     # limits that do not make sense
     _, issues = _layer(monkeypatch, _with(solent, lower=solent.upper, upper=solent.lower))
     assert all(incomplete(i.effect) for i in issues.items)
+
+
+def test_limits_that_make_no_sense_and_a_changed_limit_say_both(monkeypatch, solent):
+    """SAFETY_FIXES_4 fix 10: an airspace drawn as an unknown area, whose limits also differ from
+    the cycle checked, says it is an unknown area (and the changed limits), not only the second."""
+    rows, issues = _layer(monkeypatch, _with(solent, lower=solent.upper, upper=solent.lower))
+    (i,) = issues.items
+    assert "unknown area" in i.effect and "limits now published" in i.effect
+    assert "drawn as an unknown area: LIMITS MAY BE WRONG" in i.effect
+    assert "at or above" in i.problem and "cycle checked" in i.problem
+    assert incomplete(i.effect)
