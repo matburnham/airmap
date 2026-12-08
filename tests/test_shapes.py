@@ -176,3 +176,24 @@ def test_a_recorded_airspace_removed_from_the_parse_is_named(monkeypatch, lee, s
     _, issues, _ = _layer(monkeypatch, lee, reference=ref)
     (i,) = issues.items
     assert i.item == "SOLENT CTA 2" and "not drawn now" in i.problem and incomplete(i.effect)
+
+
+# ---- limits against the record (SAFETY_FIXES_3 fix 13)
+
+def test_a_limit_changed_since_the_checked_cycle_is_named(monkeypatch, solent):
+    _, issues, _ = _layer(monkeypatch, _with(solent, lower=aixm.Limit(2500, "FT", "MSL")),
+                          reference=_only(solent))
+    (i,) = [i for i in issues.items if "SOLENT CTA 2" in i.item]
+    assert "limits 2500-" in i.problem and "LIMITS MAY BE WRONG" in i.effect and incomplete(i.effect)
+
+
+def test_an_airspace_with_its_recorded_limits_is_not_named(monkeypatch, solent):
+    _, issues, _ = _layer(monkeypatch, solent)
+    assert not issues.items
+
+
+def test_a_flight_level_in_feet_gets_both_warnings_in_one_item(monkeypatch):
+    cta = next(a for a in aixm.parse() if a.name.strip() == "PORTSMOUTH CTA 6")
+    _, issues, _ = _layer(monkeypatch, _with(cta, lower=aixm.Limit(55, "FT", "MSL")))
+    (i,) = issues.items
+    assert "flight level written in feet" in i.problem and "limits 55-" in i.problem

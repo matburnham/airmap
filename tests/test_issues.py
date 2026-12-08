@@ -38,14 +38,15 @@ def test_new_kind_of_airspace_is_drawn_as_unclassified(monkeypatch, solent):
 def test_limit_above_ground_is_labelled_agl_and_reported(monkeypatch, solent):
     rows, issues = _layer(monkeypatch, _with(solent, lower=aixm.Limit(700, "FT", "SFC")))
     assert rows[0][0]["label"] == "D 700' AGL-5500'"
-    assert "AGL" in issues.items[0].effect
+    # fix 13 joins the limits-changed item to this one; the more serious effect is shown
+    assert "AGL" in issues.items[0].problem or "AGL" in issues.items[0].effect
 
 
 def test_unknown_limit_unit_is_drawn_with_a_query(monkeypatch, solent):
     rows, issues = _layer(monkeypatch, _with(solent, lower=aixm.Limit(0, "?", "?")))
     assert rows[0][0]["layer"] == S.UNCLASSIFIED      # never stands in for the surface
     assert rows[0][0]["label"] == "? SOLENT CTA 2 ?-5500"
-    assert any("not known" in i.effect for i in issues.items)   # (one line per item: fix 4)
+    assert any("not known" in i.effect or "LIMITS MAY BE WRONG" in i.effect for i in issues.items)
 
 
 def test_unknown_base_does_not_hide_an_atz(monkeypatch, solent):
@@ -285,7 +286,7 @@ def test_limits_exchanged_are_drawn_unclassified_and_warned(monkeypatch, solent)
     ((attrs, _),) = rows                     # an airspace "above the chart" was dropped before
     assert attrs["layer"] == S.UNCLASSIFIED and attrs["label"].startswith("? SOLENT CTA 2")
     (i,) = issues.items
-    assert "limits do not make sense" in i.effect and "at or above" in i.problem
+    assert "LIMITS MAY BE WRONG" in i.effect and "at or above" in i.problem
 
 
 def test_fl_written_as_feet_is_unclassified_and_does_not_hide_an_atz(monkeypatch):

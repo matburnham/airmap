@@ -384,6 +384,12 @@ def _check_record(deferred, rows, areas, checked, issues):
                               f"to {m:.0f} m from the cycle checked on {checked}",
                               "SHAPE MAY BE WRONG: compare with the AIP",
                               shapes.union(bounds, then_box))
+            if "lower" in then and "upper" in then and (attrs["lower"], attrs["upper"]) \
+                    != (then["lower"], then["upper"]):
+                local.add("AIXM", attrs["name"], f"limits {attrs['lower']}-{attrs['upper']}, "
+                          f"{then['lower']}-{then['upper']} in the cycle checked on {checked}",
+                          "drawn with the limits now published: LIMITS MAY BE WRONG; compare "
+                          "with the AIP", bounds)
         local.release(issues, bounds)
     if by_name:
         issues.add("AIXM", "airspace identifiers", f"{by_name} airspaces matched by name: their "

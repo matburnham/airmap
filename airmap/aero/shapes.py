@@ -68,7 +68,7 @@ def record(log=print):
                            "checked": CHECKED, "areas": {}})
     areas = {}
     for a, poly in rows:
-        areas[a["uuid"]] = {"name": a["name"], "type": a["type"], "lower": a["lower"], "ident": a["ident"], "km2": round(aixm.geodesic_area_km2(poly), 3),
+        areas[a["uuid"]] = {"name": a["name"], "type": a["type"], "lower": a["lower"], "ident": a["ident"], "upper": a["upper"], "km2": round(aixm.geodesic_area_km2(poly), 3),
                             "bbox": [round(v, 5) for v in poly.bounds]}
     FILE.write_text(json.dumps({"note": "Re-record with python3 -m airmap.aero.shapes record when a new cycle has been "
                                  "checked against the AIP (see airmap/aero/shapes.py)",
