@@ -3,7 +3,7 @@ silently (organiser, 2026-12-05)."""
 import pytest
 import yaml
 
-from airmap.aero import aixm, enr22, enr55
+from airmap.aero import aixm, enr22, enr55, shapes
 from airmap.aero import build as B
 from airmap.aero import select as S
 from airmap.issues import Issues
@@ -21,7 +21,9 @@ def _with(a, **changes):
 def _layer(monkeypatch, *airspaces):
     monkeypatch.setattr(aixm, "parse", lambda *a, **k: iter(airspaces))
     issues = Issues()
-    return B.airspace_layer({}, issues), issues
+    ref = shapes.load()      # the record, kept to the airspace drawn here
+    ref = {**ref, "areas": {a.uuid: ref["areas"][a.uuid] for a in airspaces if a.uuid in ref["areas"]}}
+    return B.airspace_layer({}, issues, reference=ref), issues
 
 
 def test_new_kind_of_airspace_is_drawn_as_unclassified(monkeypatch, solent):
@@ -97,6 +99,12 @@ def test_unreadable_geometry_is_listed_as_not_drawn(monkeypatch):
     assert bad.problems[0].effect.startswith("NOT DRAWN") and bad.bbox is not None
 
 
+def _shape_items(issues):
+    """The warnings about an airspace's own data (not the record's 'not drawn now', which a
+    test that parses one airspace always gets for the others recorded)."""
+    return [i for i in issues.items if "not drawn now" not in i.problem]
+
+
 def test_unreadable_shape_is_warned_only_where_it_would_be_drawn(monkeypatch, solent):
     from airmap.issues import Pending
     lost = Pending()
@@ -104,16 +112,17 @@ def test_unreadable_shape_is_warned_only_where_it_would_be_drawn(monkeypatch, so
     runway = _with(solent, type="R", local_type="RPZ", segments=None,
                    bbox=(-1.5, 50.8, -1.4, 50.9), problems=lost.items)
     rows, issues = _layer(monkeypatch, runway)       # a drone zone: never on the chart
-    assert not rows and not issues.items
+    assert not rows and not _shape_items(issues)
     # the same fault in a CTA is a warning, placed by the vertices that could be read
     cta = _with(solent, segments=None, bbox=(-1.5, 50.8, -1.4, 50.9), problems=lost.items)
     rows, issues = _layer(monkeypatch, cta)
-    (i,) = issues.items
-    assert not rows and i.effect.startswith("NOT DRAWN") and i.bbox == (-1.5, 50.8, -1.4, 50.9)
+    (i,) = issues.items       # joined with the record's "not drawn now" for the same airspace
+    assert not rows and i.effect.startswith("NOT DRAWN") and "spline" in i.problem
+    assert i.bbox[0] <= -1.5 and i.bbox[1] <= 50.8 and i.bbox[2] >= -1.4 and i.bbox[3] >= 50.9
     # a limit that makes it unreadable and wholly above the chart limit: no warning
     high = _with(cta, lower=aixm.Limit(300, "FL", "STD"), upper=aixm.Limit(400, "FL", "STD"))
     rows, issues = _layer(monkeypatch, high)
-    assert not issues.items
+    assert not _shape_items(issues)
 
 
 def _overrides(tmp_path, monkeypatch, change):

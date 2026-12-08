@@ -113,9 +113,11 @@ difference from the 2026-11-26 counts is a warning on every sheet, until `airmap
 value the style does not know in the "unknown" colour, because QGIS would otherwise draw nothing.
 
 A changed *shape* warns too (`airmap/aero/shapes.py`): an outline repaired by dropping 0.05 km² or more;
-an area that differs from the cycle checked on 2026-11-26 by over 2% and 0.5 km²
-(`reference/airspace_areas.json`); and a different number of arcs sweeping over 180° (an arc's direction
-comes only from how its angles are written). The areas file is re-recorded, like `EXPECTED`, when a new
+an area that differs from the cycle checked on 2026-11-26 by over 2% and 0.5 km², or an edge of its bounds that
+moved more than 250 m (`reference/airspace_areas.json`: each airspace is found by its identifier, else by type,
+name, base and designator; one in neither is warned "not in the cycle checked", and a recorded one no longer
+drawn "MAY BE MISSING"); and a different number of arcs sweeping over 180° (an arc's direction
+comes only from how its angles are written). What it does not see: a change inside the bounds that keeps the area within 2%. The areas file is re-recorded, like `EXPECTED`, when a new
 cycle has been checked: `python3 -m airmap.aero.shapes record`. Until then a cycle's real changes warn on
 every sheet that reaches them.
 

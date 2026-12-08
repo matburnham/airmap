@@ -215,7 +215,7 @@ def airspace_layer(report, issues=None, reference=None):
         raise sanity.SourceError("reference/airspace_areas.json is missing or unreadable: "
                                  "airspace shapes cannot be checked")
     areas = reference["areas"]
-    unrecorded, long_arcs = 0, 0
+    deferred, long_arcs = [], 0
     for a in aixm.parse(issues=issues):
         # What is wrong with this airspace is told only if it reaches a chart: not for
         # airspace never drawn, outside GB or above the chart limit (SAFETY_FIXES 4a).
@@ -285,25 +285,6 @@ def airspace_layer(report, issues=None, reference=None):
                                          f"({a.lower.text}-{a.upper.text})"),
                  "AIXM", a.name, "drawn with 'AGL' in its label")
         bounds = poly.bounds
-        if local is not None:
-            then = areas.get(a.uuid)
-            if then is None:
-                unrecorded += 1
-            else:
-                now = aixm.geodesic_area_km2(poly)
-                if shapes.changed(now, then["km2"]):
-                    local.add("AIXM", a.name, f"area {now:.1f} km², {then['km2']:.1f} km² in the "
-                              f"cycle checked on {reference['checked']}",
-                              "SHAPE MAY BE WRONG: compare with the AIP",
-                              shapes.union(bounds, then["bbox"]) if then.get("bbox") else None)
-                if then.get("bbox"):
-                    m = shapes.moved_m(bounds, then["bbox"])
-                    if m > shapes.MOVED_M:
-                        local.add("AIXM", a.name, f"outline moved: its bounds differ by up to "
-                                  f"{m:.0f} m from the cycle checked on {reference['checked']}",
-                                  "SHAPE MAY BE WRONG: compare with the AIP",
-                                  shapes.union(bounds, then["bbox"]))
-            local.release(issues, bounds)
         if gb.region(*poly.representative_point().coords[0]):
             reaching.append(f"{a.name.strip()} ({_short(a.lower)}-{_short(a.upper)})")
         h24 = S.see_above_h24(a)
@@ -330,6 +311,8 @@ def airspace_layer(report, issues=None, reference=None):
                                                 (S.DANGER, S.RESTRICTED, S.PROHIBITED)
                                                 else ("", False))
         rows.append([attrs, poly])
+        if local is not None:
+            deferred.append((attrs, poly, bounds, local))
         if lyr == S.CAS:
             all_cas.append((attrs, poly))
         if lyr == S.ATZ:
@@ -337,9 +320,8 @@ def airspace_layer(report, issues=None, reference=None):
     extent.finish()
     report["airspace_selected"] = {str(k): v for k, v in selected.items()}
     report["long_arcs"] = long_arcs
-    if issues is not None and unrecorded:
-        issues.add("AIXM", "airspace areas", f"{unrecorded} airspaces not in the cycle checked on "
-                   f"{reference['checked']}", "drawn; compare with the AIP")
+    if issues is not None:
+        _check_record(deferred, rows, areas, reference.get("checked"), issues)
     # ATZs wholly within controlled airspace are not shown (2.4).
     hidden = []
     for attrs, poly in atz:
@@ -363,6 +345,54 @@ def airspace_layer(report, issues=None, reference=None):
                   for c in coast_cases],
     }
     return [(a, p) for a, p in rows]
+
+
+def _check_record(deferred, rows, areas, checked, issues):
+    """Compare each drawn airspace with the record of the cycle checked against the AIP
+    (airmap/aero/shapes.py): by uuid, else by (type, name, base, ident) when exactly one recorded
+    airspace of that key was not drawn by its uuid. Also names recorded airspace that is no
+    longer drawn. Each airspace's own problems are released here, at its bounds."""
+    drawn = {attrs["uuid"] for attrs, *_ in deferred} | {a["uuid"] for a, _ in rows}
+    free = {}
+    for u, e in areas.items():
+        if u not in drawn and e.get("type") is not None:
+            free.setdefault((e["type"], e["name"], e.get("lower"), e.get("ident")), []).append(u)
+    claimed, by_name = set(), 0
+    for attrs, poly, bounds, local in deferred:
+        then, u = areas.get(attrs["uuid"]), attrs["uuid"]
+        if then is None:
+            found = free.get((attrs["type"], attrs["name"], attrs["lower"], attrs["ident"]), [])
+            if len(found) == 1 and found[0] not in claimed:
+                u = found[0]
+                claimed.add(u)
+                then, by_name = areas[u], by_name + 1
+            else:
+                local.add("AIXM", attrs["name"], f"not in the cycle checked on {checked}",
+                          "SHAPE AND LIMITS MAY BE WRONG: compare with the AIP", bounds)
+        if then is not None:
+            now = aixm.geodesic_area_km2(poly)
+            then_box = then.get("bbox")
+            if shapes.changed(now, then["km2"]):
+                local.add("AIXM", attrs["name"], f"area {now:.1f} km², {then['km2']:.1f} km² in "
+                          f"the cycle checked on {checked}",
+                          "SHAPE MAY BE WRONG: compare with the AIP",
+                          shapes.union(bounds, then_box) if then_box else None)
+            if then_box:
+                m = shapes.moved_m(bounds, then_box)
+                if m > shapes.MOVED_M:
+                    local.add("AIXM", attrs["name"], f"outline moved: its bounds differ by up "
+                              f"to {m:.0f} m from the cycle checked on {checked}",
+                              "SHAPE MAY BE WRONG: compare with the AIP",
+                              shapes.union(bounds, then_box))
+        local.release(issues, bounds)
+    if by_name:
+        issues.add("AIXM", "airspace identifiers", f"{by_name} airspaces matched by name: their "
+                   f"identifiers differ from the cycle checked on {checked}", "checked by name")
+    matched = drawn | claimed
+    for u, e in areas.items():
+        if u not in matched:
+            issues.add("AIXM", e["name"], f"drawn in the cycle checked on {checked}, not drawn now",
+                       "MAY BE MISSING: compare with the AIP", tuple(e["bbox"]) if e.get("bbox") else None)
 
 
 def site_rings(rows):

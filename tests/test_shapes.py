@@ -7,7 +7,7 @@ import pytest
 
 from airmap.aero import aixm, sanity, shapes
 from airmap.aero import build as B
-from airmap.issues import Issues
+from airmap.issues import Issues, incomplete
 
 
 def _get(name):
@@ -31,8 +31,17 @@ def _with(a, **changes):
 def _layer(monkeypatch, *airspaces, reference=None):
     monkeypatch.setattr(aixm, "parse", lambda *a, **k: iter(airspaces))
     issues, report = Issues(), {}
+    if reference is None:       # the record, kept to the airspace drawn here
+        reference = shapes.load()
+        reference = {**reference, "areas": {a.uuid: reference["areas"][a.uuid]
+                                            for a in airspaces if a.uuid in reference["areas"]}}
     rows = B.airspace_layer(report, issues, reference=reference)
     return rows, issues, report
+
+
+def _only(*airspaces):
+    ref = shapes.load()
+    return {**ref, "areas": {a.uuid: ref["areas"][a.uuid] for a in airspaces}}
 
 
 def _wrong(issues, name):
@@ -66,14 +75,6 @@ def test_a_tiny_repair_does_not_warn(monkeypatch):
     _, issues, report = _layer(monkeypatch, *sho)
     assert report["airspace"]["repaired_polygons"]
     assert not any("crosses itself" in i.problem for i in issues.items)
-
-
-def test_an_airspace_not_in_the_checked_cycle_gives_one_source_wide_line(monkeypatch, lee):
-    ref = {"checked": "2020-01-01", "areas": {"other": {"name": "x", "km2": 1.0}}}
-    _, issues, _ = _layer(monkeypatch, lee, reference=ref)
-    (i,) = issues.items
-    assert i.problem == "1 airspaces not in the cycle checked on 2020-01-01"
-    assert i.bbox is None and i.effect == "drawn; compare with the AIP"
 
 
 def test_an_area_against_the_checked_cycle(monkeypatch, lee):
@@ -116,6 +117,7 @@ def test_a_missing_file_stops_the_build(monkeypatch):
 
 def _ref_with_bbox_moved(lee, dlon):
     ref = copy.deepcopy(shapes.load())
+    ref["areas"] = {lee.uuid: ref["areas"][lee.uuid]}
     b = ref["areas"][lee.uuid]["bbox"]
     ref["areas"][lee.uuid]["bbox"] = [b[0] + dlon, b[1], b[2] + dlon, b[3]]
     return ref
@@ -125,12 +127,52 @@ def test_an_airspace_moved_whole_warns_with_both_places(monkeypatch, lee):
     _, issues, _ = _layer(monkeypatch, lee, reference=_ref_with_bbox_moved(lee, -0.03))   # ~2 km
     (i,) = _wrong(issues, "LEE-ON-SOLENT ATZ")
     assert "outline moved" in i.problem and "m from the cycle checked" in i.problem
-    now = next(p for _, p in _layer(monkeypatch, lee, reference=shapes.load())[0]).bounds
+    now = next(p for _, p in _layer(monkeypatch, lee)[0]).bounds
     assert i.bbox[0] < now[0] - 0.02 and i.bbox[2] >= now[2]       # covers both places
 
 
 def test_a_small_move_or_none_does_not_warn(monkeypatch, lee):
     _, issues, _ = _layer(monkeypatch, lee, reference=_ref_with_bbox_moved(lee, 0.0028))   # ~200 m
     assert not issues.items
-    _, issues, _ = _layer(monkeypatch, lee, reference=shapes.load())
+    _, issues, _ = _layer(monkeypatch, lee)
     assert not issues.items
+
+
+# ---- by name, and airspace no longer drawn (SAFETY_FIXES_3 fix 11)
+
+def _renamed_uuid(a):
+    return _with(a, uuid="00000000-new-uuid")
+
+
+def test_a_new_uuid_with_the_shape_untouched_is_matched_by_name(monkeypatch, lee):
+    _, issues, _ = _layer(monkeypatch, _renamed_uuid(lee),
+                          reference=_only(lee))
+    (i,) = issues.items
+    assert i.problem.startswith("1 airspaces matched by name") and i.bbox is None
+    assert i.effect == "checked by name" and not incomplete(i.effect)
+
+
+def test_a_new_uuid_with_an_arc_reversed_is_named_for_its_area(monkeypatch, lee):
+    segs = copy.deepcopy(lee.segments)
+    arc = next(s for s in segs if s.kind == "arc" and s.end < 0)
+    arc.end %= 360
+    _, issues, _ = _layer(monkeypatch, _with(_renamed_uuid(lee), segments=segs),
+                          reference=_only(lee))
+    assert _wrong(issues, "LEE-ON-SOLENT ATZ")
+
+
+def test_a_new_name_and_uuid_is_not_in_the_cycle_and_incomplete(monkeypatch, lee):
+    _, issues, _ = _layer(monkeypatch, _with(_renamed_uuid(lee), name="BRAND NEW ATZ"),
+                          reference=_only(lee))
+    (new,) = [i for i in issues.items if i.item == "BRAND NEW ATZ"]
+    assert "not in the cycle checked on" in new.problem and incomplete(new.effect)
+    (gone,) = [i for i in issues.items if i.item == "LEE-ON-SOLENT ATZ"]
+    assert "not drawn now" in gone.problem and "MAY BE MISSING" in gone.effect
+    assert gone.bbox == tuple(shapes.load()["areas"][lee.uuid]["bbox"])
+
+
+def test_a_recorded_airspace_removed_from_the_parse_is_named(monkeypatch, lee, solent):
+    ref = {**shapes.load(), "areas": {u: shapes.load()["areas"][u] for u in (lee.uuid, solent.uuid)}}
+    _, issues, _ = _layer(monkeypatch, lee, reference=ref)
+    (i,) = issues.items
+    assert i.item == "SOLENT CTA 2" and "not drawn now" in i.problem and incomplete(i.effect)

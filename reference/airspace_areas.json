@@ -4,6 +4,9 @@
 "areas": {
 "0008011c-93b4-4812-ae82-81f01dbb21c4": {
 "name": "EDINBURGH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPH006",
 "km2": 67.332,
 "bbox": [
 -3.44661,
@@ -14,6 +17,9 @@
 },
 "008e3bc1-e1f2-4e0f-8717-0a0448b1acdf": {
 "name": "PERRANPORTH PARACHUTE SITE, CORNWALL",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE029",
 "km2": 24.24,
 "bbox": [
 -5.21652,
@@ -24,6 +30,9 @@
 },
 "0096339c-b274-433c-9762-befd28f3be64": {
 "name": "FALMOUTH BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D006C",
 "km2": 162.496,
 "bbox": [
 -5.2,
@@ -34,6 +43,9 @@
 },
 "00d241ff-92ba-4080-80bc-9cfdda387639": {
 "name": "IMBER",
+"type": "D",
+"lower": "SFC",
+"ident": "D123",
 "km2": 163.189,
 "bbox": [
 -2.19694,
@@ -44,6 +56,9 @@
 },
 "00d35276-3722-4136-b61e-a3cbefb3af63": {
 "name": "CHANNEL ISLANDS CTR NORTH",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGJJ001",
 "km2": 668.787,
 "bbox": [
 -3.0,
@@ -54,6 +69,9 @@
 },
 "00e1bf88-9cea-42b5-8926-1ad34540d9da": {
 "name": "PREDANNACK CORRIDOR",
+"type": "D",
+"lower": "SFC",
+"ident": "D005B",
 "km2": 121.338,
 "bbox": [
 -5.37833,
@@ -64,6 +82,9 @@
 },
 "011e2d50-33ba-4960-8e63-938c0e115e15": {
 "name": "MARHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGYM001",
 "km2": 67.332,
 "bbox": [
 0.48215,
@@ -74,6 +95,9 @@
 },
 "02009984-ff7d-4eb5-8634-9fa5c8e98990": {
 "name": "WITTERING ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGXT001",
 "km2": 67.332,
 "bbox": [
 -0.54426,
@@ -84,6 +108,9 @@
 },
 "02109b37-39eb-4d73-a184-26c57b1b65c3": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701X",
 "km2": 2083.131,
 "bbox": [
 -13.0,
@@ -94,6 +121,9 @@
 },
 "0222654f-2048-4a6e-98a4-1bb40a972bca": {
 "name": "ISLE OF MAN CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGNS001",
 "km2": 1580.348,
 "bbox": [
 -5.11132,
@@ -104,6 +134,9 @@
 },
 "0252d02f-6e89-40ef-afac-d6af752bc35a": {
 "name": "DRURIDGE BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D513B",
 "km2": 4611.499,
 "bbox": [
 -1.26194,
@@ -114,6 +147,9 @@
 },
 "028ae049-4d1e-48eb-a73a-3720c271d7a7": {
 "name": "EAST MIDLANDS CTA 12",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGNX014",
 "km2": 49.265,
 "bbox": [
 -1.76194,
@@ -124,6 +160,9 @@
 },
 "0325b876-aa50-499d-a113-a642781a4826": {
 "name": "FARNBOROUGH CTA 8",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGLF008",
 "km2": 297.782,
 "bbox": [
 -1.13806,
@@ -134,6 +173,9 @@
 },
 "034a0310-7db7-4e07-abd5-5bb9696ceae3": {
 "name": "KENNEL FARM HANGGLIDER SITE, WARLINGHAM, SURREY",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG014",
 "km2": 43.093,
 "bbox": [
 -0.09451,
@@ -144,6 +186,9 @@
 },
 "03b0e0bc-6205-4655-8c5a-4332e31365ec": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701I",
 "km2": 4735.972,
 "bbox": [
 -10.0,
@@ -154,6 +199,9 @@
 },
 "0405c12c-896d-4874-b2be-576208d62302": {
 "name": "SOUTH WEST COMPLEX",
+"type": "D",
+"lower": "FL50",
+"ident": "D064A",
 "km2": 11320.14,
 "bbox": [
 -7.86869,
@@ -164,6 +212,9 @@
 },
 "0429b485-7b4e-4eae-b2a4-85be8c0d04d0": {
 "name": "PORTLAND",
+"type": "D",
+"lower": "SFC",
+"ident": "D014",
 "km2": 160.739,
 "bbox": [
 -2.75,
@@ -174,6 +225,9 @@
 },
 "04549eb9-f84b-4072-b45a-9ae337f01c65": {
 "name": "STRANGFORD CTA 2",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGSTRANG2",
 "km2": 451.836,
 "bbox": [
 -5.626,
@@ -184,6 +238,9 @@
 },
 "046b8362-4666-41a1-8c84-ac9fa46ab397": {
 "name": "CHANNEL ISLANDS CTR SOUTH",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGJJ002",
 "km2": 7749.063,
 "bbox": [
 -3.0,
@@ -194,6 +251,9 @@
 },
 "04fab92b-e4cf-4280-87c8-25af74b28f23": {
 "name": "MANCHESTER CTA 3",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGCC004",
 "km2": 378.809,
 "bbox": [
 -2.08306,
@@ -204,6 +264,9 @@
 },
 "05200791-73be-4cae-be26-c4f062602359": {
 "name": "LUCE BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D403A",
 "km2": 20.292,
 "bbox": [
 -4.94806,
@@ -214,6 +277,9 @@
 },
 "055fe92b-8ef1-4535-b4ac-12e8561a460e": {
 "name": "LYDD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGMD001",
 "km2": 43.093,
 "bbox": [
 0.8863,
@@ -224,6 +290,9 @@
 },
 "06493ffe-93aa-4485-9ff7-bcc70d404be3": {
 "name": "CARDIFF CTA 6",
+"type": "CTA",
+"lower": "4000",
+"ident": "EGFF007",
 "km2": 597.004,
 "bbox": [
 -3.53462,
@@ -234,6 +303,9 @@
 },
 "066bf039-2936-4c5a-b5a4-09823a00096d": {
 "name": "STANFORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D208",
 "km2": 114.202,
 "bbox": [
 0.65,
@@ -244,6 +316,9 @@
 },
 "068bb27d-5831-44bb-b9b2-7516eee91ee8": {
 "name": "NORTH WEST TRANSIT CORRIDOR",
+"type": "R",
+"lower": "SFC",
+"ident": "R323",
 "km2": 313.577,
 "bbox": [
 -2.68972,
@@ -254,6 +329,9 @@
 },
 "06c1dc14-27fa-4d56-9245-bd541693db3d": {
 "name": "TEESSIDE INTERNATIONAL CTA 3",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGNV002",
 "km2": 70.728,
 "bbox": [
 -1.31917,
@@ -264,6 +342,9 @@
 },
 "06eaeb48-9737-42b2-bff3-33f6738e6c33": {
 "name": "LONDON CTR TMZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGLL003",
 "km2": 1207.57,
 "bbox": [
 -0.77343,
@@ -274,6 +355,9 @@
 },
 "072f2c55-cf0a-4f97-b488-c79ee403edbe": {
 "name": "CAPE WRATH (SOUTH EAST)",
+"type": "D",
+"lower": "SFC",
+"ident": "D802",
 "km2": 663.596,
 "bbox": [
 -5.0,
@@ -284,6 +368,9 @@
 },
 "074431d9-7cc5-422c-ad91-1a86ef0700e7": {
 "name": "ABERDEEN CTA 3",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGPD004",
 "km2": 355.01,
 "bbox": [
 -2.66933,
@@ -294,6 +381,9 @@
 },
 "081625a9-8246-4e0e-8242-d6ce9b61f868": {
 "name": "BARROW IN FURNESS",
+"type": "R",
+"lower": "SFC",
+"ident": "R445",
 "km2": 2.693,
 "bbox": [
 -3.25027,
@@ -304,6 +394,9 @@
 },
 "08bcfe49-7ded-4d14-8f79-b88c09f08cb4": {
 "name": "SOLENT CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGSOLENT1",
 "km2": 18.772,
 "bbox": [
 -1.45611,
@@ -314,6 +407,9 @@
 },
 "0992f262-c6c6-48f6-86fc-22b43c4900c9": {
 "name": "MENDLESHAM HANGGLIDER SITE, SUFFOLK",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG020",
 "km2": 43.093,
 "bbox": [
 1.07051,
@@ -324,6 +420,9 @@
 },
 "0b0d1f7e-9aaa-48e1-95d9-6763a8a29b44": {
 "name": "SHOREHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGKA001",
 "km2": 43.093,
 "bbox": [
 -0.3498,
@@ -334,6 +433,9 @@
 },
 "0bb95b73-1c08-44d6-b597-5255d0f6caad": {
 "name": "ISLE OF MAN CTA 4",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGNS005",
 "km2": 118.484,
 "bbox": [
 -4.34111,
@@ -344,6 +446,9 @@
 },
 "0c47e326-fcca-43c9-b613-5c64ae21c580": {
 "name": "VALLEY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGOV001",
 "km2": 67.332,
 "bbox": [
 -4.60469,
@@ -354,6 +459,9 @@
 },
 "0cc24466-2be6-4488-9267-1a368e2918bb": {
 "name": "TREVOSE HEAD",
+"type": "D",
+"lower": "SFC",
+"ident": "D001",
 "km2": 789.353,
 "bbox": [
 -5.65,
@@ -364,6 +472,9 @@
 },
 "0cdd8060-bd86-4a0f-87fc-fd57724a8958": {
 "name": "FRANKLAND/DURHAM",
+"type": "R",
+"lower": "SFC",
+"ident": "R432",
 "km2": 71.409,
 "bbox": [
 -1.62699,
@@ -374,6 +485,9 @@
 },
 "0ce85a59-c6e8-4dcb-ab91-db2a0e04c970": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "2000",
+"ident": "D217H",
 "km2": 103.469,
 "bbox": [
 -4.26443,
@@ -384,6 +498,9 @@
 },
 "0e3c45bc-e376-4ceb-953b-ee4822a79b7d": {
 "name": "MANCHESTER CTA 1",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGCC008",
 "km2": 172.454,
 "bbox": [
 -3.05278,
@@ -394,6 +511,9 @@
 },
 "0e8afb72-cfb5-4c43-8790-830073fd85bb": {
 "name": "CHANNEL ISLANDS CTA 2",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGJJ004",
 "km2": 230.322,
 "bbox": [
 -2.0,
@@ -404,6 +524,9 @@
 },
 "0eb0b4ca-2c46-4c3f-98ef-b3072fba2ab5": {
 "name": "BIRMINGHAM CTA 3",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGBB004",
 "km2": 177.27,
 "bbox": [
 -2.13,
@@ -414,6 +537,9 @@
 },
 "0eb4ef3a-38ab-4145-8367-b985d07043e2": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701F",
 "km2": 13491.721,
 "bbox": [
 -10.0,
@@ -424,6 +550,9 @@
 },
 "0f4c4d18-20ac-494c-95bc-773bf0210c17": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701T",
 "km2": 11230.887,
 "bbox": [
 -12.0,
@@ -434,6 +563,9 @@
 },
 "0f98b958-2d23-40a9-b156-18437fea928d": {
 "name": "BRISTOL CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGGD001",
 "km2": 269.329,
 "bbox": [
 -2.8521,
@@ -444,6 +576,9 @@
 },
 "0fdbc6bc-130e-4e47-b052-7ba4c73abc65": {
 "name": "LONDON LUTON CTA 5",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGGW006",
 "km2": 199.499,
 "bbox": [
 -0.64111,
@@ -454,6 +589,9 @@
 },
 "1024147e-01e5-41fe-8a0e-9504c1c2dd93": {
 "name": "THE SPECIFIED AREA",
+"type": "R",
+"lower": "SFC",
+"ident": "R160",
 "km2": 217.604,
 "bbox": [
 -0.28617,
@@ -464,6 +602,9 @@
 },
 "10282890-93fc-4e3c-b37d-f75775a35036": {
 "name": "PLYMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D004",
 "km2": 763.619,
 "bbox": [
 -3.82,
@@ -474,6 +615,9 @@
 },
 "106aa9ae-cca7-4169-8835-300049637767": {
 "name": "FARNBOROUGH CTR 1",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGLF010",
 "km2": 240.304,
 "bbox": [
 -0.91885,
@@ -484,6 +628,9 @@
 },
 "10770ab7-1488-4316-8b9d-9e95cc48bcc3": {
 "name": "OLDBURY",
+"type": "R",
+"lower": "SFC",
+"ident": "R154",
 "km2": 43.093,
 "bbox": [
 -2.62438,
@@ -494,6 +641,9 @@
 },
 "11966b73-71a6-4872-959f-898fc557cc51": {
 "name": "BERKELEY",
+"type": "R",
+"lower": "SFC",
+"ident": "R155",
 "km2": 43.093,
 "bbox": [
 -2.54687,
@@ -504,6 +654,9 @@
 },
 "119da03d-7f10-43d9-a93b-6821bc334fc9": {
 "name": "CARDIFF CTA 7",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGFF008",
 "km2": 171.499,
 "bbox": [
 -3.50561,
@@ -514,6 +667,9 @@
 },
 "11ac6602-af2b-419d-8dca-eb063eea3840": {
 "name": "SHOEBURYNESS",
+"type": "D",
+"lower": "SFC",
+"ident": "D136",
 "km2": 8.03,
 "bbox": [
 0.78333,
@@ -524,6 +680,9 @@
 },
 "11bd7910-5d06-4a3d-9df3-d1e5f1332b3c": {
 "name": "TEESSIDE INTERNATIONAL CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGNV004",
 "km2": 69.078,
 "bbox": [
 -1.66556,
@@ -534,6 +693,9 @@
 },
 "11fb2c0f-de2f-4226-897a-e92f652a6dd1": {
 "name": "CARDIFF CTA 5",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGFF006",
 "km2": 473.146,
 "bbox": [
 -3.66247,
@@ -544,6 +706,9 @@
 },
 "11fba450-f528-4deb-929f-d2040002a137": {
 "name": "RETFORD/GAMSTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNE001",
 "km2": 43.093,
 "bbox": [
 -1.00692,
@@ -554,6 +719,9 @@
 },
 "124f1f99-3a54-4b28-9695-076e886a44a5": {
 "name": "ABERPORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D201A",
 "km2": 422.916,
 "bbox": [
 -5.36415,
@@ -564,6 +732,9 @@
 },
 "12da7b8b-d73d-435a-835e-db7feaa7d388": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701D",
 "km2": 2756.626,
 "bbox": [
 -9.34638,
@@ -574,6 +745,9 @@
 },
 "134204b7-6be5-4eaa-a2c0-ea8cb0fce6c3": {
 "name": "BENBECULA ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPL001",
 "km2": 43.093,
 "bbox": [
 -7.42564,
@@ -584,6 +758,9 @@
 },
 "1353ff78-00b8-4ade-a78a-4ff8b323315c": {
 "name": "SOUTHAMPTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHI002",
 "km2": 67.332,
 "bbox": [
 -1.42256,
@@ -594,6 +771,9 @@
 },
 "13c69f4a-c358-46eb-b320-c152721827d7": {
 "name": "PLYMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D008A",
 "km2": 1679.754,
 "bbox": [
 -5.0,
@@ -604,6 +784,9 @@
 },
 "13f05976-7c27-4d11-bb70-9231e7796d17": {
 "name": "ROCHESTER ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTO001",
 "km2": 43.093,
 "bbox": [
 0.44972,
@@ -614,6 +797,9 @@
 },
 "14c81122-03d5-4dfa-916d-993b1ae859bb": {
 "name": "DONNA NOOK",
+"type": "D",
+"lower": "SFC",
+"ident": "D307",
 "km2": 230.927,
 "bbox": [
 0.08417,
@@ -624,6 +810,9 @@
 },
 "153154e2-6020-4db1-9025-4e301e96f1b5": {
 "name": "OLD BUCKENHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSV001",
 "km2": 43.093,
 "bbox": [
 0.99748,
@@ -634,6 +823,9 @@
 },
 "155d3fa9-f605-43e3-889f-0dd134ff63b6": {
 "name": "SOUTHEND CTA 10",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGMC014",
 "km2": 623.348,
 "bbox": [
 0.83482,
@@ -644,6 +836,9 @@
 },
 "15d42bfa-841c-46ee-a3fa-a0e9d254d500": {
 "name": "LONDON TMA 1",
+"type": "TMA",
+"lower": "2500",
+"ident": "EGTMA001",
 "km2": 7079.701,
 "bbox": [
 -0.92111,
@@ -654,6 +849,9 @@
 },
 "1614023c-eaa6-4436-9a02-005c556b8df7": {
 "name": "WELLESBOURNE MOUNTFORD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBW001",
 "km2": 43.093,
 "bbox": [
 -1.66857,
@@ -664,6 +862,9 @@
 },
 "16954b81-65dc-4fca-9fb6-bf0c7d99d6f9": {
 "name": "WICK ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPC001",
 "km2": 43.093,
 "bbox": [
 -3.15651,
@@ -674,6 +875,9 @@
 },
 "16fa246e-0938-43af-83e1-2b34112f88a9": {
 "name": "FARNBOROUGH CTA 1",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGLF001",
 "km2": 60.333,
 "bbox": [
 -0.63333,
@@ -684,6 +888,9 @@
 },
 "17027bb0-00fa-4101-885f-48710a5191d4": {
 "name": "WINDSOR CASTLE",
+"type": "R",
+"lower": "SFC",
+"ident": "R156",
 "km2": 16.833,
 "bbox": [
 -0.63722,
@@ -694,6 +901,9 @@
 },
 "17745960-4e31-44ce-a828-e2ec506f1531": {
 "name": "WOLVERHAMPTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBO001",
 "km2": 43.093,
 "bbox": [
 -2.31411,
@@ -704,6 +914,9 @@
 },
 "1879d381-5d13-4fb4-b2e0-b77a80809a20": {
 "name": "CAMPBELTOWN",
+"type": "D",
+"lower": "SFC",
+"ident": "D509",
 "km2": 832.647,
 "bbox": [
 -5.71667,
@@ -714,6 +927,9 @@
 },
 "194a78c2-6b87-4589-ba15-ca4822dede78": {
 "name": "COMPTON ABBAS ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHA001",
 "km2": 43.093,
 "bbox": [
 -2.20634,
@@ -724,6 +940,9 @@
 },
 "1a0473cc-be69-4ca4-8f74-189acc03df81": {
 "name": "MANORBIER",
+"type": "D",
+"lower": "SFC",
+"ident": "D115A",
 "km2": 21.541,
 "bbox": [
 -4.8368,
@@ -734,6 +953,9 @@
 },
 "1a0a66f4-7629-47ea-a0b6-3a5a9efae065": {
 "name": "LONDON TMA 7",
+"type": "TMA",
+"lower": "4500",
+"ident": "EGTMA007",
 "km2": 367.631,
 "bbox": [
 0.67778,
@@ -744,6 +966,9 @@
 },
 "1aac8816-456c-44b6-a753-bf68b54c73e4": {
 "name": "SHOEBURYNESS",
+"type": "D",
+"lower": "SFC",
+"ident": "D138D",
 "km2": 187.66,
 "bbox": [
 0.80111,
@@ -754,6 +979,9 @@
 },
 "1aae3a60-d0f4-49df-a028-85964a318f2a": {
 "name": "LEEDS BRADFORD CTA 1",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNM002",
 "km2": 112.553,
 "bbox": [
 -1.64639,
@@ -764,6 +992,9 @@
 },
 "1b2ee448-5a60-4b29-ad59-45b8c8f886ae": {
 "name": "LAND'S END RMZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHC002",
 "km2": 1943.138,
 "bbox": [
 -6.44582,
@@ -774,6 +1005,9 @@
 },
 "1b8364ca-c60e-4a4f-9802-43a451218675": {
 "name": "PLYMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D008C",
 "km2": 2201.165,
 "bbox": [
 -4.94139,
@@ -784,6 +1018,9 @@
 },
 "1b9c496a-2d21-47e0-b39c-574b6c3b896c": {
 "name": "SOLENT CTA 6",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGSOLENT6",
 "km2": 202.151,
 "bbox": [
 -1.28722,
@@ -794,6 +1031,9 @@
 },
 "1baa2180-f453-4b01-bc21-6dfca94c20ba": {
 "name": "THE HIGHLANDS",
+"type": "R",
+"lower": "SFC",
+"ident": "R610C",
 "km2": 178.464,
 "bbox": [
 -3.66111,
@@ -804,6 +1044,9 @@
 },
 "1bdcd539-748a-448c-bffc-bb656a3444d9": {
 "name": "CAMPBELTOWN ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGEC001",
 "km2": 43.093,
 "bbox": [
 -5.74662,
@@ -814,6 +1057,9 @@
 },
 "1dfcd932-90b0-47d7-8744-283805a4f52d": {
 "name": "DARLEY MOOR HANGGLIDER SITE, DERBYSHIRE (AD)",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG007",
 "km2": 43.093,
 "bbox": [
 -1.80346,
@@ -824,6 +1070,9 @@
 },
 "1ee9e12a-2a75-4861-abf1-13a8895a24ed": {
 "name": "MORAY CTA 1 TMZ",
+"type": "OTHER:TMZ",
+"lower": "4500",
+"ident": "EGTMZ022",
 "km2": 1749.094,
 "bbox": [
 -2.59832,
@@ -834,6 +1083,9 @@
 },
 "1f0566e4-7919-4099-9a33-6198b6098e15": {
 "name": "LONDON STANSTED CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGSS003",
 "km2": 167.596,
 "bbox": [
 -0.05444,
@@ -844,6 +1096,9 @@
 },
 "1f0a2d4b-4b10-47f9-8b7a-b68fba62744f": {
 "name": "GARELOCHHEAD",
+"type": "D",
+"lower": "SFC",
+"ident": "D601",
 "km2": 11.463,
 "bbox": [
 -4.82,
@@ -854,6 +1109,9 @@
 },
 "1f8a72de-f588-435a-9e37-6d2d9fa2c751": {
 "name": "FARNBOROUGH CTA 5",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGLF005",
 "km2": 14.874,
 "bbox": [
 -0.91083,
@@ -864,6 +1122,9 @@
 },
 "20abee4d-f7f5-4fb1-a6cd-a2e1da6ea253": {
 "name": "EAST MIDLANDS CTA 13",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNX015",
 "km2": 44.781,
 "bbox": [
 -1.64917,
@@ -874,6 +1135,9 @@
 },
 "21163c1f-df59-41cb-acd6-6af78356b073": {
 "name": "LONDON STANSTED CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGSS002",
 "km2": 179.313,
 "bbox": [
 0.25083,
@@ -884,6 +1148,9 @@
 },
 "2129651f-e993-42dd-9b62-ef8d6a0db995": {
 "name": "RAASAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D710",
 "km2": 258.825,
 "bbox": [
 -6.03237,
@@ -894,6 +1161,9 @@
 },
 "21f0df27-e75b-4bf6-9d0d-4c2cbef8d7e7": {
 "name": "SPACEPORT ONE",
+"type": "D",
+"lower": "SFC",
+"ident": "D714B",
 "km2": 269.597,
 "bbox": [
 -7.61737,
@@ -904,6 +1174,9 @@
 },
 "227f4962-b206-4b74-b287-78ec7ee04384": {
 "name": "NORTH LUFFENHAM HANGGLIDER SITE, RUTLAND (AD) (W)",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG034",
 "km2": 43.093,
 "bbox": [
 -0.66277,
@@ -914,6 +1187,9 @@
 },
 "2313a3f4-0e0b-451a-aafb-a8b7b08be51a": {
 "name": "SCOTTISH TMA 6",
+"type": "TMA",
+"lower": "3000",
+"ident": "EGSTC005-B",
 "km2": 156.965,
 "bbox": [
 -5.0,
@@ -924,6 +1200,9 @@
 },
 "249ba735-6b6e-4d38-91d1-16ddc3ba9054": {
 "name": "FOWEY INNER",
+"type": "D",
+"lower": "SFC",
+"ident": "D007C",
 "km2": 42.879,
 "bbox": [
 -4.78306,
@@ -934,6 +1213,9 @@
 },
 "24e8f312-3ce0-429e-b9f8-ea4f5a631a65": {
 "name": "DEVONPORT",
+"type": "R",
+"lower": "SFC",
+"ident": "R002",
 "km2": 10.773,
 "bbox": [
 -4.21326,
@@ -944,6 +1226,9 @@
 },
 "25287759-90cd-4e5b-bae8-02d0a8ae322d": {
 "name": "LONDON TMA 4",
+"type": "TMA",
+"lower": "3500",
+"ident": "EGTMA004",
 "km2": 813.085,
 "bbox": [
 -1.0,
@@ -954,6 +1239,9 @@
 },
 "2531d5f6-77b8-42b2-aa69-c194128fef39": {
 "name": "NORWICH CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGSH002",
 "km2": 391.026,
 "bbox": [
 1.10477,
@@ -964,6 +1252,9 @@
 },
 "253c14f3-907c-465d-9eed-3d3e80ac87f3": {
 "name": "SHOEBURYNESS",
+"type": "D",
+"lower": "SFC",
+"ident": "D138A",
 "km2": 84.853,
 "bbox": [
 0.92667,
@@ -974,6 +1265,9 @@
 },
 "25549f77-48f5-4abd-b676-85ea9aa410c5": {
 "name": "WARCOP",
+"type": "D",
+"lower": "SFC",
+"ident": "D407",
 "km2": 96.326,
 "bbox": [
 -2.42667,
@@ -984,6 +1278,9 @@
 },
 "259f3e9d-cffe-4292-bb01-ade52c876606": {
 "name": "LAKENHEATH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGUL001",
 "km2": 67.332,
 "bbox": [
 0.49297,
@@ -994,6 +1291,9 @@
 },
 "25e65dbf-4a1b-4d9f-b267-cbe57c967895": {
 "name": "MANCHESTER CTA 6",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGCC010",
 "km2": 313.577,
 "bbox": [
 -2.68972,
@@ -1004,6 +1304,9 @@
 },
 "25f763fa-d4a6-4afc-a6bb-4aca1d573778": {
 "name": "BLACKPOOL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNH001",
 "km2": 67.332,
 "bbox": [
 -3.09883,
@@ -1014,6 +1317,9 @@
 },
 "265d9c80-cd33-4794-926d-12c30c42c04e": {
 "name": "WOODBURY COMMON",
+"type": "D",
+"lower": "SFC",
+"ident": "D061",
 "km2": 2.693,
 "bbox": [
 -3.3606,
@@ -1024,6 +1330,9 @@
 },
 "26b3b5d2-fa94-4f09-8a7a-c70a890242dd": {
 "name": "PORTLAND",
+"type": "D",
+"lower": "SFC",
+"ident": "D031",
 "km2": 68.877,
 "bbox": [
 -2.06556,
@@ -1034,6 +1343,9 @@
 },
 "26bcf6ba-6c1e-49d5-931e-f23cead45f1f": {
 "name": "SOUTHEND CTA 6",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGMC010",
 "km2": 81.37,
 "bbox": [
 0.84069,
@@ -1044,6 +1356,9 @@
 },
 "26ddc7f4-7f81-4ea7-a87a-1e24912639b9": {
 "name": "WICKENBY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNW001",
 "km2": 43.093,
 "bbox": [
 -0.40438,
@@ -1054,6 +1369,9 @@
 },
 "26de6103-2033-4865-a7b8-e8882897bf82": {
 "name": "NEWCASTLE CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGNT002",
 "km2": 122.305,
 "bbox": [
 -2.00845,
@@ -1064,6 +1382,9 @@
 },
 "26e6887c-e18a-4034-8f1d-e1bbce2f5c91": {
 "name": "BIRMINGHAM CTA 4",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGBB005",
 "km2": 192.15,
 "bbox": [
 -1.69972,
@@ -1074,6 +1395,9 @@
 },
 "270e3ab1-268a-444d-bdf9-2aa8726b169f": {
 "name": "MERRIVALE",
+"type": "D",
+"lower": "SFC",
+"ident": "D011C",
 "km2": 42.018,
 "bbox": [
 -4.07889,
@@ -1084,6 +1408,9 @@
 },
 "274cb37e-554d-41e8-b4a8-4ab84ad06f5b": {
 "name": "INVERNESS ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPE001",
 "km2": 67.332,
 "bbox": [
 -4.12486,
@@ -1094,6 +1421,9 @@
 },
 "276ddf2e-6c71-4254-97c6-c70862f4b398": {
 "name": "LONDON LUTON CTA 2",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGGW003",
 "km2": 47.631,
 "bbox": [
 -0.69861,
@@ -1104,6 +1434,9 @@
 },
 "27e1cad7-f4fb-4841-94ba-5d06ab7a997a": {
 "name": "PEPZE CTA 1",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGPEPZE001",
 "km2": 636.258,
 "bbox": [
 -3.29056,
@@ -1114,6 +1447,9 @@
 },
 "27f067f1-0f91-4795-99b4-7928e8340403": {
 "name": "ASH RANGES",
+"type": "D",
+"lower": "SFC",
+"ident": "D132",
 "km2": 11.407,
 "bbox": [
 -0.71917,
@@ -1124,6 +1460,9 @@
 },
 "2827a997-b05b-4978-abfa-01ed2aa2be7a": {
 "name": "WAKEFIELD",
+"type": "R",
+"lower": "SFC",
+"ident": "R321",
 "km2": 18.207,
 "bbox": [
 -1.54588,
@@ -1134,6 +1473,9 @@
 },
 "282ec9fe-1aca-474c-8baa-c64d68539773": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "SFC",
+"ident": "D217C",
 "km2": 118.651,
 "bbox": [
 -4.32151,
@@ -1144,6 +1486,9 @@
 },
 "28e94dc5-a1eb-492b-9a09-779b9144f32b": {
 "name": "PRESTWICK ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPK008",
 "km2": 67.332,
 "bbox": [
 -4.66786,
@@ -1154,6 +1499,9 @@
 },
 "2a501b99-d0f3-4730-949d-dc6b29e13460": {
 "name": "DERBY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBD001",
 "km2": 43.093,
 "bbox": [
 -1.67249,
@@ -1164,6 +1512,9 @@
 },
 "2b1aec35-3ffc-483c-82a1-82fd8f3b332c": {
 "name": "BRISTOL CTA 3",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGGD004",
 "km2": 107.358,
 "bbox": [
 -2.52828,
@@ -1174,6 +1525,9 @@
 },
 "2b58d948-386f-4dfb-81d2-17ca7d8e2809": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701S",
 "km2": 10865.895,
 "bbox": [
 -12.0,
@@ -1184,6 +1538,9 @@
 },
 "2bbae631-a15d-42f4-8cde-3cbe41fcb9dd": {
 "name": "HARPUR HILL",
+"type": "D",
+"lower": "SFC",
+"ident": "D314",
 "km2": 2.693,
 "bbox": [
 -1.93831,
@@ -1194,6 +1551,9 @@
 },
 "2d9fe7fe-dc23-4eea-b88b-bfd009f58302": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "SFC",
+"ident": "D217B",
 "km2": 103.469,
 "bbox": [
 -4.26443,
@@ -1204,6 +1564,9 @@
 },
 "2dd40fc1-1950-4384-99d5-8f1b815bc334": {
 "name": "FARNBOROUGH CTA 6",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGLF006",
 "km2": 70.655,
 "bbox": [
 -0.98076,
@@ -1214,6 +1577,9 @@
 },
 "2e9b1d21-3e68-425a-ac33-00cd43a48a6a": {
 "name": "BELMARSH",
+"type": "R",
+"lower": "SFC",
+"ident": "R107",
 "km2": 2.449,
 "bbox": [
 0.08167,
@@ -1224,6 +1590,9 @@
 },
 "2efdb90c-fca9-4581-b32e-e99e3cbf524f": {
 "name": "KEEVIL PARACHUTE SITE, WILTS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE018",
 "km2": 43.093,
 "bbox": [
 -2.1634,
@@ -1234,6 +1603,9 @@
 },
 "30144017-c101-4653-9638-ea3b548a6803": {
 "name": "LULWORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D026",
 "km2": 372.727,
 "bbox": [
 -2.28833,
@@ -1244,6 +1616,9 @@
 },
 "30834c0a-e72b-46c1-8c7c-75069379f2ed": {
 "name": "WEMBURY",
+"type": "D",
+"lower": "SFC",
+"ident": "D009B",
 "km2": 73.164,
 "bbox": [
 -4.38583,
@@ -1254,6 +1629,9 @@
 },
 "30b96cb4-7626-46b3-befd-96463d54563f": {
 "name": "SOUTHEND CTA 7",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGMC011",
 "km2": 222.382,
 "bbox": [
 0.45584,
@@ -1264,6 +1642,9 @@
 },
 "30e122f7-a908-4ff0-9eb5-63122aca3f02": {
 "name": "TIREE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPU001",
 "km2": 43.093,
 "bbox": [
 -6.92931,
@@ -1274,6 +1655,9 @@
 },
 "3117d7ca-2537-4302-9006-4167c01c3dce": {
 "name": "CRANWELL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGYD001",
 "km2": 67.332,
 "bbox": [
 -0.56176,
@@ -1284,6 +1668,9 @@
 },
 "31942f4c-2f8f-4f9c-8e6a-bea4dfb0d3c0": {
 "name": "FOWEY",
+"type": "D",
+"lower": "SFC",
+"ident": "D007A",
 "km2": 205.081,
 "bbox": [
 -4.77306,
@@ -1294,6 +1681,9 @@
 },
 "32491e30-a814-4012-a170-4e5f05c24f6e": {
 "name": "SHOEBURYNESS",
+"type": "D",
+"lower": "SFC",
+"ident": "D138B",
 "km2": 42.794,
 "bbox": [
 1.06667,
@@ -1304,6 +1694,9 @@
 },
 "325d9ed5-734f-4778-8a4e-7dd32b2bb316": {
 "name": "DUNKESWELL PARACHUTE SITE, DEVON",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE012",
 "km2": 24.24,
 "bbox": [
 -3.27085,
@@ -1314,6 +1707,9 @@
 },
 "33227e17-ec15-4a1c-a60e-3f74a9432ed4": {
 "name": "REDHILL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGKR001",
 "km2": 32.333,
 "bbox": [
 -0.19167,
@@ -1324,6 +1720,9 @@
 },
 "33431f62-e72f-48de-a971-6d6f8fdf0dbb": {
 "name": "NETHERAVON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGDN001",
 "km2": 43.093,
 "bbox": [
 -1.80788,
@@ -1334,6 +1733,9 @@
 },
 "33494ed9-5a40-4099-adf0-a9c6a1b47097": {
 "name": "HAVERFORDWEST ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGFE001",
 "km2": 43.093,
 "bbox": [
 -5.01458,
@@ -1344,6 +1746,9 @@
 },
 "336b8436-08d3-4676-b443-ac79b624fecc": {
 "name": "NEWCASTLE CTA 4",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGNT005",
 "km2": 61.378,
 "bbox": [
 -2.00842,
@@ -1354,6 +1759,9 @@
 },
 "339542dc-1e25-4394-b82e-0698b1330c66": {
 "name": "LEE-ON-SOLENT ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHF001",
 "km2": 39.758,
 "bbox": [
 -1.2591,
@@ -1364,6 +1772,9 @@
 },
 "33c7a767-563c-4fcb-949f-50c219eddd6f": {
 "name": "LEEDS BRADFORD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNM005",
 "km2": 67.332,
 "bbox": [
 -1.73115,
@@ -1374,6 +1785,9 @@
 },
 "33f26dd0-aad9-4f47-828a-5b4c744010ae": {
 "name": "BRISTOL CTA 8",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGGD009",
 "km2": 170.939,
 "bbox": [
 -2.39389,
@@ -1384,6 +1798,9 @@
 },
 "344c5ec0-87f0-474c-86e0-efd5f01937a6": {
 "name": "WESTON-ON-THE-GREEN",
+"type": "D",
+"lower": "SFC",
+"ident": "D129",
 "km2": 43.093,
 "bbox": [
 -1.27601,
@@ -1394,6 +1811,9 @@
 },
 "348bde46-06b8-481e-8671-5ff7bd25a400": {
 "name": "OTTERBURN",
+"type": "D",
+"lower": "SFC",
+"ident": "D512B",
 "km2": 219.177,
 "bbox": [
 -2.3875,
@@ -1404,6 +1824,9 @@
 },
 "34d6274a-7ea4-4111-a563-2399408a8313": {
 "name": "CHANNEL ISLANDS CTA 1 NORTH",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGJJ003",
 "km2": 382.233,
 "bbox": [
 -3.33333,
@@ -1414,6 +1837,9 @@
 },
 "34e14218-7e37-4744-8c97-dd5013bec8dd": {
 "name": "LERWICK/TINGWALL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGET001",
 "km2": 43.093,
 "bbox": [
 -1.31033,
@@ -1424,6 +1850,9 @@
 },
 "34ea9a5b-3bfc-4a16-9848-71cc466bc869": {
 "name": "EAST MIDLANDS CTR 2",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGNX002",
 "km2": 151.354,
 "bbox": [
 -1.54472,
@@ -1434,6 +1863,9 @@
 },
 "34ed18e3-9e77-44be-a0cd-073b314101f1": {
 "name": "ABERPORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D201B",
 "km2": 1175.556,
 "bbox": [
 -5.5,
@@ -1444,6 +1876,9 @@
 },
 "352f7c8e-3b0b-4a4c-9a39-cb90708b1a81": {
 "name": "ANMER HALL",
+"type": "R",
+"lower": "SFC",
+"ident": "R220",
 "km2": 24.24,
 "bbox": [
 0.5385,
@@ -1454,6 +1889,9 @@
 },
 "353b9017-6004-4ab9-afe5-36c4253387c9": {
 "name": "CAERNARFON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGCK001",
 "km2": 43.093,
 "bbox": [
 -4.39291,
@@ -1464,6 +1902,9 @@
 },
 "3552e161-52d5-45d4-87f5-d43eafc16858": {
 "name": "MORAY CTA 5",
+"type": "CTA",
+"lower": "FL45",
+"ident": "EGMORAY005",
 "km2": 102.945,
 "bbox": [
 -1.54072,
@@ -1474,6 +1915,9 @@
 },
 "3568c0f1-39af-4638-ab66-5b3c9fa90d3c": {
 "name": "DENHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGLD001",
 "km2": 43.093,
 "bbox": [
 -0.56644,
@@ -1484,6 +1928,9 @@
 },
 "358b6948-a579-4444-975a-248e65f3c9ab": {
 "name": "BRIZE NORTON CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGVN002",
 "km2": 453.707,
 "bbox": [
 -1.86718,
@@ -1494,6 +1941,9 @@
 },
 "35b1e127-7573-4dce-ad0e-bd2df6600a18": {
 "name": "SUMBURGH CTA",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGPB002",
 "km2": 524.876,
 "bbox": [
 -1.82944,
@@ -1504,6 +1954,9 @@
 },
 "36abc1d1-f672-4066-a8e9-bf2429030aad": {
 "name": "LUCE BAY (N)",
+"type": "D",
+"lower": "SFC",
+"ident": "D402A",
 "km2": 515.788,
 "bbox": [
 -5.20278,
@@ -1514,6 +1967,9 @@
 },
 "36af1e57-bd91-402d-bc84-17266da54ebf": {
 "name": "HINKLEY POINT",
+"type": "R",
+"lower": "SFC",
+"ident": "R153",
 "km2": 43.093,
 "bbox": [
 -3.18318,
@@ -1524,6 +1980,9 @@
 },
 "36b2facc-0cab-4f72-9709-9b8dc7275466": {
 "name": "GLOUCESTERSHIRE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBJ001",
 "km2": 43.093,
 "bbox": [
 -2.22103,
@@ -1534,6 +1993,9 @@
 },
 "36ba5bf0-5835-4425-a8ff-0913f53bccb5": {
 "name": "EVERLEIGH",
+"type": "D",
+"lower": "SFC",
+"ident": "D128",
 "km2": 91.515,
 "bbox": [
 -1.83444,
@@ -1544,6 +2006,9 @@
 },
 "379395e7-d803-4a67-9030-6ee053e650df": {
 "name": "FARNBOROUGH CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGLF002",
 "km2": 39.475,
 "bbox": [
 -0.96338,
@@ -1554,6 +2019,9 @@
 },
 "37dc107d-1737-446a-af2f-da28fcd300e9": {
 "name": "NEWCASTLE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNT009",
 "km2": 67.332,
 "bbox": [
 -1.76223,
@@ -1564,6 +2032,9 @@
 },
 "384e0954-503b-424a-9015-37542a52c50c": {
 "name": "EDINBURGH CTA 4",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGPH005",
 "km2": 896.684,
 "bbox": [
 -3.78752,
@@ -1574,6 +2045,9 @@
 },
 "38641850-ac5d-4af7-b3ef-131e0592bef4": {
 "name": "CARDIFF CTA 1",
+"type": "CTA",
+"lower": "1000",
+"ident": "EGFF002",
 "km2": 120.605,
 "bbox": [
 -3.40316,
@@ -1584,6 +2058,9 @@
 },
 "395a4b4e-fa9a-4033-911d-862f97b78c48": {
 "name": "COULPORT / FASLANE",
+"type": "P",
+"lower": "SFC",
+"ident": "P611",
 "km2": 43.093,
 "bbox": [
 -4.92585,
@@ -1594,6 +2071,9 @@
 },
 "3acc8a43-dd3a-4928-9a4d-0025afe3a77a": {
 "name": "SELLAFIELD",
+"type": "R",
+"lower": "SFC",
+"ident": "R413",
 "km2": 43.093,
 "bbox": [
 -3.55262,
@@ -1604,6 +2084,9 @@
 },
 "3c55ed9f-8ca7-4319-8f6d-3722119a94ef": {
 "name": "CONINGSBY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGXC001",
 "km2": 67.332,
 "bbox": [
 -0.23522,
@@ -1614,6 +2097,9 @@
 },
 "3c8499f4-4ace-4674-8f5c-0586870f7b31": {
 "name": "SAXAVORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D902C",
 "km2": 415.639,
 "bbox": [
 -1.1,
@@ -1624,6 +2110,9 @@
 },
 "3d1ca64a-300e-4251-b6ba-679e84be2ef2": {
 "name": "FAIROAKS ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTF001",
 "km2": 43.093,
 "bbox": [
 -0.61187,
@@ -1634,6 +2123,9 @@
 },
 "3dbf7b7a-dbd0-48c3-ad53-fa0c9393b19b": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701N",
 "km2": 3884.155,
 "bbox": [
 -11.75291,
@@ -1644,6 +2136,9 @@
 },
 "3e7e55c3-3651-450c-b712-a90fd72e84fe": {
 "name": "LEUCHARS ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGQL001",
 "km2": 67.332,
 "bbox": [
 -2.93371,
@@ -1654,6 +2149,9 @@
 },
 "3ecaefe3-e516-42d0-ab1e-320e3ba97adf": {
 "name": "FAIRFORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D218A",
 "km2": 396.285,
 "bbox": [
 -1.99765,
@@ -1664,6 +2162,9 @@
 },
 "3f70fb29-6bb4-49fc-86bc-bdcdd8a97d04": {
 "name": "MORAY FIRTH (NORTH)",
+"type": "D",
+"lower": "SFC",
+"ident": "D809N",
 "km2": 1959.712,
 "bbox": [
 -2.55389,
@@ -1674,6 +2175,9 @@
 },
 "3fdab2ae-1067-4d3b-9a54-6987e447d855": {
 "name": "LEEDS BRADFORD CTA 3",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGNM004",
 "km2": 733.946,
 "bbox": [
 -2.15528,
@@ -1684,6 +2188,9 @@
 },
 "408ae918-3eb8-46be-8b2c-acb510a01a0d": {
 "name": "LITTLE RISSINGTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGVL001",
 "km2": 43.093,
 "bbox": [
 -1.74796,
@@ -1694,6 +2201,9 @@
 },
 "413fcc3e-ca6a-4d37-94de-6aca17b965d7": {
 "name": "SAXAVORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D902B",
 "km2": 964.82,
 "bbox": [
 -1.1,
@@ -1704,6 +2214,9 @@
 },
 "41413f61-71d5-4e02-8ced-e5b737d187d2": {
 "name": "SAXAVORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D902F",
 "km2": 346.007,
 "bbox": [
 -2.07917,
@@ -1714,6 +2227,9 @@
 },
 "42501a52-80c4-4a67-8472-aa40e4606d19": {
 "name": "SCOTTISH TMA 5",
+"type": "TMA",
+"lower": "3500",
+"ident": "EGSTC005-A",
 "km2": 210.755,
 "bbox": [
 -5.0,
@@ -1724,6 +2240,9 @@
 },
 "42b46ebc-e433-4241-9d22-74c89297d021": {
 "name": "MANCHESTER CTA 2",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGCC003",
 "km2": 512.527,
 "bbox": [
 -3.02778,
@@ -1734,6 +2253,9 @@
 },
 "4366f29c-92cd-4d06-9d99-12dc50d83e5c": {
 "name": "OLD SARUM PARACHUTE SITE, WILTS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE028",
 "km2": 24.24,
 "bbox": [
 -1.82383,
@@ -1744,6 +2266,9 @@
 },
 "4384de99-7d49-41f4-a303-83c11bc9585e": {
 "name": "MORAY CTA 16 TMZ",
+"type": "OTHER:TMZ",
+"lower": "FL45",
+"ident": "EGTMZ018",
 "km2": 686.018,
 "bbox": [
 -1.52909,
@@ -1754,6 +2279,9 @@
 },
 "43be7462-f2c5-4e5f-a905-e0c3b61336f6": {
 "name": "ABERPORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D201J",
 "km2": 3298.242,
 "bbox": [
 -5.5,
@@ -1764,6 +2292,9 @@
 },
 "43caa1c8-8de8-4cc6-a8ff-3eaed2bf0136": {
 "name": "PREDANNACK ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGDO001",
 "km2": 43.093,
 "bbox": [
 -5.28343,
@@ -1774,6 +2305,9 @@
 },
 "447b1e30-0a40-4dc7-a841-2e3ffc4f1ece": {
 "name": "PLYMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D003",
 "km2": 1085.87,
 "bbox": [
 -4.16056,
@@ -1784,6 +2318,9 @@
 },
 "4491cf40-f927-456c-b6e6-d1914ceea75f": {
 "name": "MANCHESTER TMA 1",
+"type": "TMA",
+"lower": "3500",
+"ident": "EGCC001",
 "km2": 5092.147,
 "bbox": [
 -3.235,
@@ -1794,6 +2331,9 @@
 },
 "449c8b3c-f822-463a-8cef-510dc18dd96b": {
 "name": "SOUTHEND CTR 2",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGMC003",
 "km2": 104.04,
 "bbox": [
 0.75583,
@@ -1804,6 +2344,9 @@
 },
 "4550813b-f6e9-420e-bd7f-5457d9ca9502": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "2000",
+"ident": "D217D",
 "km2": 85.967,
 "bbox": [
 -4.39959,
@@ -1814,6 +2357,9 @@
 },
 "460d4368-9859-457f-9147-c825694d6c85": {
 "name": "TEESSIDE INTERNATIONAL CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGNV001",
 "km2": 512.741,
 "bbox": [
 -1.58098,
@@ -1824,6 +2370,9 @@
 },
 "4840d94f-90e6-430e-b0c9-d39031898286": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "SFC",
+"ident": "D217A",
 "km2": 56.788,
 "bbox": [
 -4.19578,
@@ -1834,6 +2383,9 @@
 },
 "485a20d7-0445-4893-b026-5adf6b940f3d": {
 "name": "PIRBRIGHT",
+"type": "D",
+"lower": "SFC",
+"ident": "D133A",
 "km2": 2.166,
 "bbox": [
 -0.68833,
@@ -1844,6 +2396,9 @@
 },
 "4893c216-d352-4967-a773-3a849975e1ef": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701Y",
 "km2": 285.145,
 "bbox": [
 -7.80083,
@@ -1854,6 +2409,9 @@
 },
 "4a19a013-3ba7-4cca-b505-f90905c2922f": {
 "name": "WATTISHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGUW001",
 "km2": 67.332,
 "bbox": [
 0.88781,
@@ -1864,6 +2422,9 @@
 },
 "4baf9b05-64eb-40eb-8987-9fd747ea66fa": {
 "name": "PRESTWICK CTA 4",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGPK005",
 "km2": 83.805,
 "bbox": [
 -4.39993,
@@ -1874,6 +2435,9 @@
 },
 "4c75a959-11af-4c99-a3d6-44b8147f832b": {
 "name": "SPADEADAM",
+"type": "D",
+"lower": "SFC",
+"ident": "D510A",
 "km2": 150.232,
 "bbox": [
 -3.0,
@@ -1884,6 +2448,9 @@
 },
 "4c898ed8-5158-4b3c-8b30-aed655aa3a84": {
 "name": "FARNBOROUGH CTA 8 TMZ",
+"type": "OTHER:TMZ",
+"lower": "4500",
+"ident": "EGTMZ010",
 "km2": 297.782,
 "bbox": [
 -1.13806,
@@ -1894,6 +2461,9 @@
 },
 "4cd92076-0893-4899-a83e-3f21595af0dd": {
 "name": "SS RICHARD MONTGOMERY",
+"type": "R",
+"lower": "SFC",
+"ident": "R162",
 "km2": 2.693,
 "bbox": [
 0.77334,
@@ -1904,6 +2474,9 @@
 },
 "4d265944-7b4d-41fb-82b1-3126de68a1ca": {
 "name": "PERTH/SCONE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPT001",
 "km2": 43.093,
 "bbox": [
 -3.43396,
@@ -1914,6 +2487,9 @@
 },
 "4e7e1a9f-d099-4dc0-8262-ee88f960804b": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701P",
 "km2": 3733.914,
 "bbox": [
 -12.0,
@@ -1924,6 +2500,9 @@
 },
 "4f3cc6ad-1a66-4472-94ec-8414bcd64966": {
 "name": "PORTSMOUTH CTA 17",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGPORTS17",
 "km2": 10.744,
 "bbox": [
 -1.51472,
@@ -1934,6 +2513,9 @@
 },
 "4f9b31a9-2890-452c-8f71-4ccc1dfe4141": {
 "name": "FARNBOROUGH CTA 7",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGLF007",
 "km2": 60.583,
 "bbox": [
 -0.88094,
@@ -1944,6 +2526,9 @@
 },
 "502a6db8-1ca4-4ab2-968d-8275b3a726d7": {
 "name": "CAPENHURST",
+"type": "R",
+"lower": "SFC",
+"ident": "R311",
 "km2": 43.093,
 "bbox": [
 -3.00773,
@@ -1954,6 +2539,9 @@
 },
 "50a13a2c-4c71-4a78-986c-c8e46f4287fc": {
 "name": "SOUTHEND CTA 3",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGMC007",
 "km2": 111.974,
 "bbox": [
 0.83334,
@@ -1964,6 +2552,9 @@
 },
 "510bfb48-bbf3-48fb-aa06-212f6c26f1cc": {
 "name": "SAXAVORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D902G",
 "km2": 281.116,
 "bbox": [
 -1.5,
@@ -1974,6 +2565,9 @@
 },
 "511c8289-0a4a-42fe-b42a-d3be1a48a3dc": {
 "name": "ISLE OF MAN CTA 3",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNS004",
 "km2": 240.085,
 "bbox": [
 -4.46806,
@@ -1984,6 +2578,9 @@
 },
 "516cd732-fde6-4b15-86ba-924ed3d93504": {
 "name": "EXETER ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTE001",
 "km2": 67.332,
 "bbox": [
 -3.47939,
@@ -1994,6 +2591,9 @@
 },
 "523603ac-d245-41c8-90bd-fd2d4c3030bf": {
 "name": "LIVERPOOL CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGGP001",
 "km2": 880.279,
 "bbox": [
 -3.13446,
@@ -2004,6 +2604,9 @@
 },
 "52f34b1e-e951-4098-a9bb-96eceb14aff1": {
 "name": "SOUTH CERNEY PARACHUTE SITE, GLOS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE033",
 "km2": 24.24,
 "bbox": [
 -1.96211,
@@ -2014,6 +2617,9 @@
 },
 "5318ea25-9991-4705-abad-c81fb370eb67": {
 "name": "ABERDEEN CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGPD001",
 "km2": 1174.776,
 "bbox": [
 -2.57452,
@@ -2024,6 +2630,9 @@
 },
 "535f279c-1c9d-435f-ad2f-e20a2c90ab15": {
 "name": "BRIZE NORTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGVN001",
 "km2": 67.332,
 "bbox": [
 -1.64999,
@@ -2034,6 +2643,9 @@
 },
 "537c39ea-e5f1-4870-9e66-99a3e89bf4c8": {
 "name": "YORKSHIRE CTA 13",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGYORKS013",
 "km2": 324.134,
 "bbox": [
 -1.87111,
@@ -2044,6 +2656,9 @@
 },
 "53e4ecc6-8188-4509-8cf8-2154e0b0e811": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701M",
 "km2": 4955.114,
 "bbox": [
 -10.0,
@@ -2054,6 +2669,9 @@
 },
 "54572c23-37af-4e5f-842e-387208d44aec": {
 "name": "SOLENT CTA 5",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGSOLENT5",
 "km2": 47.986,
 "bbox": [
 -1.36278,
@@ -2064,6 +2682,9 @@
 },
 "5520e322-0a7f-4760-b14a-5912f22a09da": {
 "name": "COSFORD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGWC001",
 "km2": 43.093,
 "bbox": [
 -2.35992,
@@ -2074,6 +2695,9 @@
 },
 "55de53bb-4bc4-46ac-ada2-4d02625a0d7e": {
 "name": "BOVINGTON",
+"type": "D",
+"lower": "SFC",
+"ident": "D015",
 "km2": 0.785,
 "bbox": [
 -2.24708,
@@ -2084,6 +2708,9 @@
 },
 "561f81a7-bc6b-4ece-90a8-b13da8a93d5e": {
 "name": "HEYSHAM",
+"type": "R",
+"lower": "SFC",
+"ident": "R444",
 "km2": 43.093,
 "bbox": [
 -2.97095,
@@ -2094,6 +2721,9 @@
 },
 "56294f7c-abf0-45be-a5d7-d3e49ebba865": {
 "name": "PEMBREY",
+"type": "D",
+"lower": "SFC",
+"ident": "D118",
 "km2": 98.89,
 "bbox": [
 -4.4,
@@ -2104,6 +2734,9 @@
 },
 "566eeeba-689b-4c7f-9034-3d3dc868bcb2": {
 "name": "LONDON TMA 3",
+"type": "TMA",
+"lower": "3500",
+"ident": "EGTMA003",
 "km2": 4699.448,
 "bbox": [
 -0.93056,
@@ -2114,6 +2747,9 @@
 },
 "567f9c84-309f-4c28-bd9d-de02cc5d964e": {
 "name": "SOUTHEND CTA 9",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGMC013",
 "km2": 9.98,
 "bbox": [
 0.75399,
@@ -2124,6 +2760,9 @@
 },
 "5872fa95-bf99-41ad-9637-828cfd3208ba": {
 "name": "EARLS COLNE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSR001",
 "km2": 43.093,
 "bbox": [
 0.62867,
@@ -2134,6 +2773,9 @@
 },
 "5882268d-a805-4c58-aaa4-e93efb8b1cfb": {
 "name": "LEEMING ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGXE001",
 "km2": 67.332,
 "bbox": [
 -1.60638,
@@ -2144,6 +2786,9 @@
 },
 "588b9f85-a45b-4e77-ade6-3e105d2fc7b4": {
 "name": "THE HIGHLANDS",
+"type": "R",
+"lower": "750",
+"ident": "R610B",
 "km2": 1952.72,
 "bbox": [
 -6.27694,
@@ -2154,6 +2799,9 @@
 },
 "58cbfbe4-bbc6-43a0-9ba9-e53f4295856d": {
 "name": "SOUTHEND CTR 1",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGMC002",
 "km2": 423.778,
 "bbox": [
 0.48301,
@@ -2164,6 +2812,9 @@
 },
 "58dc30ec-c16d-47b1-8f6b-76574b42ed87": {
 "name": "TEESSIDE INTERNATIONAL CTA 1",
+"type": "CTA",
+"lower": "1200",
+"ident": "EGNV003",
 "km2": 41.663,
 "bbox": [
 -1.60957,
@@ -2174,6 +2825,9 @@
 },
 "59b2eb77-62ec-4a3d-b098-1206899f1bd8": {
 "name": "RIDSDALE",
+"type": "D",
+"lower": "SFC",
+"ident": "D508",
 "km2": 4.523,
 "bbox": [
 -2.18743,
@@ -2184,6 +2838,9 @@
 },
 "5a04a7c3-d1bd-4ad6-ac3e-386db9e06482": {
 "name": "TAY CTA 11",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGTAY011",
 "km2": 347.471,
 "bbox": [
 -2.33111,
@@ -2194,6 +2851,9 @@
 },
 "5aaca7a5-65a7-4126-8e7b-e9c4495f8e64": {
 "name": "OXFORD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTK001",
 "km2": 43.093,
 "bbox": [
 -1.37374,
@@ -2204,6 +2864,9 @@
 },
 "5b922230-b18b-4f09-bee8-c5c10dac133e": {
 "name": "KINETON",
+"type": "D",
+"lower": "SFC",
+"ident": "D213",
 "km2": 1.539,
 "bbox": [
 -1.45912,
@@ -2214,6 +2877,9 @@
 },
 "5be22810-dd4c-49a0-9aa6-cf32fc9b65ed": {
 "name": "NEWCASTLE CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGNT003",
 "km2": 132.367,
 "bbox": [
 -1.62194,
@@ -2224,6 +2890,9 @@
 },
 "5da6620a-6c81-4cfe-abad-6c9c7c7befcf": {
 "name": "BENSON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGUB001",
 "km2": 43.093,
 "bbox": [
 -1.14932,
@@ -2234,6 +2903,9 @@
 },
 "5ddfdbcd-4615-4193-b0b0-c9153c042bde": {
 "name": "MILDENHALL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGUN001",
 "km2": 67.332,
 "bbox": [
 0.41844,
@@ -2244,6 +2916,9 @@
 },
 "5e0ac484-fcf8-42fe-8a50-7013f9bba584": {
 "name": "EDINBURGH CTA 1",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGPH002",
 "km2": 360.702,
 "bbox": [
 -3.90361,
@@ -2254,6 +2929,9 @@
 },
 "5f1999a0-908e-40cd-a68e-fb088e237c45": {
 "name": "DAVENTRY CTA 9",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGDAVTRY09",
 "km2": 3384.867,
 "bbox": [
 -2.22867,
@@ -2264,6 +2942,9 @@
 },
 "5f8075a7-62e4-4b9a-b5fc-44738656dfc0": {
 "name": "PRESTWICK CTA 3",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGPK004",
 "km2": 65.393,
 "bbox": [
 -4.67879,
@@ -2274,6 +2955,9 @@
 },
 "60070e64-5228-4d73-8da0-9671c9bd0a5e": {
 "name": "COCKERHAM PARACHUTE SITE, LANCS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE011",
 "km2": 24.24,
 "bbox": [
 -2.8776,
@@ -2284,6 +2968,9 @@
 },
 "6059c97a-8f7d-4c9e-b8de-0d0765819399": {
 "name": "YORKSHIRE CTA 12",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGYORKS012",
 "km2": 397.52,
 "bbox": [
 -1.58411,
@@ -2294,6 +2981,9 @@
 },
 "621c27ef-4128-4b73-a88a-8ac7a170dfb0": {
 "name": "SIZEWELL",
+"type": "R",
+"lower": "SFC",
+"ident": "R217",
 "km2": 43.093,
 "bbox": [
 1.56442,
@@ -2304,6 +2994,9 @@
 },
 "621f1c50-97bf-418f-aa13-8fa50185dd56": {
 "name": "ISLE OF MAN CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGNS002",
 "km2": 245.822,
 "bbox": [
 -4.80667,
@@ -2314,6 +3007,9 @@
 },
 "63059726-d7f4-400a-be86-9f9f37f1ee0a": {
 "name": "BRISTOL CTA 6",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGGD007",
 "km2": 105.435,
 "bbox": [
 -2.43714,
@@ -2324,6 +3020,9 @@
 },
 "6384addc-51f3-4b34-9b9e-cb1754ac58fb": {
 "name": "FOWEY",
+"type": "D",
+"lower": "SFC",
+"ident": "D007B",
 "km2": 110.638,
 "bbox": [
 -4.73528,
@@ -2334,6 +3033,9 @@
 },
 "6384d442-9341-405a-a8a9-763f35d5dbd3": {
 "name": "NEART NA GAOITHE TMZ",
+"type": "OTHER:TMZ",
+"lower": "SFC",
+"ident": "EGTMZ034",
 "km2": 148.283,
 "bbox": [
 -2.33721,
@@ -2344,6 +3046,9 @@
 },
 "63b9045a-7e27-4e23-b15a-bd9da5dac226": {
 "name": "KEEVIL",
+"type": "D",
+"lower": "SFC",
+"ident": "D148",
 "km2": 47.353,
 "bbox": [
 -2.17103,
@@ -2354,6 +3059,9 @@
 },
 "6452cd47-8429-4e52-8264-cc18708c72a8": {
 "name": "ESKMEALS",
+"type": "D",
+"lower": "SFC",
+"ident": "D406A",
 "km2": 693.278,
 "bbox": [
 -3.84491,
@@ -2364,6 +3072,9 @@
 },
 "651b5617-31d3-4b17-b684-3d6f1e6e4400": {
 "name": "HAWARDEN RMZ 3",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNR004",
 "km2": 151.897,
 "bbox": [
 -3.20754,
@@ -2374,6 +3085,9 @@
 },
 "651d4852-ab6d-487c-924f-8bdb310fbdad": {
 "name": "CREDENHILL",
+"type": "D",
+"lower": "SFC",
+"ident": "D216",
 "km2": 43.093,
 "bbox": [
 -2.8557,
@@ -2384,6 +3098,9 @@
 },
 "651e7ef3-8d65-4797-b3ae-14b49b10c651": {
 "name": "OKEHAMPTON",
+"type": "D",
+"lower": "SFC",
+"ident": "D011A",
 "km2": 61.148,
 "bbox": [
 -4.06139,
@@ -2394,6 +3111,9 @@
 },
 "6623e142-849b-49fe-b474-f209f71f08bc": {
 "name": "EAST MIDLANDS CTA 4",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNX006",
 "km2": 135.156,
 "bbox": [
 -1.56806,
@@ -2404,6 +3124,9 @@
 },
 "665d156a-58ab-4a6c-9ce8-c02fba5287c2": {
 "name": "BRIDLINGTON PARACHUTE SITE, YORKS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE005",
 "km2": 24.24,
 "bbox": [
 -0.27888,
@@ -2414,6 +3137,9 @@
 },
 "669a2baa-e8b7-4dc1-8ab8-d192dd28b2cc": {
 "name": "MORAY FIRTH (CENTRAL)",
+"type": "D",
+"lower": "SFC",
+"ident": "D809C",
 "km2": 2109.152,
 "bbox": [
 -2.68,
@@ -2424,6 +3150,9 @@
 },
 "66dbc527-aed9-4af2-b31c-ff0f6fb07b8f": {
 "name": "PETERLEE PARACHUTE SITE, CO DURHAM",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE031",
 "km2": 24.24,
 "bbox": [
 -1.42177,
@@ -2434,6 +3163,9 @@
 },
 "6752c9df-5945-4fc2-baee-6540235e3d63": {
 "name": "HOLYHEAD CTA 19",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGHOLY019",
 "km2": 205.794,
 "bbox": [
 -5.5,
@@ -2444,6 +3176,9 @@
 },
 "675619cf-57b4-4610-84af-cd2a0a949eed": {
 "name": "HALTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGWN001",
 "km2": 43.093,
 "bbox": [
 -0.79013,
@@ -2454,6 +3189,9 @@
 },
 "6903c658-8448-4427-b6ff-403b04da4d59": {
 "name": "MERRYFIELD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTT002",
 "km2": 67.332,
 "bbox": [
 -3.00472,
@@ -2464,6 +3202,9 @@
 },
 "69189821-e974-465c-b6e0-a6dbc6e2be77": {
 "name": "LANGAR PARACHUTE SITE, NOTTS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE022",
 "km2": 24.24,
 "bbox": [
 -0.94572,
@@ -2474,6 +3215,9 @@
 },
 "695e56bd-951d-4bde-b5cb-dd432365dfe8": {
 "name": "LONDON LUTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGGW011",
 "km2": 67.332,
 "bbox": [
 -0.43567,
@@ -2484,6 +3228,9 @@
 },
 "69b841f4-e4bc-4b37-bafb-ceef401095d9": {
 "name": "ESKMEALS",
+"type": "D",
+"lower": "SFC",
+"ident": "D406C",
 "km2": 185.734,
 "bbox": [
 -4.17361,
@@ -2494,6 +3241,9 @@
 },
 "6a0c9232-7ee4-4158-8d8d-2b2c772eae3b": {
 "name": "ISLE OF DOGS",
+"type": "R",
+"lower": "SFC",
+"ident": "R159",
 "km2": 4.274,
 "bbox": [
 -0.03406,
@@ -2504,6 +3254,9 @@
 },
 "6b80f95b-817e-4455-af76-57d0fb27f91f": {
 "name": "GREAT FRANSHAM HANGGLIDER SITE, NORFOLK",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG011",
 "km2": 43.093,
 "bbox": [
 0.76051,
@@ -2514,6 +3267,9 @@
 },
 "6c3895e3-bf2f-4f1b-bff9-9ec0a3432233": {
 "name": "FAIRFORD",
+"type": "D",
+"lower": "FL50",
+"ident": "D218B",
 "km2": 637.743,
 "bbox": [
 -2.35882,
@@ -2524,6 +3280,9 @@
 },
 "6cf2f81a-4ddd-48df-b4de-00d595fe4287": {
 "name": "BOURNEMOUTH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHH002",
 "km2": 67.332,
 "bbox": [
 -1.90816,
@@ -2534,6 +3293,9 @@
 },
 "6d5e6c4d-fe2e-47fb-af73-269f10aa6e74": {
 "name": "GLASGOW ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPF003",
 "km2": 67.332,
 "bbox": [
 -4.50762,
@@ -2544,6 +3306,9 @@
 },
 "6d6fada5-6fd4-4ca6-b8da-277d5b40b5c0": {
 "name": "EAST MIDLANDS CTA 8",
+"type": "CTA",
+"lower": "4000",
+"ident": "EGNX010",
 "km2": 211.563,
 "bbox": [
 -1.83,
@@ -2554,6 +3319,9 @@
 },
 "6de2c719-2808-47c9-851a-c23e09ad3f62": {
 "name": "PRESTWICK CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGPK001",
 "km2": 504.979,
 "bbox": [
 -4.82918,
@@ -2564,6 +3332,9 @@
 },
 "6e00a755-59d7-4bd2-82a1-7c8ab5897b6c": {
 "name": "NETHERTHORPE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNF001",
 "km2": 43.093,
 "bbox": [
 -1.25178,
@@ -2574,6 +3345,9 @@
 },
 "6e59228e-0452-43ac-b3b9-b76718ecb572": {
 "name": "SANDRINGHAM HOUSE",
+"type": "R",
+"lower": "SFC",
+"ident": "R219",
 "km2": 38.416,
 "bbox": [
 0.43657,
@@ -2584,6 +3358,9 @@
 },
 "6e5bd127-bf9c-48ef-8086-f052ef75c796": {
 "name": "ABERDEEN CTA 4",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGPD006",
 "km2": 386.402,
 "bbox": [
 -2.84889,
@@ -2594,6 +3371,9 @@
 },
 "6e5f4ddd-b7fc-472e-a42e-127b565c630d": {
 "name": "FARNBOROUGH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGLF012",
 "km2": 62.778,
 "bbox": [
 -0.84385,
@@ -2604,6 +3384,9 @@
 },
 "6ea2a63a-da0a-41de-9737-756dfad82155": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701B",
 "km2": 5921.508,
 "bbox": [
 -9.34638,
@@ -2614,6 +3397,9 @@
 },
 "6f19e0e0-0090-4569-8e22-5a98bac9efd9": {
 "name": "EAST MIDLANDS ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNX025",
 "km2": 67.332,
 "bbox": [
 -1.39648,
@@ -2624,6 +3410,9 @@
 },
 "70bdeda6-6467-4e09-930a-667509f62cb7": {
 "name": "LONDON TMA 6",
+"type": "TMA",
+"lower": "4500",
+"ident": "EGTMA006",
 "km2": 424.27,
 "bbox": [
 -0.47556,
@@ -2634,6 +3423,9 @@
 },
 "70bef365-3b52-4d98-8eb5-818036bebdb9": {
 "name": "EKOFISK CTA",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGEKO001",
 "km2": 15762.138,
 "bbox": [
 2.34652,
@@ -2644,6 +3436,9 @@
 },
 "70f0b51b-e745-4c6b-96c6-3871f0fae0db": {
 "name": "WESTON-ON-THE-GREEN PARACHUTE SITE, OXFORD",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE037",
 "km2": 43.093,
 "bbox": [
 -1.27601,
@@ -2654,6 +3449,9 @@
 },
 "711151fa-649a-4052-8108-5023c0edf8b8": {
 "name": "EAST MIDLANDS CTA 7",
+"type": "CTA",
+"lower": "4000",
+"ident": "EGNX009",
 "km2": 182.779,
 "bbox": [
 -1.51944,
@@ -2664,6 +3462,9 @@
 },
 "72517351-1b89-4b50-9b9d-37c53526acc0": {
 "name": "THRUXTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHO001",
 "km2": 43.093,
 "bbox": [
 -1.64999,
@@ -2674,6 +3475,9 @@
 },
 "725ee500-b2f7-41bf-82be-c48116194352": {
 "name": "BRISTOL CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGGD002",
 "km2": 157.285,
 "bbox": [
 -2.72736,
@@ -2684,6 +3488,9 @@
 },
 "726ff1e8-60c0-4ffe-9e4b-66d90fd90094": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701U",
 "km2": 2786.438,
 "bbox": [
 -13.0,
@@ -2694,6 +3501,9 @@
 },
 "7276a2f6-199c-4450-9410-cdb89a135b2c": {
 "name": "SAXAVORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D902D",
 "km2": 362.554,
 "bbox": [
 -1.5,
@@ -2704,6 +3514,9 @@
 },
 "730b3524-c1b0-4ffb-8151-63ec40bad54f": {
 "name": "CRAVENS GORSE HANGGLIDER SITE, CHARLTON ABBOTS, GLOS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG006",
 "km2": 43.093,
 "bbox": [
 -1.97827,
@@ -2714,6 +3527,9 @@
 },
 "73b120f3-0703-405a-bb55-3ddff0f8e9cd": {
 "name": "BURGHFIELD",
+"type": "R",
+"lower": "SFC",
+"ident": "R104",
 "km2": 10.773,
 "bbox": [
 -1.05023,
@@ -2724,6 +3540,9 @@
 },
 "7446e383-c2b8-4f42-bd37-ebee2c14e6a6": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701C",
 "km2": 1729.743,
 "bbox": [
 -9.3442,
@@ -2734,6 +3553,9 @@
 },
 "747bab8a-3e3f-4371-a84b-0f1f17935d7a": {
 "name": "LONDON STANSTED TMZ 2",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSS007",
 "km2": 167.596,
 "bbox": [
 -0.05444,
@@ -2744,6 +3566,9 @@
 },
 "748ae775-f08b-4d23-bcf6-ff0dea60f41e": {
 "name": "GLASGOW CTA 1",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGPF002",
 "km2": 706.553,
 "bbox": [
 -4.33333,
@@ -2754,6 +3579,9 @@
 },
 "74b4b66a-8b1b-4b31-8e87-b2fd5c5f4768": {
 "name": "SOLENT CTA 8",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGSOLENT8",
 "km2": 479.506,
 "bbox": [
 -1.78333,
@@ -2764,6 +3592,9 @@
 },
 "74ec9841-ac3c-4c01-a0f8-b84b99f0883a": {
 "name": "DUNDEE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPN001",
 "km2": 43.093,
 "bbox": [
 -3.0859,
@@ -2774,6 +3605,9 @@
 },
 "75d7f7f9-ea7f-4364-ac83-155fee2d360e": {
 "name": "GLASGOW CTA 2",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGPF004",
 "km2": 235.089,
 "bbox": [
 -4.47972,
@@ -2784,6 +3618,9 @@
 },
 "75e2551d-defb-4466-bbf1-81a85a61d42a": {
 "name": "GARVIE ISLAND",
+"type": "D",
+"lower": "SFC",
+"ident": "D803",
 "km2": 172.371,
 "bbox": [
 -4.9997,
@@ -2794,6 +3631,9 @@
 },
 "7605603c-e656-407e-95d1-98218ba0bfa5": {
 "name": "BARRA ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPR001",
 "km2": 43.093,
 "bbox": [
 -7.50405,
@@ -2804,6 +3644,9 @@
 },
 "76a95579-eebf-4c27-b20c-a5b78965ce38": {
 "name": "WALNEY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNL001",
 "km2": 43.093,
 "bbox": [
 -3.31989,
@@ -2814,6 +3657,9 @@
 },
 "76b20168-41e0-4813-9744-fe5f4827dbc2": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701E",
 "km2": 4131.553,
 "bbox": [
 -9.68342,
@@ -2824,6 +3670,9 @@
 },
 "77194040-2529-4593-9b68-c84be06e5d16": {
 "name": "HYTHE RANGES",
+"type": "D",
+"lower": "SFC",
+"ident": "D141",
 "km2": 15.657,
 "bbox": [
 1.01972,
@@ -2834,6 +3683,9 @@
 },
 "775fbb40-7a5c-4d75-b53b-baaedb5eaace": {
 "name": "HYDE PARK",
+"type": "R",
+"lower": "SFC",
+"ident": "R157",
 "km2": 28.112,
 "bbox": [
 -0.20427,
@@ -2844,6 +3696,9 @@
 },
 "77f3aa26-bc20-408e-bb92-74e1c4d8c464": {
 "name": "BRISTOL CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGGD003",
 "km2": 157.285,
 "bbox": [
 -2.95851,
@@ -2854,6 +3709,9 @@
 },
 "78011016-4aed-43df-abdf-1c963886c1af": {
 "name": "MORAY CTA 1",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGMORAY001",
 "km2": 1749.094,
 "bbox": [
 -2.59832,
@@ -2864,6 +3722,9 @@
 },
 "78477c2b-d118-47da-b0f4-f4844139751e": {
 "name": "SPACEPORT ONE",
+"type": "D",
+"lower": "SFC",
+"ident": "D714A",
 "km2": 6.06,
 "bbox": [
 -7.50788,
@@ -2874,6 +3735,9 @@
 },
 "7864ad2f-7185-4132-9b11-87e978df87cb": {
 "name": "SYERSTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGXY001",
 "km2": 43.093,
 "bbox": [
 -0.96687,
@@ -2884,6 +3748,9 @@
 },
 "786a6bd2-0c63-4ad9-b8f5-b9df3ecacbb6": {
 "name": "SOLENT CTA 2",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGSOLENT2",
 "km2": 1404.414,
 "bbox": [
 -2.10507,
@@ -2894,6 +3761,9 @@
 },
 "78a5fa10-a35f-4601-92ed-3bcfd6ebff0b": {
 "name": "LONDON STANSTED TMZ 1",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSS006",
 "km2": 179.313,
 "bbox": [
 0.25083,
@@ -2904,6 +3774,9 @@
 },
 "78c263af-cab8-48c5-bef7-57e00aca3d3d": {
 "name": "MORAY FIRTH TMZ",
+"type": "OTHER:TMZ",
+"lower": "SFC",
+"ident": "EGTMZ035",
 "km2": 1181.142,
 "bbox": [
 -3.28087,
@@ -2914,6 +3787,9 @@
 },
 "78ec1c2c-50bf-414c-927c-f1c55b579542": {
 "name": "BECCLES PARACHUTE SITE, SUFFOLK",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE002",
 "km2": 24.24,
 "bbox": [
 1.57859,
@@ -2924,6 +3800,9 @@
 },
 "7900b875-4649-4fc5-8d30-af317bcd82af": {
 "name": "BIRMINGHAM CTA 5",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGBB006",
 "km2": 282.556,
 "bbox": [
 -2.10278,
@@ -2934,6 +3813,9 @@
 },
 "7921ce78-c777-4cd9-812d-398878d1a969": {
 "name": "LIVERPOOL CTA 4",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGGP006",
 "km2": 111.904,
 "bbox": [
 -3.27969,
@@ -2944,6 +3826,9 @@
 },
 "795198ed-ea59-4f3c-a581-1604c17511ae": {
 "name": "CULDROSE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGDR001",
 "km2": 67.332,
 "bbox": [
 -5.31877,
@@ -2954,6 +3839,9 @@
 },
 "79fc2170-1bb8-4bd5-8ced-6f8ea75438f4": {
 "name": "TATENHILL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBM001",
 "km2": 43.093,
 "bbox": [
 -1.81964,
@@ -2964,6 +3852,9 @@
 },
 "7a1e90ed-a0bb-4a83-8d87-7ffc47bef49f": {
 "name": "BARKSTON HEATH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGYE001",
 "km2": 43.093,
 "bbox": [
 -0.61545,
@@ -2974,6 +3865,9 @@
 },
 "7ab31350-d1f4-4b36-ac68-c7d286e0b662": {
 "name": "LUCE BAY (N)",
+"type": "D",
+"lower": "SFC",
+"ident": "D402B",
 "km2": 147.517,
 "bbox": [
 -5.08583,
@@ -2984,6 +3878,9 @@
 },
 "7ad7cad6-52c4-4855-bc33-865fd9035700": {
 "name": "THE HIGHLANDS",
+"type": "R",
+"lower": "SFC",
+"ident": "R610A",
 "km2": 10220.595,
 "bbox": [
 -5.78333,
@@ -2994,6 +3891,9 @@
 },
 "7b31aefb-deaa-40a6-a838-203b00548212": {
 "name": "EDINBURGH CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGPH001",
 "km2": 1077.317,
 "bbox": [
 -3.66894,
@@ -3004,6 +3904,9 @@
 },
 "7c049475-7b05-45b3-9415-86a44a300673": {
 "name": "CHANNEL ISLANDS CTA 1 SOUTH",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGJJ006",
 "km2": 171.483,
 "bbox": [
 -3.17306,
@@ -3014,6 +3917,9 @@
 },
 "7c83208b-f2e3-4d24-8a24-66c7bd8296b4": {
 "name": "SOUTHERN COMPLEX",
+"type": "D",
+"lower": "FL50",
+"ident": "D323D",
 "km2": 11621.036,
 "bbox": [
 -0.00054,
@@ -3024,6 +3930,9 @@
 },
 "7d12a7e9-1c22-498e-a513-4fa7b89ac1be": {
 "name": "SOUTH WEST COMPLEX",
+"type": "D",
+"lower": "FL50",
+"ident": "D064B",
 "km2": 3453.965,
 "bbox": [
 -6.2787,
@@ -3034,6 +3943,9 @@
 },
 "7d91b6f7-072e-4356-bbe1-9c51e5d9c8ae": {
 "name": "HOLYHEAD CTA 7",
+"type": "CTA",
+"lower": "FL45",
+"ident": "EGHOLY007",
 "km2": 857.6,
 "bbox": [
 -4.84528,
@@ -3044,6 +3956,9 @@
 },
 "7d943246-3e9d-45eb-98b1-65af49a9f211": {
 "name": "OLD WARDEN ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTH001",
 "km2": 43.093,
 "bbox": [
 -0.37265,
@@ -3054,6 +3969,9 @@
 },
 "7da143f7-7cf0-408a-a9ce-2d93d408e8fa": {
 "name": "WEST WALES",
+"type": "D",
+"lower": "SFC",
+"ident": "D202D",
 "km2": 348.199,
 "bbox": [
 -4.69462,
@@ -3064,6 +3982,9 @@
 },
 "7db1a9a6-0e4e-4f63-9ab4-e38713dee6e5": {
 "name": "MORAY CTA 16",
+"type": "CTA",
+"lower": "FL45",
+"ident": "EGMORAY016",
 "km2": 686.018,
 "bbox": [
 -1.52909,
@@ -3074,6 +3995,9 @@
 },
 "7dbf17eb-bb35-44af-8a72-1f8cf9a94295": {
 "name": "EAST MIDLANDS CTA 6",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNX008",
 "km2": 152.717,
 "bbox": [
 -1.67528,
@@ -3084,6 +4008,9 @@
 },
 "7e150fd0-2bc2-4b2f-9f4c-e377544e5917": {
 "name": "PEPZE CTA 3",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGPEPZE003",
 "km2": 393.697,
 "bbox": [
 -3.30468,
@@ -3094,6 +4021,9 @@
 },
 "7e627933-748d-4dc1-adaf-2f3424508b21": {
 "name": "LONDON LUTON CTA 9",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGGW010",
 "km2": 56.378,
 "bbox": [
 -0.83486,
@@ -3104,6 +4034,9 @@
 },
 "7e6b43d7-6a0d-499a-b541-bf4182688aea": {
 "name": "HAWARDEN ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNR001",
 "km2": 67.332,
 "bbox": [
 -3.04703,
@@ -3114,6 +4047,9 @@
 },
 "7e885ba3-1c86-43f7-adc9-389634f82079": {
 "name": "FINGRINGHOE",
+"type": "D",
+"lower": "SFC",
+"ident": "D139",
 "km2": 11.286,
 "bbox": [
 0.91444,
@@ -3124,6 +4060,9 @@
 },
 "7edf9aff-3405-425a-a137-18a57198c2c1": {
 "name": "HARTLEPOOL",
+"type": "R",
+"lower": "SFC",
+"ident": "R446",
 "km2": 43.093,
 "bbox": [
 -1.23764,
@@ -3134,6 +4073,9 @@
 },
 "7ee275cb-da37-4b49-8b57-4c90d22120da": {
 "name": "BIRMINGHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBB011",
 "km2": 67.332,
 "bbox": [
 -1.81867,
@@ -3144,6 +4086,9 @@
 },
 "7f250741-974f-49d6-bfd4-ed973dc09e6a": {
 "name": "DRURIDGE BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D513A",
 "km2": 1127.075,
 "bbox": [
 -1.11111,
@@ -3154,6 +4099,9 @@
 },
 "7f43668c-e92b-4466-8efc-bb7e5393bf2b": {
 "name": "WOODHILL",
+"type": "R",
+"lower": "SFC",
+"ident": "R214",
 "km2": 24.24,
 "bbox": [
 -0.84407,
@@ -3164,6 +4112,9 @@
 },
 "80243909-ce0e-4b10-83fc-0054e8f2c84e": {
 "name": "SHOTTS",
+"type": "R",
+"lower": "SFC",
+"ident": "R504",
 "km2": 43.093,
 "bbox": [
 -3.8855,
@@ -3174,6 +4125,9 @@
 },
 "80cc6ecc-9377-480c-9caa-5896df21d0aa": {
 "name": "CAMBRIDGE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSC001",
 "km2": 67.332,
 "bbox": [
 0.10727,
@@ -3184,6 +4138,9 @@
 },
 "8129e69b-97f7-48a7-aa59-d12ae0d44539": {
 "name": "STRATHALLAN PARACHUTE SITE, TAYSIDE",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE034",
 "km2": 24.24,
 "bbox": [
 -3.79351,
@@ -3194,6 +4151,9 @@
 },
 "81617147-63e0-4ac2-951a-a55f8d4620aa": {
 "name": "FULL SUTTON",
+"type": "R",
+"lower": "SFC",
+"ident": "R315",
 "km2": 43.093,
 "bbox": [
 -0.92978,
@@ -3204,6 +4164,9 @@
 },
 "819a8d10-0eda-4358-aa49-df2c1a190b20": {
 "name": "LUCE BAY (N)",
+"type": "D",
+"lower": "SFC",
+"ident": "D402C",
 "km2": 2.626,
 "bbox": [
 -4.97871,
@@ -3214,6 +4177,9 @@
 },
 "81afd8e6-b563-4c3a-bd92-a958b2ebfbbc": {
 "name": "TAY CTA 8",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGTAY008",
 "km2": 142.412,
 "bbox": [
 -2.92092,
@@ -3224,6 +4190,9 @@
 },
 "8276809e-0c75-4486-88e9-686d07cd7409": {
 "name": "NEWQUAY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHQ001",
 "km2": 67.332,
 "bbox": [
 -5.06055,
@@ -3234,6 +4203,9 @@
 },
 "827be7ef-cd08-4853-a35a-0664c43b8f9c": {
 "name": "WEST WALES ABERPORTH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGFA001",
 "km2": 43.093,
 "bbox": [
 -4.61349,
@@ -3244,6 +4216,9 @@
 },
 "82b50537-7a57-4c60-b55d-09e8f59b65b7": {
 "name": "DAVENTRY CTA 7",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGDAVTRY07",
 "km2": 618.203,
 "bbox": [
 -2.73028,
@@ -3254,6 +4229,9 @@
 },
 "82bf577d-dd39-4f97-bf48-452d1510abf5": {
 "name": "LONDON LUTON CTA 7",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGGW008",
 "km2": 161.672,
 "bbox": [
 -0.47556,
@@ -3264,6 +4242,9 @@
 },
 "82c24956-6707-4fd3-9b41-3cab41b16a6d": {
 "name": "CARSWELL HANGGLIDER SITE, OXFORDSHIRE",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG037",
 "km2": 43.093,
 "bbox": [
 -1.58298,
@@ -3274,6 +4255,9 @@
 },
 "83199385-ece2-41bb-80ef-de4f6f9c11ef": {
 "name": "TEESSIDE INTERNATIONAL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNV005",
 "km2": 67.332,
 "bbox": [
 -1.50089,
@@ -3284,6 +4268,9 @@
 },
 "831dfe4e-d35a-4804-ba91-d5c97a44ef6e": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701Q",
 "km2": 4134.066,
 "bbox": [
 -12.0,
@@ -3294,6 +4281,9 @@
 },
 "8332aa31-75d0-4f9b-b3cf-7677ee0856a7": {
 "name": "SOLENT CTA 3",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGSOLENT3",
 "km2": 65.835,
 "bbox": [
 -1.42667,
@@ -3304,6 +4294,9 @@
 },
 "838d93fa-3520-48f1-ba17-ed7d2311557a": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "2000",
+"ident": "D217K",
 "km2": 22.804,
 "bbox": [
 -4.16309,
@@ -3314,6 +4307,9 @@
 },
 "838dcdbb-4035-41fa-9e2c-ef98d814d315": {
 "name": "BRISTOL CTA 4",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGGD005",
 "km2": 128.952,
 "bbox": [
 -3.05061,
@@ -3324,6 +4320,9 @@
 },
 "84807815-528a-4763-9634-74071fa40045": {
 "name": "OBAN ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGEO001",
 "km2": 43.093,
 "bbox": [
 -5.45995,
@@ -3334,6 +4333,9 @@
 },
 "84920d41-d994-41e7-9c9c-965c5906dede": {
 "name": "ALDERMASTON",
+"type": "R",
+"lower": "SFC",
+"ident": "R101",
 "km2": 24.24,
 "bbox": [
 -1.18628,
@@ -3344,6 +4346,9 @@
 },
 "84bd7d54-9feb-4b51-b8ef-0b3ac16dbfdb": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "2000",
+"ident": "D217J",
 "km2": 86.276,
 "bbox": [
 -4.09169,
@@ -3354,6 +4359,9 @@
 },
 "84fe5af6-b392-4e9b-89cc-3f81439464d5": {
 "name": "BELFAST TMA 2",
+"type": "TMA",
+"lower": "3500",
+"ident": "EGBLFST002",
 "km2": 1031.491,
 "bbox": [
 -6.08528,
@@ -3364,6 +4372,9 @@
 },
 "85923dbc-b0f0-4407-86a0-0888047c00e5": {
 "name": "SWANSEA PARACHUTE SITE, SOUTH WALES",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE035",
 "km2": 24.24,
 "bbox": [
 -4.10816,
@@ -3374,6 +4385,9 @@
 },
 "86210975-e5d5-498c-aba6-40687273206e": {
 "name": "PLYMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D008B",
 "km2": 265.419,
 "bbox": [
 -4.575,
@@ -3384,6 +4398,9 @@
 },
 "86c5b50a-a72d-4b94-9249-18d57eba72ae": {
 "name": "PETERBOROUGH/SIBSON PARACHUTE SITE, CAMBS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE030",
 "km2": 24.24,
 "bbox": [
 -0.4379,
@@ -3394,6 +4411,9 @@
 },
 "8793773b-6d84-4406-a3b6-c8cde9b9585a": {
 "name": "ST ATHAN ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSY001",
 "km2": 38.871,
 "bbox": [
 -3.48656,
@@ -3404,6 +4424,9 @@
 },
 "880ec453-0ddf-47e6-a090-aaf50b217d17": {
 "name": "CASTLEMARTIN",
+"type": "D",
+"lower": "SFC",
+"ident": "D113A",
 "km2": 502.961,
 "bbox": [
 -5.40222,
@@ -3414,6 +4437,9 @@
 },
 "881221c3-30de-402b-a2d3-af4ad77de646": {
 "name": "FALMOUTH BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D006B",
 "km2": 154.877,
 "bbox": [
 -5.085,
@@ -3424,6 +4450,9 @@
 },
 "882a540b-6ab1-4614-9059-985d1504fa62": {
 "name": "NEWCASTLE CTA 6",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGNT007",
 "km2": 214.325,
 "bbox": [
 -2.00111,
@@ -3434,6 +4463,9 @@
 },
 "886b9c00-7215-4392-a295-b02b4adc1be5": {
 "name": "ABERDEEN CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGPD002",
 "km2": 372.697,
 "bbox": [
 -2.56556,
@@ -3444,6 +4476,9 @@
 },
 "88873db1-814e-4a56-a0d9-9c9b36901d73": {
 "name": "PREDANNACK",
+"type": "D",
+"lower": "SFC",
+"ident": "D005A",
 "km2": 96.959,
 "bbox": [
 -5.30927,
@@ -3454,6 +4489,9 @@
 },
 "88bc46e6-aed3-4759-b8c6-3e88bf769d3a": {
 "name": "YEOVIL/WESTLAND ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHG001",
 "km2": 42.24,
 "bbox": [
 -2.71154,
@@ -3464,6 +4502,9 @@
 },
 "88fbca58-1729-4293-ad4e-dc7adee84b99": {
 "name": "MANCHESTER/BARTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGCB001",
 "km2": 40.19,
 "bbox": [
 -2.4455,
@@ -3474,6 +4515,9 @@
 },
 "8949cab9-e454-4bb0-8697-7ee558e81861": {
 "name": "SHERBURN-IN-ELMET ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGCJ003",
 "km2": 39.546,
 "bbox": [
 -1.27387,
@@ -3484,6 +4528,9 @@
 },
 "89c6be40-9984-4937-9242-cb4808118618": {
 "name": "WADDINGTON LOW",
+"type": "D",
+"lower": "SFC",
+"ident": "D324A",
 "km2": 269.329,
 "bbox": [
 -0.66235,
@@ -3494,6 +4541,9 @@
 },
 "89e896eb-d32f-4ba2-b8d6-d0957492343e": {
 "name": "BIGGIN HILL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGKB001",
 "km2": 67.332,
 "bbox": [
 -0.03393,
@@ -3504,6 +4554,9 @@
 },
 "89ede616-5632-4e35-9e4d-16180b06e3bd": {
 "name": "HINTON-IN-THE-HEDGES PARACHUTE SITE, BANBURY, OXON",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE017",
 "km2": 24.24,
 "bbox": [
 -1.24491,
@@ -3514,6 +4567,9 @@
 },
 "8aeab911-1d36-45cf-ac94-93f0f1e19f08": {
 "name": "FORT GEORGE",
+"type": "D",
+"lower": "SFC",
+"ident": "D702",
 "km2": 5.977,
 "bbox": [
 -4.07722,
@@ -3524,6 +4580,9 @@
 },
 "8af57c93-37a6-4d38-aef6-809d63b41873": {
 "name": "SWANSEA ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGFH001",
 "km2": 43.093,
 "bbox": [
 -4.12124,
@@ -3534,6 +4593,9 @@
 },
 "8b07b7ad-53d5-4551-bad6-8f242b7d5f31": {
 "name": "ANDREWSFIELD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSL001",
 "km2": 43.093,
 "bbox": [
 0.39536,
@@ -3544,6 +4606,9 @@
 },
 "8b16171d-4012-4d0f-aa67-b46e880714de": {
 "name": "SOUTHAMPTON CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGHI001",
 "km2": 485.905,
 "bbox": [
 -1.51306,
@@ -3554,6 +4619,9 @@
 },
 "8bc9efe3-dcf5-48dc-9151-0f93275258f4": {
 "name": "WHITEMOOR",
+"type": "R",
+"lower": "SFC",
+"ident": "R212",
 "km2": 43.093,
 "bbox": [
 0.0248,
@@ -3564,6 +4632,9 @@
 },
 "8c048bae-366b-43c1-b8f4-ce54e5e0c8b1": {
 "name": "ABERDEEN CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGPD003",
 "km2": 480.112,
 "bbox": [
 -2.48694,
@@ -3574,6 +4645,9 @@
 },
 "8cbc8eaa-5161-4166-9ac0-44a12da0583c": {
 "name": "BRISTOL CTA 5",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGGD006",
 "km2": 163.965,
 "bbox": [
 -3.05051,
@@ -3584,6 +4658,9 @@
 },
 "8d43d8de-8254-4896-b311-d41bf7eb89ab": {
 "name": "FARNBOROUGH CTR 2",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGLF011",
 "km2": 9.912,
 "bbox": [
 -0.66638,
@@ -3594,6 +4671,9 @@
 },
 "8ddbb0fe-0774-4175-8e26-c7f83f525740": {
 "name": "SHAWBURY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGOS001",
 "km2": 43.093,
 "bbox": [
 -2.72285,
@@ -3604,6 +4684,9 @@
 },
 "8e2f4030-0ef8-4590-b6f8-7a7c8e624341": {
 "name": "YORKSHIRE CTA 2",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGYORKS002",
 "km2": 466.227,
 "bbox": [
 -2.54944,
@@ -3614,6 +4697,9 @@
 },
 "8e4af43d-9772-4d52-8f7d-efdfa499bdde": {
 "name": "SCOTTISH TMA 7",
+"type": "TMA",
+"lower": "4000",
+"ident": "EGSTC006",
 "km2": 860.502,
 "bbox": [
 -4.86667,
@@ -3624,6 +4710,9 @@
 },
 "8e7c5b0b-8c35-4ee4-8cb9-32f46bb4bb1e": {
 "name": "WARTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNO001",
 "km2": 67.332,
 "bbox": [
 -2.95361,
@@ -3634,6 +4723,9 @@
 },
 "8e8240bd-32fa-4573-bb63-b0f7f2a7b82d": {
 "name": "LASHENDEN/HEADCORN ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGKH001",
 "km2": 43.093,
 "bbox": [
 0.5915,
@@ -3644,6 +4736,9 @@
 },
 "8f07f333-8830-437e-a703-254a66ff6cd7": {
 "name": "BECKINGHAM",
+"type": "D",
+"lower": "SFC",
+"ident": "D305",
 "km2": 4.227,
 "bbox": [
 -0.70472,
@@ -3654,6 +4749,9 @@
 },
 "8f786819-b937-472e-9aa6-f64277e035d8": {
 "name": "SPADEADAM",
+"type": "D",
+"lower": "SFC",
+"ident": "D510C",
 "km2": 24.24,
 "bbox": [
 -2.63411,
@@ -3664,6 +4762,9 @@
 },
 "8fc55d81-4360-4941-bb72-f59a59b07f78": {
 "name": "HAWARDEN RMZ 1",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNR002",
 "km2": 38.441,
 "bbox": [
 -3.02778,
@@ -3674,6 +4775,9 @@
 },
 "905aae67-cdbf-416b-a248-f51af3b6ffe8": {
 "name": "EAST MIDLANDS CTR 1",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGNX001",
 "km2": 265.587,
 "bbox": [
 -1.425,
@@ -3684,6 +4788,9 @@
 },
 "90fe2ead-63a9-4e9b-83c4-0826a626cebf": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701J",
 "km2": 4896.913,
 "bbox": [
 -10.0,
@@ -3694,6 +4801,9 @@
 },
 "91426a95-e472-4013-9b59-2d546c755355": {
 "name": "LUCE BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D403B",
 "km2": 351.125,
 "bbox": [
 -4.94806,
@@ -3704,6 +4814,9 @@
 },
 "915a2089-9c07-4d43-865f-75bff29c92bc": {
 "name": "EAST MIDLANDS CTA 10",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGNX012",
 "km2": 32.562,
 "bbox": [
 -1.75917,
@@ -3714,6 +4827,9 @@
 },
 "918a36bf-2fcb-4798-9c91-43df35e16567": {
 "name": "LONDON STANSTED CTA 3",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGSS004",
 "km2": 201.944,
 "bbox": [
 0.21917,
@@ -3724,6 +4840,9 @@
 },
 "91f70507-95ba-49ea-b20b-9b80f14344a3": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D704",
 "km2": 206.507,
 "bbox": [
 -7.50472,
@@ -3734,6 +4853,9 @@
 },
 "9210ec58-a8a9-4ded-9bbe-be9b1697f23d": {
 "name": "PORTSMOUTH CTA 5",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGPORTS5",
 "km2": 1125.996,
 "bbox": [
 -2.17079,
@@ -3744,6 +4866,9 @@
 },
 "921a5aa6-ec8c-486c-9567-0c9ce736564c": {
 "name": "TILSTOCK PARACHUTE SITE, SHROPSHIRE",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE036",
 "km2": 24.24,
 "bbox": [
 -2.6927,
@@ -3754,6 +4879,9 @@
 },
 "92f08b59-6821-4cc0-a1bb-caff31cfe14b": {
 "name": "STAXTON",
+"type": "D",
+"lower": "SFC",
+"ident": "D412",
 "km2": 4805.3,
 "bbox": [
 -0.38333,
@@ -3764,6 +4892,9 @@
 },
 "936ac957-d10e-40e1-9d6c-18fa572486c7": {
 "name": "MANORBIER",
+"type": "D",
+"lower": "SFC",
+"ident": "D115B",
 "km2": 513.819,
 "bbox": [
 -5.03833,
@@ -3774,6 +4905,9 @@
 },
 "94f5038e-90f2-4fc9-a5d0-add9499daa3b": {
 "name": "PORTLAND",
+"type": "D",
+"lower": "SFC",
+"ident": "D017",
 "km2": 983.187,
 "bbox": [
 -2.75,
@@ -3784,6 +4918,9 @@
 },
 "953445b8-9d67-4e1f-8ce4-bd9ec3aca793": {
 "name": "MORAY FIRTH (SOUTH)",
+"type": "D",
+"lower": "SFC",
+"ident": "D809S",
 "km2": 2713.249,
 "bbox": [
 -2.72917,
@@ -3794,6 +4931,9 @@
 },
 "95bed13f-29d3-41b7-bfad-bd2d9ab24eea": {
 "name": "CARDIFF ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGFF010",
 "km2": 64.225,
 "bbox": [
 -3.40278,
@@ -3804,6 +4944,9 @@
 },
 "96e056fc-f8b9-4aba-a59a-000efcaba8d4": {
 "name": "TORNESS",
+"type": "R",
+"lower": "SFC",
+"ident": "R516",
 "km2": 43.093,
 "bbox": [
 -2.4678,
@@ -3814,6 +4957,9 @@
 },
 "9805ec25-de48-4928-837c-96d177ac9b9b": {
 "name": "LONDON/CITY CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGLC001",
 "km2": 329.138,
 "bbox": [
 -0.18551,
@@ -3824,6 +4970,9 @@
 },
 "981c9fe6-7bbb-48eb-8c23-1caeec7099e3": {
 "name": "BIRKHALL",
+"type": "R",
+"lower": "SFC",
+"ident": "R705",
 "km2": 10.773,
 "bbox": [
 -3.10467,
@@ -3834,6 +4983,9 @@
 },
 "9844c41d-8d8a-4747-af37-9b9238fdd5d0": {
 "name": "TOPCLIFFE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGXZ001",
 "km2": 43.093,
 "bbox": [
 -1.43839,
@@ -3844,6 +4996,9 @@
 },
 "98bb8f29-6bc4-4da2-a023-97b2cfe03cb3": {
 "name": "BRISTOL CTA 7",
+"type": "CTA",
+"lower": "4000",
+"ident": "EGGD008",
 "km2": 360.943,
 "bbox": [
 -3.01599,
@@ -3854,6 +5009,9 @@
 },
 "99f8a763-7a98-4acb-a180-138f09f7cd97": {
 "name": "LONDON TMA 20",
+"type": "TMA",
+"lower": "4500",
+"ident": "EGTMA020",
 "km2": 294.132,
 "bbox": [
 -0.57444,
@@ -3864,6 +5022,9 @@
 },
 "9a3c4c60-592f-4d94-a6aa-9fa6fed06710": {
 "name": "STAPLEFORD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSG001",
 "km2": 43.093,
 "bbox": [
 0.10249,
@@ -3874,6 +5035,9 @@
 },
 "9acc4e54-90e2-4274-abc4-3411c2bc2762": {
 "name": "MANCHESTER ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGCC007",
 "km2": 67.332,
 "bbox": [
 -2.34448,
@@ -3884,6 +5048,9 @@
 },
 "9b24447c-8930-420e-b504-132bcf000587": {
 "name": "BIRMINGHAM CTA 8",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGBB009",
 "km2": 149.737,
 "bbox": [
 -1.79556,
@@ -3894,6 +5061,9 @@
 },
 "9b4dd3e5-8244-4614-b3d7-6c71bc08372d": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701A",
 "km2": 1399.819,
 "bbox": [
 -7.98064,
@@ -3904,6 +5074,9 @@
 },
 "9b608941-983f-4f85-84a6-8b39a173871b": {
 "name": "MANCHESTER CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGCC009",
 "km2": 1085.943,
 "bbox": [
 -2.5,
@@ -3914,6 +5087,9 @@
 },
 "9c3b8eb0-400e-49f5-b796-8f527986f5d0": {
 "name": "FALMOUTH BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D006A",
 "km2": 185.539,
 "bbox": [
 -4.90833,
@@ -3924,6 +5100,9 @@
 },
 "9e14c4ab-105d-4e61-b7c9-460035e8f385": {
 "name": "BARRY BUDDON",
+"type": "D",
+"lower": "SFC",
+"ident": "D604",
 "km2": 29.871,
 "bbox": [
 -2.81361,
@@ -3934,6 +5113,9 @@
 },
 "9e43eb90-3747-44b4-8bbf-c316a828850b": {
 "name": "PORTSMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D036",
 "km2": 1216.081,
 "bbox": [
 -1.71694,
@@ -3944,6 +5126,9 @@
 },
 "9e79ec13-8e1b-41cd-a9b4-386ff9886697": {
 "name": "SOUTH CERNEY HANGGLIDER SITE, GLOS (AD)",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG026",
 "km2": 43.093,
 "bbox": [
 -1.97439,
@@ -3954,6 +5139,9 @@
 },
 "9f550af8-e7d0-4990-b7ac-5c763ec8ff39": {
 "name": "SUMBURGH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPB003",
 "km2": 43.093,
 "bbox": [
 -1.35997,
@@ -3964,6 +5152,9 @@
 },
 "a072bce1-436a-481a-a897-f0fedf4ffcc5": {
 "name": "LONDON HELIPORT ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGLW001",
 "km2": 43.093,
 "bbox": [
 -0.23284,
@@ -3974,6 +5165,9 @@
 },
 "a197078c-34fc-461b-ac6d-19c6afdb24ae": {
 "name": "EAST MIDLANDS CTA 9",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGNX011",
 "km2": 125.104,
 "bbox": [
 -1.47232,
@@ -3984,6 +5178,9 @@
 },
 "a1c1d9fb-09e6-4fe2-8da7-f8b30fd5f99f": {
 "name": "SOUTHEND CTR 3",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGMC004",
 "km2": 58.24,
 "bbox": [
 0.83333,
@@ -3994,6 +5191,9 @@
 },
 "a20d2256-7a9f-46b6-abcc-735dfdb3976f": {
 "name": "HOLBEACH",
+"type": "D",
+"lower": "SFC",
+"ident": "D207",
 "km2": 213.191,
 "bbox": [
 0.10917,
@@ -4004,6 +5204,9 @@
 },
 "a2563aad-2835-4a6d-a497-5ba8094a659e": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701W",
 "km2": 4617.15,
 "bbox": [
 -13.0,
@@ -4014,6 +5217,9 @@
 },
 "a2dbf92c-9dd0-4445-9afa-eacd576c73d0": {
 "name": "NOTTINGHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBN001",
 "km2": 43.093,
 "bbox": [
 -1.13507,
@@ -4024,6 +5230,9 @@
 },
 "a3135cdc-c3da-486d-94ba-5d81c8edf13f": {
 "name": "HOLYHEAD CTA 6",
+"type": "CTA",
+"lower": "FL45",
+"ident": "EGHOLY006",
 "km2": 172.693,
 "bbox": [
 -4.2625,
@@ -4034,6 +5243,9 @@
 },
 "a3afc564-551f-4bbf-8175-024b43b7b9f0": {
 "name": "STORNOWAY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPO001",
 "km2": 67.332,
 "bbox": [
 -6.40984,
@@ -4044,6 +5256,9 @@
 },
 "a44e1f8a-7fa6-40cf-920a-20bbedb558c5": {
 "name": "TERNHILL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGOE001",
 "km2": 43.093,
 "bbox": [
 -2.58723,
@@ -4054,6 +5269,9 @@
 },
 "a4535acd-822a-46ab-a5ac-53cf69b499d9": {
 "name": "PORTSMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D039",
 "km2": 1189.983,
 "bbox": [
 -0.83333,
@@ -4064,6 +5282,9 @@
 },
 "a4762109-cdb3-4e32-9591-0ecdd5cc06c3": {
 "name": "BIRMINGHAM CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGBB001",
 "km2": 582.297,
 "bbox": [
 -1.96611,
@@ -4074,6 +5295,9 @@
 },
 "a4df9e87-aa68-4af7-b29d-c3452b173574": {
 "name": "HIGHGROVE HOUSE",
+"type": "R",
+"lower": "SFC",
+"ident": "R105",
 "km2": 24.24,
 "bbox": [
 -2.22067,
@@ -4084,6 +5308,9 @@
 },
 "a5ff049a-4b4c-4fda-8dca-f1558672aeeb": {
 "name": "OTTERBURN",
+"type": "D",
+"lower": "SFC",
+"ident": "D512A",
 "km2": 135.75,
 "bbox": [
 -2.43111,
@@ -4094,6 +5321,9 @@
 },
 "a6a10544-8f01-447e-988b-fb613613f6ee": {
 "name": "PIRBRIGHT",
+"type": "D",
+"lower": "SFC",
+"ident": "D133B",
 "km2": 8.461,
 "bbox": [
 -0.69944,
@@ -4104,6 +5334,9 @@
 },
 "a7435d12-1403-44c1-a5e8-33a189ede93f": {
 "name": "SOUTHERN COMPLEX",
+"type": "D",
+"lower": "FL50",
+"ident": "D323E",
 "km2": 6851.048,
 "bbox": [
 0.59918,
@@ -4114,6 +5347,9 @@
 },
 "a8529446-575c-4c42-8b4a-3f02e5d33582": {
 "name": "BELLERBY",
+"type": "D",
+"lower": "SFC",
+"ident": "D442",
 "km2": 16.616,
 "bbox": [
 -1.89231,
@@ -4124,6 +5360,9 @@
 },
 "a8880aca-0eb9-4423-968c-1a688df47bc0": {
 "name": "LONDON GATWICK ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGKK003",
 "km2": 67.332,
 "bbox": [
 -0.25645,
@@ -4134,6 +5373,9 @@
 },
 "a8afed62-d33b-42a7-840f-71dc3d1e2fde": {
 "name": "LEICESTER ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBG001",
 "km2": 43.093,
 "bbox": [
 -1.08662,
@@ -4144,6 +5386,9 @@
 },
 "a8e21cbc-c624-4510-ac0e-7d1458697fa4": {
 "name": "PORTSMOUTH CTA 6",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGPORTS6",
 "km2": 1576.733,
 "bbox": [
 -1.78333,
@@ -4154,6 +5399,9 @@
 },
 "a8eb39d9-e0b1-4642-970a-30b283c00c03": {
 "name": "SOUTH WEST COMPLEX",
+"type": "D",
+"lower": "FL50",
+"ident": "D064C",
 "km2": 3589.539,
 "bbox": [
 -5.72628,
@@ -4164,6 +5412,9 @@
 },
 "a92ad342-f428-4fa7-9114-a0bf9ef629ce": {
 "name": "ABERPORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D201G",
 "km2": 472.655,
 "bbox": [
 -5.5,
@@ -4174,6 +5425,9 @@
 },
 "a979d00d-c0e1-4a18-8103-0c5d118d4e79": {
 "name": "TAY CTA 1",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGTAY001",
 "km2": 302.074,
 "bbox": [
 -4.15722,
@@ -4184,6 +5438,9 @@
 },
 "a9a43504-2781-4457-ba4c-27a181dea9dc": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701H",
 "km2": 1464.225,
 "bbox": [
 -10.0,
@@ -4194,6 +5451,9 @@
 },
 "a9ad8857-f7e1-4162-a991-dad30a477d74": {
 "name": "HONINGTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGXH001",
 "km2": 43.093,
 "bbox": [
 0.72565,
@@ -4204,6 +5464,9 @@
 },
 "a9d12cf5-6127-46af-957f-b7c127d2b051": {
 "name": "SOLENT CTA 4",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGSOLENT4",
 "km2": 93.212,
 "bbox": [
 -1.68083,
@@ -4214,6 +5477,9 @@
 },
 "a9fe5f16-f6ff-45c5-803b-fd516d073a48": {
 "name": "FARNBOROUGH CTA 3",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGLF003",
 "km2": 25.205,
 "bbox": [
 -0.98499,
@@ -4224,6 +5490,9 @@
 },
 "aa56c8f7-e367-4b43-9333-1fbd9edae7f1": {
 "name": "CASTLEMARTIN",
+"type": "D",
+"lower": "SFC",
+"ident": "D113B",
 "km2": 245.189,
 "bbox": [
 -5.09167,
@@ -4234,6 +5503,9 @@
 },
 "ab1a88f0-4c5e-4cab-b4eb-ffc5caf66f60": {
 "name": "KIRKWALL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPA001",
 "km2": 43.093,
 "bbox": [
 -2.96485,
@@ -4244,6 +5516,9 @@
 },
 "ac0d4f2b-fabc-49f9-af25-cbcb314d9d4f": {
 "name": "CITY OF LONDON",
+"type": "R",
+"lower": "SFC",
+"ident": "R158",
 "km2": 4.759,
 "bbox": [
 -0.11769,
@@ -4254,6 +5529,9 @@
 },
 "ac5d2f17-9a8e-4529-8953-406d2be9eb20": {
 "name": "WYLFA",
+"type": "R",
+"lower": "SFC",
+"ident": "R322",
 "km2": 43.093,
 "bbox": [
 -4.53693,
@@ -4264,6 +5542,9 @@
 },
 "aca120ad-4044-474f-86e8-90c6eb9fb9db": {
 "name": "LONDON LUTON CTA 1",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGGW002",
 "km2": 236.561,
 "bbox": [
 -0.25167,
@@ -4274,6 +5555,9 @@
 },
 "acd7b920-6517-4b38-9888-cb7bdfde6ff2": {
 "name": "ABERPORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D201H",
 "km2": 2422.753,
 "bbox": [
 -5.30168,
@@ -4284,6 +5568,9 @@
 },
 "ad32e9d7-64b7-43a7-acdf-506e70760728": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "2000",
+"ident": "D217I",
 "km2": 118.651,
 "bbox": [
 -4.32151,
@@ -4294,6 +5581,9 @@
 },
 "ad413f26-9fb1-4d06-b9d1-7afadcf5f35f": {
 "name": "NORWICH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSH001",
 "km2": 67.332,
 "bbox": [
 1.21421,
@@ -4304,6 +5594,9 @@
 },
 "adcafd3c-9a2c-41cc-a3ae-aca1a37314b8": {
 "name": "HOLYHEAD CTA 17",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGHOLY017",
 "km2": 239.176,
 "bbox": [
 -3.36705,
@@ -4314,6 +5607,9 @@
 },
 "adddd12e-a34b-4c60-8a53-6ec48fc158ce": {
 "name": "STRENSALL",
+"type": "D",
+"lower": "SFC",
+"ident": "D410",
 "km2": 2.626,
 "bbox": [
 -1.03089,
@@ -4324,6 +5620,9 @@
 },
 "ae9153f7-c458-4c03-ba43-d56a7c1c3c7b": {
 "name": "HIBALDSTOW PARACHUTE SITE, HUMBERSIDE",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE016",
 "km2": 24.24,
 "bbox": [
 -0.55519,
@@ -4334,6 +5633,9 @@
 },
 "aeee3934-4a93-481b-b00c-543c3bd011b4": {
 "name": "LONDON/CITY CTA",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGLC002",
 "km2": 134.908,
 "bbox": [
 -0.20573,
@@ -4344,6 +5646,9 @@
 },
 "afe358e4-b2ff-4d66-9755-fcbf3e84fc33": {
 "name": "ROSYTH",
+"type": "R",
+"lower": "SFC",
+"ident": "R603",
 "km2": 2.693,
 "bbox": [
 -3.46568,
@@ -4354,6 +5659,9 @@
 },
 "afed1fe6-b3d8-4ce0-90c8-57e0b16fca54": {
 "name": "LONG LARTIN",
+"type": "R",
+"lower": "SFC",
+"ident": "R204",
 "km2": 43.093,
 "bbox": [
 -1.90934,
@@ -4364,6 +5672,9 @@
 },
 "b0617528-ac5a-4e37-91fb-ef15299af575": {
 "name": "CAPE WRATH (NORTH WEST)",
+"type": "D",
+"lower": "SFC",
+"ident": "D801",
 "km2": 803.191,
 "bbox": [
 -5.0,
@@ -4374,6 +5685,9 @@
 },
 "b0b739ae-5837-487c-8513-7a2ab24e10a3": {
 "name": "PONTRILAS",
+"type": "D",
+"lower": "SFC",
+"ident": "D147",
 "km2": 43.093,
 "bbox": [
 -2.93722,
@@ -4384,6 +5698,9 @@
 },
 "b0c82438-78d8-4441-aa8f-46920408d6aa": {
 "name": "SOLENT CTA 7",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGSOLENT7",
 "km2": 183.169,
 "bbox": [
 -1.88694,
@@ -4394,6 +5711,9 @@
 },
 "b1e2a3e0-e572-4ce4-806b-4a8b8b853f00": {
 "name": "LONDON STANSTED CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGSS001",
 "km2": 510.42,
 "bbox": [
 0.02222,
@@ -4404,6 +5724,9 @@
 },
 "b2279810-eb7f-4d6b-8343-9f84d98fa4cd": {
 "name": "MANCHESTER CTA 5",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGCC006",
 "km2": 244.713,
 "bbox": [
 -2.5175,
@@ -4414,6 +5737,9 @@
 },
 "b29cf013-fe6a-46e5-8003-5a8a8f76356f": {
 "name": "LONDON TMA 5",
+"type": "TMA",
+"lower": "4500",
+"ident": "EGTMA005",
 "km2": 155.874,
 "bbox": [
 -1.0,
@@ -4424,6 +5750,9 @@
 },
 "b2b9cc12-5383-4566-81c4-58516f63906d": {
 "name": "LIVERPOOL CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGGP002",
 "km2": 52.8,
 "bbox": [
 -3.20139,
@@ -4434,6 +5763,9 @@
 },
 "b3182aa1-3279-49ce-a544-0ca5465b6b21": {
 "name": "HUNTERSTON",
+"type": "R",
+"lower": "SFC",
+"ident": "R515",
 "km2": 43.093,
 "bbox": [
 -4.95283,
@@ -4444,6 +5776,9 @@
 },
 "b3f3b830-91a7-48ed-be4e-6eb59151fd84": {
 "name": "SOUTHERN COMPLEX",
+"type": "D",
+"lower": "FL50",
+"ident": "D323B",
 "km2": 5305.224,
 "bbox": [
 -0.52561,
@@ -4454,6 +5789,9 @@
 },
 "b4dfa8f4-2a83-40dd-8868-67081db32ba4": {
 "name": "CHATTERIS PARACHUTE SITE, CAMBS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE010",
 "km2": 24.24,
 "bbox": [
 0.04577,
@@ -4464,6 +5802,9 @@
 },
 "b4ead9b5-d01a-431c-b229-d80dcca24731": {
 "name": "PRESTWICK CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGPK002",
 "km2": 180.684,
 "bbox": [
 -4.97506,
@@ -4474,6 +5815,9 @@
 },
 "b60eb686-874e-4ff1-a290-010807e77148": {
 "name": "MANCHESTER CTA 4",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGCC005",
 "km2": 464.615,
 "bbox": [
 -2.84981,
@@ -4484,6 +5828,9 @@
 },
 "b66a9087-3c11-45f8-a80d-7e8f27246983": {
 "name": "CRANFIELD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTC001",
 "km2": 43.093,
 "bbox": [
 -0.67069,
@@ -4494,6 +5841,9 @@
 },
 "b6f7003f-cf41-4461-9b14-1f21068b8c17": {
 "name": "MORAY CTA 5 TMZ",
+"type": "OTHER:TMZ",
+"lower": "FL45",
+"ident": "EGTMZ027",
 "km2": 102.945,
 "bbox": [
 -1.54072,
@@ -4504,6 +5854,9 @@
 },
 "b7f45289-be53-4420-9147-2c2e374d9354": {
 "name": "HAWARDEN RMZ 2",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNR003",
 "km2": 262.329,
 "bbox": [
 -3.20754,
@@ -4514,6 +5867,9 @@
 },
 "b84f1033-d2bc-4049-b7e6-aa84340292c7": {
 "name": "ABERPORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D201K",
 "km2": 114.142,
 "bbox": [
 -5.5,
@@ -4524,6 +5880,9 @@
 },
 "b85b2eb5-980c-44d1-9c8d-a2897e43cb45": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701L",
 "km2": 1482.834,
 "bbox": [
 -10.0,
@@ -4534,6 +5893,9 @@
 },
 "b8b5b4d9-309c-4e78-99eb-ebc03bd426d7": {
 "name": "SAXAVORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D902A",
 "km2": 6.06,
 "bbox": [
 -0.79553,
@@ -4544,6 +5906,9 @@
 },
 "b9593112-253b-41b9-aa35-49c5f054397a": {
 "name": "NEWCASTLE CTA 5",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGNT006",
 "km2": 434.491,
 "bbox": [
 -2.00111,
@@ -4554,6 +5919,9 @@
 },
 "ba928f73-2ee0-499d-b617-366fbed910ba": {
 "name": "SOUTHEND CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGMC005",
 "km2": 241.542,
 "bbox": [
 0.40017,
@@ -4564,6 +5932,9 @@
 },
 "baba5be8-6e32-49e8-97fb-ab3470894045": {
 "name": "ESKMEALS",
+"type": "D",
+"lower": "SFC",
+"ident": "D406B",
 "km2": 178.029,
 "bbox": [
 -3.98722,
@@ -4574,6 +5945,9 @@
 },
 "baf5d4ff-1465-4ffc-b14f-49b715c351d0": {
 "name": "LIVERPOOL CTA 3",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGGP004",
 "km2": 415.663,
 "bbox": [
 -3.13446,
@@ -4584,6 +5958,9 @@
 },
 "bb7fc268-cc59-4a88-9507-7084d7f7315e": {
 "name": "LONDON TMA 24",
+"type": "TMA",
+"lower": "4500",
+"ident": "EGTMA024",
 "km2": 167.06,
 "bbox": [
 -0.91083,
@@ -4594,6 +5971,9 @@
 },
 "bcca4b85-6cfa-456d-9712-2577aab4441e": {
 "name": "LIMERSTONE DOWN HANGGLIDER SITE, ISLE OF WIGHT",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG016",
 "km2": 43.093,
 "bbox": [
 -1.42459,
@@ -4604,6 +5984,9 @@
 },
 "bcd2c5a4-b0c4-4fba-b90e-c815c128c961": {
 "name": "RAYMILL HOUSE, LACOCK",
+"type": "R",
+"lower": "SFC",
+"ident": "R106",
 "km2": 10.773,
 "bbox": [
 -2.1394,
@@ -4614,6 +5997,9 @@
 },
 "bce5185a-2aed-4ec5-b783-4f4ccaa548c9": {
 "name": "EAST MIDLANDS CTA 1",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNX003",
 "km2": 255.929,
 "bbox": [
 -1.46694,
@@ -4624,6 +6010,9 @@
 },
 "bdcd1d63-c17a-4f5c-a109-41fb471ce84b": {
 "name": "DRURIDGE BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D513C",
 "km2": 6705.147,
 "bbox": [
 -1.3,
@@ -4634,6 +6023,9 @@
 },
 "be4bc7c1-7682-4ebf-8f87-1b5da08f3e6c": {
 "name": "LIVERPOOL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGGP005",
 "km2": 67.332,
 "bbox": [
 -2.91922,
@@ -4644,6 +6036,9 @@
 },
 "be5bbb44-3509-43d4-b7d0-52aad91944c9": {
 "name": "DOUNREAY",
+"type": "P",
+"lower": "SFC",
+"ident": "P813",
 "km2": 43.093,
 "bbox": [
 -3.80644,
@@ -4654,6 +6049,9 @@
 },
 "bebd6c38-a52f-4bcc-9742-f44f751b4c78": {
 "name": "CUMBERNAULD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPG001",
 "km2": 43.093,
 "bbox": [
 -4.03476,
@@ -4664,6 +6062,9 @@
 },
 "bebf3783-b272-48a9-b000-58ffa3db4893": {
 "name": "LYME BAY",
+"type": "D",
+"lower": "SFC",
+"ident": "D013",
 "km2": 1775.047,
 "bbox": [
 -3.29167,
@@ -4674,6 +6075,9 @@
 },
 "bf4be026-949e-42d0-862e-63bc819a2814": {
 "name": "LONDON HEATHROW ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGLL002",
 "km2": 67.332,
 "bbox": [
 -0.52799,
@@ -4684,6 +6088,9 @@
 },
 "c050999a-ecc0-4b0c-b06f-59ef93baf36f": {
 "name": "LONGMOOR",
+"type": "D",
+"lower": "SFC",
+"ident": "D130",
 "km2": 7.907,
 "bbox": [
 -0.88361,
@@ -4694,6 +6101,9 @@
 },
 "c057fe04-08c4-470e-bd71-9f7c3b5ad60e": {
 "name": "ODIHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGVO001",
 "km2": 43.093,
 "bbox": [
 -0.99584,
@@ -4704,6 +6114,9 @@
 },
 "c07306fb-df7c-4195-9aa3-87bbb72dd910": {
 "name": "ABERPORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D201F",
 "km2": 202.442,
 "bbox": [
 -5.37877,
@@ -4714,6 +6127,9 @@
 },
 "c0f5989d-1833-4b7f-bb0c-1cdd4ce7aa4a": {
 "name": "EDINBURGH CTA 3",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGPH004",
 "km2": 304.681,
 "bbox": [
 -3.90472,
@@ -4724,6 +6140,9 @@
 },
 "c1264f6d-d702-45bf-804d-c31fc7938fe8": {
 "name": "SLEAP ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGCV001",
 "km2": 43.093,
 "bbox": [
 -2.82663,
@@ -4734,6 +6153,9 @@
 },
 "c12d1eb6-ab86-4e55-bdc0-b90e31980e8f": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701V",
 "km2": 4404.734,
 "bbox": [
 -13.0,
@@ -4744,6 +6166,9 @@
 },
 "c14fba82-6471-4510-bff7-d134945d5c27": {
 "name": "LEEDS EAST ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGCM001",
 "km2": 60.394,
 "bbox": [
 -1.26581,
@@ -4754,6 +6179,9 @@
 },
 "c29ea40a-1702-42d4-9392-450b93e2ce1a": {
 "name": "TAIN",
+"type": "D",
+"lower": "SFC",
+"ident": "D703",
 "km2": 799.729,
 "bbox": [
 -4.13667,
@@ -4764,6 +6192,9 @@
 },
 "c34e6dc2-c770-4fe3-9024-ebeda2968b28": {
 "name": "BOURNEMOUTH CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGHH001",
 "km2": 464.984,
 "bbox": [
 -2.05257,
@@ -4774,6 +6205,9 @@
 },
 "c4d091b5-f655-4736-8bae-15bb1587dc22": {
 "name": "YORKSHIRE CTA 1",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGYORKS001",
 "km2": 282.855,
 "bbox": [
 -2.54556,
@@ -4784,6 +6218,9 @@
 },
 "c5bac9f1-ef0d-493e-aefc-c502670413e4": {
 "name": "PRESTWICK CTA 2",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGPK003",
 "km2": 44.145,
 "bbox": [
 -4.82918,
@@ -4794,6 +6231,9 @@
 },
 "c68ea426-235b-4788-a620-fbde91445938": {
 "name": "SOUTHEND CTA 8",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGMC012",
 "km2": 57.361,
 "bbox": [
 0.83333,
@@ -4804,6 +6244,9 @@
 },
 "c77cad8b-dd2c-4701-b471-a2fc21250a68": {
 "name": "SHOEBURYNESS",
+"type": "D",
+"lower": "SFC",
+"ident": "D138C",
 "km2": 9.675,
 "bbox": [
 0.91528,
@@ -4814,6 +6257,9 @@
 },
 "c8d2e443-dec8-49de-9e5e-52802d2027c3": {
 "name": "SAXAVORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D902E",
 "km2": 377.66,
 "bbox": [
 -0.41667,
@@ -4824,6 +6270,9 @@
 },
 "c8de3bc5-8c5f-478c-bee9-f2ed7ed215ba": {
 "name": "ERROL PARACHUTE SITE, TAYSIDE",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE013",
 "km2": 24.24,
 "bbox": [
 -3.22694,
@@ -4834,6 +6283,9 @@
 },
 "c99e323b-ba53-4e62-90bd-c8a39f580619": {
 "name": "PENDINE",
+"type": "D",
+"lower": "SFC",
+"ident": "D117",
 "km2": 251.261,
 "bbox": [
 -4.63111,
@@ -4844,6 +6296,9 @@
 },
 "c9a5c083-e9ae-4f96-8710-54cb0a2226b6": {
 "name": "NORWICH CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGSH003",
 "km2": 529.921,
 "bbox": [
 0.92684,
@@ -4854,6 +6309,9 @@
 },
 "c9d90237-6459-46bc-96ac-015bbeca0fbc": {
 "name": "MONA ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGOV002",
 "km2": 43.093,
 "bbox": [
 -4.42951,
@@ -4864,6 +6322,9 @@
 },
 "c9ef8ea4-475b-4bd9-994e-f735983b0b5f": {
 "name": "LLANBEDR PARACHUTE SITE, GWYNEDD (AD)",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE041",
 "km2": 24.24,
 "bbox": [
 -4.16841,
@@ -4874,6 +6335,9 @@
 },
 "ca7dffab-6ffa-4631-a299-6faaf6d9fcb7": {
 "name": "ISLAY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPI001",
 "km2": 43.093,
 "bbox": [
 -6.31861,
@@ -4884,6 +6348,9 @@
 },
 "cabcbb0d-78af-4847-b7bf-8226bfb38956": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "2000",
+"ident": "D217G",
 "km2": 56.788,
 "bbox": [
 -4.19578,
@@ -4894,6 +6361,9 @@
 },
 "cace79a5-31bc-4b6b-bae7-fb1826a8d63f": {
 "name": "WINDSOR GREAT PARK",
+"type": "R",
+"lower": "SFC",
+"ident": "R161",
 "km2": 4.552,
 "bbox": [
 -0.65454,
@@ -4904,6 +6374,9 @@
 },
 "cb4c72ff-3c06-4a17-8402-7a42106a4d31": {
 "name": "WHITE WALTHAM ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGLM001",
 "km2": 43.093,
 "bbox": [
 -0.82817,
@@ -4914,6 +6387,9 @@
 },
 "cbdf67e9-7ea4-4bcd-9812-0ab6e0cc817e": {
 "name": "BIRMINGHAM CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGBB003",
 "km2": 216.006,
 "bbox": [
 -1.79444,
@@ -4924,6 +6400,9 @@
 },
 "cda4740e-807a-43b3-8e25-c636ad90230b": {
 "name": "SOUTHEND ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGMC001",
 "km2": 67.332,
 "bbox": [
 0.62655,
@@ -4934,6 +6413,9 @@
 },
 "ce8c2400-1988-48c6-b194-6788974ef0d5": {
 "name": "LONDON LUTON CTA 6",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGGW007",
 "km2": 157.901,
 "bbox": [
 -0.73139,
@@ -4944,6 +6426,9 @@
 },
 "ceb4ac5c-c6cc-4c9c-b691-544dee63cb21": {
 "name": "ST ATHAN LOCAL FLYING ZONE",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSY002",
 "km2": 66.205,
 "bbox": [
 -3.55621,
@@ -4954,6 +6439,9 @@
 },
 "cee3c1d1-f58d-469e-a918-696abfbce9b5": {
 "name": "MARHAM",
+"type": "D",
+"lower": "SFC",
+"ident": "D220A",
 "km2": 269.329,
 "bbox": [
 0.41374,
@@ -4964,6 +6452,9 @@
 },
 "cfde8e9f-c4f4-4214-a2f6-f7c21b5fe726": {
 "name": "DUNGENESS",
+"type": "R",
+"lower": "SFC",
+"ident": "R063",
 "km2": 43.093,
 "bbox": [
 0.90205,
@@ -4974,6 +6465,9 @@
 },
 "d069fb1d-bcf5-4c47-9189-bb86a026681a": {
 "name": "BLACKBUSHE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGLK001",
 "km2": 40.697,
 "bbox": [
 -0.9007,
@@ -4984,6 +6478,9 @@
 },
 "d0966786-387f-47d6-b907-786acec1d0df": {
 "name": "CHALGROVE PARACHUTE SITE, OXON",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE009",
 "km2": 24.24,
 "bbox": [
 -1.12322,
@@ -4994,6 +6491,9 @@
 },
 "d0ad70ae-d7d0-4764-9964-31a485d87fed": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701G",
 "km2": 5763.936,
 "bbox": [
 -10.0,
@@ -5004,6 +6504,9 @@
 },
 "d0dc9f20-9067-4f00-81c2-5ee885eff25b": {
 "name": "THE HIGHLANDS",
+"type": "R",
+"lower": "SFC",
+"ident": "R610D",
 "km2": 264.002,
 "bbox": [
 -4.5,
@@ -5014,6 +6517,9 @@
 },
 "d0fc839d-4c97-4a8a-8ed2-70f5007e3908": {
 "name": "BRAUNTON BURROWS",
+"type": "D",
+"lower": "SFC",
+"ident": "D110",
 "km2": 6.95,
 "bbox": [
 -4.25803,
@@ -5024,6 +6530,9 @@
 },
 "d13e9967-71f1-4416-880b-38e6939bae22": {
 "name": "EAST MIDLANDS CTA 15",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGNX017",
 "km2": 187.059,
 "bbox": [
 -1.28136,
@@ -5034,6 +6543,9 @@
 },
 "d1fe7d3a-e47e-4148-88b3-6f7a5e18d62f": {
 "name": "EAST MIDLANDS CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGNX004",
 "km2": 120.902,
 "bbox": [
 -1.12583,
@@ -5044,6 +6556,9 @@
 },
 "d2594c1e-6622-42f0-b15a-7570996d6509": {
 "name": "SAXAVORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D902H",
 "km2": 292.808,
 "bbox": [
 -0.41667,
@@ -5054,6 +6569,9 @@
 },
 "d2aed087-b3d4-499b-acda-1e0b5ee134b0": {
 "name": "WELSHPOOL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGCW001",
 "km2": 43.093,
 "bbox": [
 -3.20799,
@@ -5064,6 +6582,9 @@
 },
 "d2af7012-6c8b-4d55-9a4f-d024d0cb3609": {
 "name": "STRANGFORD CTA 12",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGSTRANG12",
 "km2": 1076.194,
 "bbox": [
 -5.43556,
@@ -5074,6 +6595,9 @@
 },
 "d33e2328-0342-493d-8c6f-48824b2d25b4": {
 "name": "DUXFORD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSU001",
 "km2": 43.093,
 "bbox": [
 0.07746,
@@ -5084,6 +6608,9 @@
 },
 "d348a77b-8c62-4971-b02c-ea616605f126": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701R",
 "km2": 6475.847,
 "bbox": [
 -12.0,
@@ -5094,6 +6621,9 @@
 },
 "d36b4436-0711-48e1-9155-c4e528ba5cd2": {
 "name": "BOSCOMBE DOWN",
+"type": "D",
+"lower": "SFC",
+"ident": "D120",
 "km2": 54.505,
 "bbox": [
 -1.81728,
@@ -5104,6 +6634,9 @@
 },
 "d3bf15ee-49c0-409d-8100-8f05796a20a6": {
 "name": "EAST ANGLIA 3 TMZ",
+"type": "OTHER:TMZ",
+"lower": "SFC",
+"ident": "EGTMZ036",
 "km2": 492.04,
 "bbox": [
 2.70423,
@@ -5114,6 +6647,9 @@
 },
 "d3e87158-e207-4c3a-886c-a31d3cdbcebe": {
 "name": "BRISTOL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGGD011",
 "km2": 67.332,
 "bbox": [
 -2.78561,
@@ -5124,6 +6660,9 @@
 },
 "d40d9e5f-1ce6-43d1-9f45-c6816e45a7d5": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701O",
 "km2": 5094.883,
 "bbox": [
 -12.0,
@@ -5134,6 +6673,9 @@
 },
 "d44b46de-01e7-4f99-b43c-5a0567a89a95": {
 "name": "FELDOM",
+"type": "D",
+"lower": "SFC",
+"ident": "D408",
 "km2": 31.68,
 "bbox": [
 -1.89722,
@@ -5144,6 +6686,9 @@
 },
 "d453a2e9-8967-4074-9fd5-3511cdb103da": {
 "name": "HOLYHEAD CTA 12",
+"type": "CTA",
+"lower": "FL35",
+"ident": "EGHOLY012",
 "km2": 676.714,
 "bbox": [
 -5.5,
@@ -5154,6 +6699,9 @@
 },
 "d4a29f37-64ec-479e-aee8-516edede8532": {
 "name": "LONDON GATWICK CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGKK001",
 "km2": 487.149,
 "bbox": [
 -0.40202,
@@ -5164,6 +6712,9 @@
 },
 "d4c52ee0-1eba-48d3-9aea-d23144d4eea0": {
 "name": "BOSCOMBE DOWN ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGDM001",
 "km2": 67.332,
 "bbox": [
 -1.81719,
@@ -5174,6 +6725,9 @@
 },
 "d4f84faa-a0ee-4bb5-98ae-85e72f8a8773": {
 "name": "GLASGOW CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGPF001",
 "km2": 1619.449,
 "bbox": [
 -4.86667,
@@ -5184,6 +6738,9 @@
 },
 "d547b3d9-3f16-4337-92fd-b36370d4fbd6": {
 "name": "FAIRFORD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGVA001",
 "km2": 67.332,
 "bbox": [
 -1.85695,
@@ -5194,6 +6751,9 @@
 },
 "d589058c-b907-4351-8154-2f1c814e7dce": {
 "name": "SPADEADAM",
+"type": "D",
+"lower": "SFC",
+"ident": "D510B",
 "km2": 674.971,
 "bbox": [
 -2.88213,
@@ -5204,6 +6764,9 @@
 },
 "d649b01e-d96f-472c-89e8-897a9a559e56": {
 "name": "ABERDEEN ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGPD005",
 "km2": 67.332,
 "bbox": [
 -2.27466,
@@ -5214,6 +6777,9 @@
 },
 "d66aebae-5052-4ed0-9be9-29e938855444": {
 "name": "SCILLY ISLES/ST MARY'S ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHE001",
 "km2": 43.093,
 "bbox": [
 -6.34333,
@@ -5224,6 +6790,9 @@
 },
 "d6877079-fe02-4415-aa66-04d434ef487c": {
 "name": "LYME BAY NORTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D012",
 "km2": 554.597,
 "bbox": [
 -3.29167,
@@ -5234,6 +6803,9 @@
 },
 "d6a8035f-40fd-4536-913e-2d36618c7680": {
 "name": "CARDIFF CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGFF003",
 "km2": 108.555,
 "bbox": [
 -3.25512,
@@ -5244,6 +6816,9 @@
 },
 "d6e8ccc1-3973-4a1e-9093-f241be5520e7": {
 "name": "WYCOMBE AIR PARK/BOOKER ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTB001",
 "km2": 43.093,
 "bbox": [
 -0.8617,
@@ -5254,6 +6829,9 @@
 },
 "d6f93e6a-ff49-468b-a9f3-485a8be51327": {
 "name": "LAND'S END ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHC001",
 "km2": 43.093,
 "bbox": [
 -5.72235,
@@ -5264,6 +6842,9 @@
 },
 "d6ff6b94-f152-4ef5-9e48-956864728abd": {
 "name": "DUNKESWELL ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTU001",
 "km2": 43.093,
 "bbox": [
 -3.28733,
@@ -5274,6 +6855,9 @@
 },
 "d8216d63-85b6-498a-87ca-6e45bce083e2": {
 "name": "LEEDS BRADFORD CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGNM001",
 "km2": 500.771,
 "bbox": [
 -1.88306,
@@ -5284,6 +6868,9 @@
 },
 "d8972d06-84a6-4472-82ed-d90702345c2d": {
 "name": "LONDON TMA 14",
+"type": "TMA",
+"lower": "5000",
+"ident": "EGTMA014",
 "km2": 80.485,
 "bbox": [
 -0.68444,
@@ -5294,6 +6881,9 @@
 },
 "d90ee524-6ad3-4ab4-bcbf-08245c8abb1d": {
 "name": "SOUTHERN COMPLEX",
+"type": "D",
+"lower": "FL50",
+"ident": "D323A",
 "km2": 6077.86,
 "bbox": [
 -0.91583,
@@ -5304,6 +6894,9 @@
 },
 "d9c045f8-7e20-477e-abfd-d71dab119876": {
 "name": "CARDIFF CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGFF001",
 "km2": 384.731,
 "bbox": [
 -3.5562,
@@ -5314,6 +6907,9 @@
 },
 "d9d028c6-5ebf-42a6-928f-b87274e64f45": {
 "name": "EAST MIDLANDS CTA 11",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGNX013",
 "km2": 37.454,
 "bbox": [
 -1.70667,
@@ -5324,6 +6920,9 @@
 },
 "da113cad-6e30-42cc-af5c-461a320e554b": {
 "name": "SPRINGFIELDS",
+"type": "R",
+"lower": "SFC",
+"ident": "R312",
 "km2": 43.093,
 "bbox": [
 -2.86035,
@@ -5334,6 +6933,9 @@
 },
 "daaa5d9a-6f7a-4a3e-9b35-0ccd8ff25733": {
 "name": "MANCHESTER",
+"type": "R",
+"lower": "SFC",
+"ident": "R319",
 "km2": 10.773,
 "bbox": [
 -2.27512,
@@ -5344,6 +6946,9 @@
 },
 "db54992a-32a0-4371-aa87-17079045b6ff": {
 "name": "DEVILS DYKE HANGGLIDER SITE, SADDLESCOMBE FARM, W SUSSEX",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG010",
 "km2": 43.093,
 "bbox": [
 -0.27012,
@@ -5354,6 +6959,9 @@
 },
 "dc4ce97d-e363-4ec9-91e0-2aa785feed8a": {
 "name": "FENLAND ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGCL001",
 "km2": 43.093,
 "bbox": [
 -0.08471,
@@ -5364,6 +6972,9 @@
 },
 "dc54917c-1a7f-4778-aab3-644af9d9f3b0": {
 "name": "SWYNNERTON",
+"type": "D",
+"lower": "SFC",
+"ident": "D211",
 "km2": 2.693,
 "bbox": [
 -2.23376,
@@ -5374,6 +6985,9 @@
 },
 "dcea3bc4-9c3c-43e4-ad7a-4b19d7c913d9": {
 "name": "PORTSMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D038",
 "km2": 1440.039,
 "bbox": [
 -1.20222,
@@ -5384,6 +6998,9 @@
 },
 "dd73d307-b05e-4489-9b90-0f464296e712": {
 "name": "YEOVILTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGDY001",
 "km2": 66.668,
 "bbox": [
 -2.71146,
@@ -5394,6 +7011,9 @@
 },
 "ddc10623-557d-491c-9308-ebcd49eddf82": {
 "name": "KIRKCUDBRIGHT",
+"type": "D",
+"lower": "SFC",
+"ident": "D405",
 "km2": 511.638,
 "bbox": [
 -4.25389,
@@ -5404,6 +7024,9 @@
 },
 "de12df8e-e717-4da2-9583-2385ecbdbd4f": {
 "name": "DAVENTRY CTA 1",
+"type": "CTA",
+"lower": "4500",
+"ident": "EGDAVTRY01",
 "km2": 214.326,
 "bbox": [
 -2.01556,
@@ -5414,6 +7037,9 @@
 },
 "de74edf3-11c3-47f7-9369-b7dc6cafd13e": {
 "name": "LONDON LUTON CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGGW001",
 "km2": 511.147,
 "bbox": [
 -0.64111,
@@ -5424,6 +7050,9 @@
 },
 "deb23fc2-139e-4b2f-9a99-047f5ce10682": {
 "name": "KEMBLE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBP001",
 "km2": 43.093,
 "bbox": [
 -2.11055,
@@ -5434,6 +7063,9 @@
 },
 "dedaffc0-ad8d-4d96-aa6f-07e1846f6869": {
 "name": "NORTHOLT ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGWU001",
 "km2": 43.093,
 "bbox": [
 -0.473,
@@ -5444,6 +7076,9 @@
 },
 "df675f23-c8e9-40cf-a815-6fc3cbf7b306": {
 "name": "LONDON LUTON CTA 8",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGGW009",
 "km2": 17.844,
 "bbox": [
 -0.73139,
@@ -5454,6 +7089,9 @@
 },
 "dffaaae0-96c9-492d-95d1-3d80c4051352": {
 "name": "NEWCASTLE CTA 3",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGNT004",
 "km2": 365.316,
 "bbox": [
 -1.5582,
@@ -5464,6 +7102,9 @@
 },
 "e02a46f1-4002-4da1-be95-d935f6ce970c": {
 "name": "PORTSMOUTH CTA 18",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGPORTS18",
 "km2": 85.92,
 "bbox": [
 -1.68083,
@@ -5474,6 +7115,9 @@
 },
 "e044a9bd-a341-4706-b2d6-7575b3d19a9e": {
 "name": "PORTON",
+"type": "D",
+"lower": "SFC",
+"ident": "D127",
 "km2": 32.868,
 "bbox": [
 -1.74306,
@@ -5484,6 +7128,9 @@
 },
 "e0a494fd-4401-4512-a1b0-dade58b361f6": {
 "name": "WEMBURY",
+"type": "D",
+"lower": "SFC",
+"ident": "D009A",
 "km2": 941.677,
 "bbox": [
 -4.49194,
@@ -5494,6 +7141,9 @@
 },
 "e0d78503-60eb-4209-a222-d2589ab2bd7a": {
 "name": "LASHENDEN/HEADCORN PARACHUTE SITE, KENT",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE023",
 "km2": 24.24,
 "bbox": [
 0.61085,
@@ -5504,6 +7154,9 @@
 },
 "e17a4782-563f-4528-8218-5621ff1a61cc": {
 "name": "STRANGFORD CTA 6",
+"type": "CTA",
+"lower": "FL45",
+"ident": "EGSTRANG6",
 "km2": 1365.023,
 "bbox": [
 -5.75257,
@@ -5514,6 +7167,9 @@
 },
 "e2246f06-d601-4db5-bd79-95e24b1ff146": {
 "name": "ELSTREE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGTR001",
 "km2": 43.093,
 "bbox": [
 -0.37937,
@@ -5524,6 +7180,9 @@
 },
 "e26513f8-17e6-4af8-b578-a658485db2a9": {
 "name": "SOUTHEND CTA 4",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGMC008",
 "km2": 151.366,
 "bbox": [
 0.41117,
@@ -5534,6 +7193,9 @@
 },
 "e2da1dc0-271a-4896-a90c-9858a7a458b6": {
 "name": "BRAITHWAITE FARM HANGGLIDER SITE NEAR KESWICK, CUMBRIA",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG033",
 "km2": 43.093,
 "bbox": [
 -3.23899,
@@ -5544,6 +7206,9 @@
 },
 "e2f5f819-204f-417b-ab9f-50d2203bae06": {
 "name": "NORWICH CTA 3",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGSH005",
 "km2": 22.897,
 "bbox": [
 0.93293,
@@ -5554,6 +7219,9 @@
 },
 "e304820f-6fbd-4cdb-9890-5e89445ceb9d": {
 "name": "PORTSMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D040",
 "km2": 553.692,
 "bbox": [
 -0.53333,
@@ -5564,6 +7232,9 @@
 },
 "e316ba97-3ddf-4fdf-aca7-6587ba933d56": {
 "name": "PORTSMOUTH/FLEETLANDS ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGVF001",
 "km2": 27.606,
 "bbox": [
 -1.21778,
@@ -5574,6 +7245,9 @@
 },
 "e3281848-340f-45ba-8145-c8841e869957": {
 "name": "BIRMINGHAM CTA 6",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGBB007",
 "km2": 56.231,
 "bbox": [
 -2.16972,
@@ -5584,6 +7258,9 @@
 },
 "e398b853-73b6-4116-869e-9176443a86c4": {
 "name": "LONDON STANSTED ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGSS008",
 "km2": 67.332,
 "bbox": [
 0.16776,
@@ -5594,6 +7271,9 @@
 },
 "e47b6510-6e25-4cb1-8b06-622da3fb36a1": {
 "name": "PRESTWICK CTA 6",
+"type": "CTA",
+"lower": "4000",
+"ident": "EGPK007",
 "km2": 127.59,
 "bbox": [
 -4.45601,
@@ -5604,6 +7284,9 @@
 },
 "e4992eae-a166-46de-8dd0-f6e4255583f5": {
 "name": "METFIELD HANGGLIDER SITE, SUFFOLK",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVHANG021",
 "km2": 43.093,
 "bbox": [
 1.33729,
@@ -5614,6 +7297,9 @@
 },
 "e540e0fa-8667-4f34-82f8-ee99fe7bba65": {
 "name": "CHICHESTER/GOODWOOD ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGHR001",
 "km2": 43.093,
 "bbox": [
 -0.81183,
@@ -5624,6 +7310,9 @@
 },
 "e57e7902-664e-4a30-a965-43bdedf3a094": {
 "name": "PEPZE CTA 2",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGPEPZE002",
 "km2": 84.904,
 "bbox": [
 -3.39583,
@@ -5634,6 +7323,9 @@
 },
 "e61e31ad-59dc-4a8e-a3d1-ebec26cbd669": {
 "name": "LONDON LUTON CTA 4",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGGW005",
 "km2": 52.963,
 "bbox": [
 -0.82389,
@@ -5644,6 +7336,9 @@
 },
 "e6f31115-9f08-4225-bdf5-9174a7637bf5": {
 "name": "SENNYBRIDGE",
+"type": "D",
+"lower": "SFC",
+"ident": "D203",
 "km2": 141.854,
 "bbox": [
 -3.68472,
@@ -5654,6 +7349,9 @@
 },
 "e8241fad-a78d-415a-b364-631a45016826": {
 "name": "ABERPORTH",
+"type": "D",
+"lower": "FL55",
+"ident": "D201D",
 "km2": 108.667,
 "bbox": [
 -5.5,
@@ -5664,6 +7362,9 @@
 },
 "e9aa7a87-f139-49bf-8fd4-9fb8c9e6013c": {
 "name": "UPPER HULME",
+"type": "D",
+"lower": "SFC",
+"ident": "D304",
 "km2": 24.24,
 "bbox": [
 -1.99987,
@@ -5674,6 +7375,9 @@
 },
 "eaf9c7a7-d9ec-4dd2-8896-6179daf7db9c": {
 "name": "PORTLAND",
+"type": "D",
+"lower": "SFC",
+"ident": "D023",
 "km2": 835.181,
 "bbox": [
 -2.5,
@@ -5684,6 +7388,9 @@
 },
 "eafe8aaa-2fcd-48ee-a830-82c0a7574a88": {
 "name": "SCOTTISH TMA 1",
+"type": "TMA",
+"lower": "4500",
+"ident": "EGSTC001",
 "km2": 663.223,
 "bbox": [
 -4.48833,
@@ -5694,6 +7401,9 @@
 },
 "eb305c46-ba6f-4eab-85ab-3a9e6e4f6267": {
 "name": "CARDIFF CTA 4",
+"type": "CTA",
+"lower": "3000",
+"ident": "EGFF005",
 "km2": 238.639,
 "bbox": [
 -3.54323,
@@ -5704,6 +7414,9 @@
 },
 "eb366d8d-4c24-4b8b-a0be-a362adbda4e8": {
 "name": "HEBRIDES",
+"type": "D",
+"lower": "SFC",
+"ident": "D701K",
 "km2": 3272.219,
 "bbox": [
 -10.0,
@@ -5714,6 +7427,9 @@
 },
 "eb98ba9c-ef16-4e66-9ba1-f805b4c70057": {
 "name": "BALDER CTA",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGBAL001",
 "km2": 6108.325,
 "bbox": [
 1.48167,
@@ -5724,6 +7440,9 @@
 },
 "ebca3a34-c5e6-49c8-ba0d-37ae636a72ea": {
 "name": "PORTLAND",
+"type": "D",
+"lower": "SFC",
+"ident": "D021",
 "km2": 114.683,
 "bbox": [
 -2.5,
@@ -5734,6 +7453,9 @@
 },
 "ec141ec2-45a4-4406-9994-1009410cf4bb": {
 "name": "HOLYHEAD CTA 2",
+"type": "CTA",
+"lower": "FL45",
+"ident": "EGHOLY002",
 "km2": 805.388,
 "bbox": [
 -3.7275,
@@ -5744,6 +7466,9 @@
 },
 "ec15d071-f089-4670-8145-aad2bdc9e40c": {
 "name": "BIRMINGHAM CTA 1",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGBB002",
 "km2": 216.02,
 "bbox": [
 -2.06167,
@@ -5754,6 +7479,9 @@
 },
 "ed6df7d9-64ef-40f9-a638-33730b9b320a": {
 "name": "SUMBURGH CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGPB001",
 "km2": 2008.327,
 "bbox": [
 -1.79028,
@@ -5764,6 +7492,9 @@
 },
 "ee31fe5d-45ba-4df8-9c70-13e2475adc8f": {
 "name": "CARK PARACHUTE SITE, CUMBRIA",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE007",
 "km2": 24.24,
 "bbox": [
 -3.00281,
@@ -5774,6 +7505,9 @@
 },
 "ee65de0d-c89a-4882-863d-68bfa7d7f1e7": {
 "name": "LONDON STANSTED CTA 4",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGSS005",
 "km2": 234.249,
 "bbox": [
 -0.00167,
@@ -5784,6 +7518,9 @@
 },
 "eef5dbdb-c54d-44f8-9345-0eaacbab55d4": {
 "name": "LONDON CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGLL001",
 "km2": 1207.764,
 "bbox": [
 -0.77343,
@@ -5794,6 +7531,9 @@
 },
 "f09a1865-4f26-4284-8259-7f3a533dc949": {
 "name": "LAVINGTON",
+"type": "D",
+"lower": "SFC",
+"ident": "D124",
 "km2": 24.24,
 "bbox": [
 -2.00979,
@@ -5804,6 +7544,9 @@
 },
 "f0c97505-0d7d-4517-94d0-c4785216f062": {
 "name": "FIFE AIRPORT PARACHUTE SITE, GLENROTHES, FIFE",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE014",
 "km2": 24.24,
 "bbox": [
 -3.26502,
@@ -5814,6 +7557,9 @@
 },
 "f13c98da-7500-4eb5-921b-598826d2cdad": {
 "name": "WADDINGTON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGXW001",
 "km2": 67.332,
 "bbox": [
 -0.59312,
@@ -5824,6 +7570,9 @@
 },
 "f1bd47e9-a40c-450c-b7ee-f87c7673804d": {
 "name": "BALMORAL",
+"type": "R",
+"lower": "SFC",
+"ident": "R704",
 "km2": 10.773,
 "bbox": [
 -3.26079,
@@ -5834,6 +7583,9 @@
 },
 "f217d33b-c53f-421e-adc5-bed10c8f5814": {
 "name": "LIVERPOOL CTA 2",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGGP003",
 "km2": 239.176,
 "bbox": [
 -3.36705,
@@ -5844,6 +7596,9 @@
 },
 "f222650a-5ebc-4729-b39a-2ca5b2968cb1": {
 "name": "LOSSIEMOUTH ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGQS001",
 "km2": 67.332,
 "bbox": [
 -3.41544,
@@ -5854,6 +7609,9 @@
 },
 "f2eabec5-f146-47bc-af84-21f01fce2d0d": {
 "name": "LONDON GATWICK CTA",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGKK002",
 "km2": 1053.752,
 "bbox": [
 -0.50788,
@@ -5864,6 +7622,9 @@
 },
 "f4587d54-3994-445b-878a-70c329b20880": {
 "name": "LYDD RANGES",
+"type": "D",
+"lower": "SFC",
+"ident": "D044",
 "km2": 51.83,
 "bbox": [
 0.79667,
@@ -5874,6 +7635,9 @@
 },
 "f4721e8f-b3b6-4ab4-83f8-c6f8cce9e8bc": {
 "name": "MANCHESTER TMA 2",
+"type": "TMA",
+"lower": "FL55",
+"ident": "EGCC002",
 "km2": 110.184,
 "bbox": [
 -3.02667,
@@ -5884,6 +7648,9 @@
 },
 "f4cb7258-b996-4c12-83c9-a771a842a94f": {
 "name": "LONDON LUTON CTA 3",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGGW004",
 "km2": 43.258,
 "bbox": [
 -0.72667,
@@ -5894,6 +7661,9 @@
 },
 "f5304a32-0a96-4bff-8dae-42daccd3b30c": {
 "name": "LONDON TMA 11",
+"type": "TMA",
+"lower": "4500",
+"ident": "EGTMA011",
 "km2": 436.437,
 "bbox": [
 -1.24556,
@@ -5904,6 +7674,9 @@
 },
 "f5358475-528f-443a-8920-90531c6654b6": {
 "name": "LONDON/CITY ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGLC003",
 "km2": 43.093,
 "bbox": [
 0.00183,
@@ -5914,6 +7687,9 @@
 },
 "f5902e3c-8631-42eb-8d07-aa218bf67431": {
 "name": "FARNBOROUGH CTA 4",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGLF004",
 "km2": 202.606,
 "bbox": [
 -0.84823,
@@ -5924,6 +7700,9 @@
 },
 "f5a6c20c-3d05-4f35-9334-21c7008ef1e1": {
 "name": "LEEDS BRADFORD CTA 2",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNM003",
 "km2": 89.724,
 "bbox": [
 -1.88574,
@@ -5934,6 +7713,9 @@
 },
 "f61bd938-12f6-4aaa-88bd-0d10f126f99a": {
 "name": "EAST MIDLANDS CTA 5",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGNX007",
 "km2": 90.929,
 "bbox": [
 -1.64917,
@@ -5944,6 +7726,9 @@
 },
 "f6403b17-38ef-48cf-bf07-7b68346eb689": {
 "name": "NEWCASTLE CTR",
+"type": "CTR",
+"lower": "SFC",
+"ident": "EGNT001",
 "km2": 570.499,
 "bbox": [
 -1.92154,
@@ -5954,6 +7739,9 @@
 },
 "f6404a00-0c99-4659-94b5-bcb9763e9122": {
 "name": "BORDERS CTA 10",
+"type": "CTA",
+"lower": "FL55",
+"ident": "EGBORD010",
 "km2": 648.814,
 "bbox": [
 -2.00111,
@@ -5964,6 +7752,9 @@
 },
 "f654e1c9-8db7-4e03-b041-7c7be45b8cc8": {
 "name": "SEAGREEN TMZ (PHASE 1)",
+"type": "OTHER:TMZ",
+"lower": "SFC",
+"ident": "EGTMZ033",
 "km2": 781.632,
 "bbox": [
 -1.99982,
@@ -5974,6 +7765,9 @@
 },
 "f6d6afe6-c8a2-4886-bed8-675ef458ae06": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "SFC",
+"ident": "D217E",
 "km2": 86.276,
 "bbox": [
 -4.09169,
@@ -5984,6 +7778,9 @@
 },
 "f7b8e95a-d4e7-42a8-bc43-86adcc6f18e3": {
 "name": "SOUTHERN COMPLEX",
+"type": "D",
+"lower": "FL50",
+"ident": "D323C",
 "km2": 3008.477,
 "bbox": [
 -0.17446,
@@ -5994,6 +7791,9 @@
 },
 "f8833849-db17-4b88-8eb8-8bc4faf44b07": {
 "name": "CARDIFF CTA 3",
+"type": "CTA",
+"lower": "2000",
+"ident": "EGFF004",
 "km2": 149.242,
 "bbox": [
 -3.66247,
@@ -6004,6 +7804,9 @@
 },
 "f93be488-df65-4ca4-a5be-e4ab1784c33d": {
 "name": "PRESTWICK CTA 5",
+"type": "CTA",
+"lower": "3500",
+"ident": "EGPK006",
 "km2": 264.415,
 "bbox": [
 -4.97506,
@@ -6014,6 +7817,9 @@
 },
 "f99581bc-d4fa-4bb3-a9a2-7e45c1aa6c36": {
 "name": "MIDDLE WALLOP ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGVP001",
 "km2": 43.093,
 "bbox": [
 -1.6256,
@@ -6024,6 +7830,9 @@
 },
 "f9bacc7d-ccd9-474c-9416-12bffd82aeea": {
 "name": "SOUTHEND CTA 5",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGMC009",
 "km2": 12.418,
 "bbox": [
 0.73487,
@@ -6034,6 +7843,9 @@
 },
 "f9cdc0c6-cd7e-450a-b777-0dbdaa91cd81": {
 "name": "PORTLAND ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGDP001",
 "km2": 43.031,
 "bbox": [
 -2.50173,
@@ -6044,6 +7856,9 @@
 },
 "f9ec2acd-999c-4964-93a9-5f84f2878557": {
 "name": "SOUTHEND CTA 2",
+"type": "CTA",
+"lower": "1500",
+"ident": "EGMC006",
 "km2": 25.855,
 "bbox": [
 0.74135,
@@ -6054,6 +7869,9 @@
 },
 "fa38e9ce-b2ea-419f-aa8c-e30eea73b3ca": {
 "name": "EDINBURGH CTA 2",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGPH003",
 "km2": 314.487,
 "bbox": [
 -3.3725,
@@ -6064,6 +7882,9 @@
 },
 "fa777b69-1cd2-4344-b705-bfb7f3674089": {
 "name": "EAST MIDLANDS CTA 3",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNX005",
 "km2": 156.997,
 "bbox": [
 -1.32556,
@@ -6074,6 +7895,9 @@
 },
 "fb139a5c-677a-478c-8354-1d26b64b315b": {
 "name": "WOODVALE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGOW001",
 "km2": 43.093,
 "bbox": [
 -3.11345,
@@ -6084,6 +7908,9 @@
 },
 "fba94ca2-895a-4c0c-ac99-0f19530ebe36": {
 "name": "SHOBDON ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGBS001",
 "km2": 43.093,
 "bbox": [
 -2.93534,
@@ -6094,6 +7921,9 @@
 },
 "fbed90e2-567d-4077-b139-a12694771c2f": {
 "name": "NORWICH CTA 2",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGSH004",
 "km2": 34.153,
 "bbox": [
 1.32262,
@@ -6104,6 +7934,9 @@
 },
 "fc53fa92-ecff-41f6-8c18-9273d112e4e4": {
 "name": "BULFORD",
+"type": "D",
+"lower": "SFC",
+"ident": "D126",
 "km2": 69.67,
 "bbox": [
 -1.79972,
@@ -6114,6 +7947,9 @@
 },
 "fc6bced5-3679-45f6-aa4f-f6c36650d7f9": {
 "name": "PORTSMOUTH",
+"type": "D",
+"lower": "SFC",
+"ident": "D037",
 "km2": 473.309,
 "bbox": [
 -1.19,
@@ -6124,6 +7960,9 @@
 },
 "fc9f89ff-7e73-4e78-9f68-7c11eaf3e0d6": {
 "name": "HUMBERSIDE ATZ",
+"type": "RAS",
+"lower": "SFC",
+"ident": "EGNJ001",
 "km2": 67.332,
 "bbox": [
 -0.42135,
@@ -6134,6 +7973,9 @@
 },
 "fd52019b-f0e5-4e88-a068-e9e345461de6": {
 "name": "LLANBEDR",
+"type": "D",
+"lower": "SFC",
+"ident": "D217F",
 "km2": 22.804,
 "bbox": [
 -4.16309,
@@ -6144,6 +7986,9 @@
 },
 "fdacfab2-8fe7-4e5a-b23b-ba839a8bea18": {
 "name": "BOSCOMBE DOWN PARACHUTE SITE, WILTS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE004",
 "km2": 24.24,
 "bbox": [
 -1.7897,
@@ -6154,6 +7999,9 @@
 },
 "fe35d4c9-c749-4d94-9022-4a30b32c5040": {
 "name": "WILLSWORTHY",
+"type": "D",
+"lower": "SFC",
+"ident": "D011B",
 "km2": 23.755,
 "bbox": [
 -4.09944,
@@ -6164,6 +8012,9 @@
 },
 "fe97b946-9859-49cc-a3a5-e2ea819a109a": {
 "name": "LARKHILL",
+"type": "D",
+"lower": "SFC",
+"ident": "D125",
 "km2": 155.091,
 "bbox": [
 -2.01861,
@@ -6174,6 +8025,9 @@
 },
 "fee1ffb7-483d-4c0e-aa3a-17bd31f414aa": {
 "name": "NETHERAVON PARACHUTE SITE, WILTS",
+"type": "D_OTHER",
+"lower": "SFC",
+"ident": "EGVFREE027",
 "km2": 24.24,
 "bbox": [
 -1.81061,
@@ -6184,6 +8038,9 @@
 },
 "ff134322-51b2-4cb0-8779-5f839c537b53": {
 "name": "ISLE OF MAN CTA 2",
+"type": "CTA",
+"lower": "2500",
+"ident": "EGNS003",
 "km2": 195.415,
 "bbox": [
 -5.16889,
