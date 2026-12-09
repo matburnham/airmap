@@ -235,5 +235,17 @@ def test_a_vrp_record_with_a_bad_position_stops(monkeypatch, tmp_path):
         shapes.load_vrps()
 
 
+@pytest.mark.parametrize("loader,attr,top", [("load", "FILE", "areas"),
+                                             ("load_vrps", "VRP_FILE", "positions")])
+def test_an_empty_record_stops(monkeypatch, tmp_path, loader, attr, top):
+    """Task B run 5, finding 2: an empty VRP record turned the position check off silently."""
+    from airmap.aero import sanity
+    f = tmp_path / "r.json"
+    f.write_text(json.dumps({"checked": "2026-09-03", top: {}}))
+    monkeypatch.setattr(shapes, attr, f)
+    with pytest.raises(sanity.SourceError, match="is empty"):
+        getattr(shapes, loader)()
+
+
 def test_the_committed_records_load():
     assert shapes.load()["areas"] and shapes.load_vrps()["positions"]

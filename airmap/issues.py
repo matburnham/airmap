@@ -63,11 +63,13 @@ def _text(item, problem):
 
 class Issues:
     """The build's warnings: one per item and source. A second problem with the same
-    item joins the first (problems joined, the effect of the more serious one)."""
+    item joins the first: problems joined, and every effect that carries an alarm, the most
+    serious first (a MATZ with a stub not drawn may also be in the wrong place). Effects
+    without an alarm are shown only when none has one."""
 
     def __init__(self):
         self.items = []
-        self._seen = []     # per item: the base name, and the keys of the items it joined
+        self._seen = []     # per item: the base name, the keys of the items joined, the effects
 
     def add(self, source, item, problem, effect, bbox=None, key=None):
         """key: what makes this a separate item of the same name ("(n items)" counts distinct
@@ -76,25 +78,22 @@ class Issues:
         key = bbox if key is None else key
         bbox = tuple(bbox) if bbox is not None else None
         for n, old in enumerate(self.items):
-            base, keys = self._seen[n]
+            base, keys, effects = self._seen[n]
             if (old.source, base) != (source, item):
                 continue
             keys.add(key)
             problems = old.problem.split("; ")
             if problem not in problems:
                 problems.append(problem)
-            new, was = severity(effect), severity(old.effect)
-            effects = [old.effect]
-            if new > was:
-                effects = [effect]
-            elif new == was and effect not in effects:
-                effects.append(effect)    # equally serious: say both
+            if effect not in effects:
+                effects.append(effect)
+            alarms = sorted((e for e in effects if incomplete(e)), key=severity, reverse=True)
             shown = f"{item} ({len(keys)} items)" if len(keys) > 1 else item
-            self.items[n] = Issue(source, shown, "; ".join(problems), "; ".join(effects),
+            self.items[n] = Issue(source, shown, "; ".join(problems), "; ".join(alarms or effects),
                                   _union(old.bbox, bbox))
             return
         self.items.append(Issue(source, item, problem, effect, bbox))
-        self._seen.append((item, {key}))
+        self._seen.append((item, {key}, [effect]))
 
     def as_dicts(self):
         return [asdict(i) for i in self.items]

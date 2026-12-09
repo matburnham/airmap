@@ -754,6 +754,8 @@ Every damaged copy of both runs was run again through `build/scratch/review2/ful
 
 **6.1 status** (round 1; each item stays open until the organiser accepts it): base-map items (coast, water, woodland, urban, roads, rail, relief, names, power lines, landmarks, VRPs) were accepted in Phase 1 and are now judged with airspace on top; offshore placement of water names and town label positions (7.2) are still open. Aeronautical items all have a first style. The graticule exists from Phase 0 and is placed by the Phase 4 sheet layout.
 
+**Task B run 5 (2026-12-09, tag `task-b-5`): nothing serious remains** ([docs/TASK_B_RUN5_FINDINGS.md](docs/TASK_B_RUN5_FINDINGS.md)). Its findings 1 and 2, recommended before announcing, are fixed: a warning that joins two problems of one item keeps every effect that carries an alarm word (a MATZ with a bad stub and a moved centre says both, as one item: all MATZ flags are keyed by name); an empty record file stops the build. Both of the reviewer's copies (`m_two`, `vrp_empty`) were rebuilt and behave so. Findings 3 and 4 (minor) are left.
+
 ## 8. Acceptance criteria (proposed)
 
 | Area | Criterion |

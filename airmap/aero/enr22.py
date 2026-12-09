@@ -114,12 +114,12 @@ def _row(c, m, overrides, issues):
         flag(issues, Enr22Error(f"{name}: remark changed; review "
                                 "reference/matz_overrides.yaml"), "ENR 2.2", name,
              "drawn with the previously reviewed exception: SHAPE MAY BE WRONG",
-             around(lon, lat, MATZ_REACH_KM))
+             around(lon, lat, MATZ_REACH_KM), key=name)
     if ov is None and "non-standard" in remark.lower():
         # A shape described only in the remark would otherwise be drawn standard.
         flag(issues, Enr22Error(f"{name}: non-standard remark not reviewed; "
                                 "add it to reference/matz_overrides.yaml"), "ENR 2.2", name,
-             "drawn as a standard MATZ: SHAPE MAY BE WRONG", around(lon, lat, MATZ_REACH_KM))
+             "drawn as a standard MATZ: SHAPE MAY BE WRONG", around(lon, lat, MATZ_REACH_KM), key=name)
     if "rectangle" in (ov or {}):
         return Matz(name, lat, lon, int(c[1]), ov["core_radius"], ov["limits"]["upper"],
                     ov["limits"]["core_lower"], [], remark, ov)
@@ -137,7 +137,8 @@ def _row(c, m, overrides, issues):
                 raise Enr22Error(f"{name}: stub not understood: {cell!r}")
             su, sl = _limits(cell)
         except Enr22Error as e:
-            flag(issues, e, "ENR 2.2", name, "STUB NOT DRAWN", around(lon, lat, MATZ_REACH_KM))
+            flag(issues, e, "ENR 2.2", name, "STUB NOT DRAWN", around(lon, lat, MATZ_REACH_KM),
+                 key=name)
             continue
         stubs.append(Stub(float(sm.group(1)), float(sm.group(2)), su, sl))
     return Matz(name, lat, lon, int(c[1]), float(rad.group(1)), up, lo, stubs, remark, ov)
@@ -170,11 +171,11 @@ def parse(path=None, issues=None):
                                     f"{len(c)} cells, position {'found' if m else 'not found'}"),
                  "ENR 2.2", (c[0][:40] if c and c[0] else "unnamed row"), "MATZ NOT DRAWN")
             continue
+        name = c[0][:m.start()].strip(" /")
         try:
             out.append(_row(c, m, overrides, issues))
         except ValueError as e:
-            flag(issues, e, "ENR 2.2", c[0][:m.start()].strip(" /"), "MATZ NOT DRAWN",
-                 _row_bbox(m))
+            flag(issues, e, "ENR 2.2", name, "MATZ NOT DRAWN", _row_bbox(m), key=name)
     if len(out) != EXPECTED_ROWS:
         flag(issues, Enr22Error(f"{len(out)} MATZ rows, expected {EXPECTED_ROWS}: review "
                                 "the table"), "ENR 2.2", "MATZ table",
@@ -182,7 +183,7 @@ def parse(path=None, issues=None):
     missing = set(overrides) - {z.name for z in out}
     for name in sorted(missing):
         flag(issues, Enr22Error(f"overrides for unknown MATZ: {name}"), "ENR 2.2", name,
-             "the reviewed exception is not applied")
+             "the reviewed exception is not applied", key=name)
     return out
 
 

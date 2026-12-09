@@ -23,8 +23,8 @@ AREA_KEYS = ("type", "name", "lower", "upper", "ident", "km2", "bbox")
 
 
 def _read(file, what, top, entry=None, keys=()):
-    """The JSON of a record file. A record that is missing, unreadable, or in an older form
-    stops the build: a check that is off silently is worse than none (SAFETY_FIXES_4 fix 6)."""
+    """The JSON of a record file. A record that is missing, unreadable, empty, or in an older
+    form stops the build: a check that is off silently is worse than none (SAFETY_FIXES_4 fix 6)."""
     from airmap.aero.sanity import SourceError
     name = f"reference/{file.name}"
     try:
@@ -33,6 +33,8 @@ def _read(file, what, top, entry=None, keys=()):
         d = None
     if not isinstance(d, dict) or not isinstance(d.get(top), dict) or not d.get("checked"):
         raise SourceError(f"{name} is missing or unreadable: {what} cannot be checked")
+    if not d[top]:
+        raise SourceError(f"{name} is empty: {what} cannot be checked")
     for k, e in d[top].items():
         if entry is not None and not (isinstance(e, entry) and all(
                 (key in e) if isinstance(e, dict) else True for key in keys)):
@@ -43,7 +45,7 @@ def _read(file, what, top, entry=None, keys=()):
 
 def load():
     """The recorded {"checked": date, "areas": {uuid: {name, type, lower, upper, ident, km2,
-    bbox}}}. Stops the build (SourceError) if it is missing, unreadable or in an older form."""
+    bbox}}}. Stops the build (SourceError) if it is missing, unreadable, empty or in an older form."""
     return _read(FILE, "airspace shapes", "areas", dict, AREA_KEYS)
 
 
@@ -52,7 +54,7 @@ VRP_FILE = ROOT / "reference" / "vrp_positions.json"
 
 def load_vrps():
     """The recorded {"checked": date, "positions": {name: [lon, lat]}}: positions derived from
-    the NATS VRP file, not the file itself. Stops the build if missing or unreadable."""
+    the NATS VRP file, not the file itself. Stops the build if missing, unreadable or empty."""
     d = _read(VRP_FILE, "VRP positions", "positions", list)
     if any(len(v) != 2 for v in d["positions"].values()):
         from airmap.aero.sanity import SourceError

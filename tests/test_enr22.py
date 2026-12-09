@@ -150,3 +150,37 @@ def test_a_matz_with_its_longitude_wrong_is_one_item_not_two(zones, aerodromes):
     sanity.Extent("ENR 2.2", issues).ok(z.name, (z.lon, z.lat), key=z.name)
     (i,) = issues.items
     assert i.item == "Barkston Heath" and "km from" in i.problem and "outside" in i.problem
+
+
+def test_a_matz_with_a_bad_stub_and_a_moved_centre_says_both(zones, aerodromes):
+    """Task B run 5, finding 1: the sheet said only STUB NOT DRAWN, and "(2 items)"."""
+    from airmap.issues import Issues, around, flag
+    z = _moved(zones, "Odiham", 4.6)
+    issues = Issues()
+    flag(issues, enr22.Enr22Error("stub not understood"), "ENR 2.2", z.name, "STUB NOT DRAWN",
+         around(z.lon - 0.1, z.lat, enr22.MATZ_REACH_KM), key=z.name)
+    enr22.check_centres([z], aerodromes, issues)
+    (i,) = issues.items
+    assert i.item == "Odiham"
+    assert i.effect == "STUB NOT DRAWN; drawn at the published centre: POSITION MAY BE WRONG"
+
+
+def test_a_bad_stub_is_keyed_by_the_matz_name(tmp_path):
+    """The parser's flag and the centre check must be one item: both keyed by name."""
+    from airmap.issues import Issues
+    s = enr22.source().read_text(encoding="utf-8")
+    k = s.find("MATZ Participating Aerodromes")
+    head, table = s[:k], s[k:]
+    row = next(r for r in table.split("<tr")[1:] if "Odiham" in r)
+    bad = row.replace(">093", ">O93", 1)
+    assert bad != row, "stub cell not found"
+    page = tmp_path / "enr22.html"
+    page.write_text(head + table.replace(row, bad), encoding="utf-8")
+    issues = Issues()
+    zones = enr22.parse(page, issues)
+    z = next(z for z in zones if z.name == "Odiham")
+    z.lon += 0.2
+    enr22.check_centres([z], [type("A", (), {"name": "Odiham", "lon": z.lon - 0.2, "lat": z.lat})],
+                        issues)
+    (i,) = [i for i in issues.items if i.item.startswith("Odiham")]
+    assert i.item == "Odiham" and "STUB NOT DRAWN" in i.effect and "POSITION MAY BE WRONG" in i.effect
