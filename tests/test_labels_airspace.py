@@ -149,3 +149,20 @@ def test_along_a_boundary_the_type_alone_is_tried_where_the_full_name_does_not_f
     assert both.candidates and all(c.note == "" for c in both.candidates)       # the full name first
     assert both.extra and all(c.note == "short" for c in both.extra)            # the type alone held back
     assert min(c.cost for c in both.extra) >= kinds.SHORT_COST
+
+
+def test_airspace_on_a_zone_may_be_named_beside_it_where_the_top_is_the_same():
+    """A name over a control zone may also go over a neighbour that stops at the same height,
+    but not over one with another top, nor over a piece that does not reach the zone."""
+    from shapely.geometry import box
+    from airmap.labels import run
+    row = lambda label, type_, lower, upper, g: ({"label": label, "type": type_, "lower_ft": lower,
+                                                  "upper_ft": upper}, g)
+    cas = [row("CTR", "CTR", 0, 3500, box(0, 0, 40, 40)),
+           row("TMA 3500+", "TMA", 3500, 19500, box(0, -80, 100, 40)),
+           row("CTA S", "CTA", 2500, 3500, box(0, -40, 40, 0)),       # beside the zone, same top
+           row("CTA low", "CTA", 1500, 2500, box(40, 0, 60, 40)),     # another top
+           row("CTA far", "CTA", 2500, 3500, box(80, -80, 100, -60))]  # same top, apart
+    (a, seen), = run._stacked_areas(cas, box(-200, -200, 200, 200))
+    assert a["label"] == "TMA 3500+"
+    assert seen.equals(box(0, -40, 40, 40))

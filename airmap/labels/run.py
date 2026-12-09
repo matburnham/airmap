@@ -219,6 +219,35 @@ def _parts(regions, inside):
     return out
 
 
+def _stacked_areas(cas, inside):
+    """Where to name the airspace stacked on a control zone (round 10): [(attrs, area)]. cas:
+    [(attrs, polygon)] of controlled airspace. An airspace that covers INNER_MIN_MM2 of a zone,
+    from the zone's top, is named once, anywhere it lies on airspace with that same top: the zone,
+    or an area beside it that stops at the same height and is less cluttered (organiser,
+    2026-12-09: LTMA 3500+ south of the Farnborough CTR)."""
+    from shapely.ops import unary_union
+    out = []
+    for z, zone in cas:
+        if z["type"] != "CTR" or not z["upper_ft"]:
+            continue
+        top = z["upper_ft"]
+        under = unary_union([g for r, g in cas if r["upper_ft"] == top])
+        for a in {r["label"]: r for r, _ in cas if r["lower_ft"] == top
+                  and r["type"] != "CTR"}.values():
+            above = unary_union([g for r, g in cas if r["label"] == a["label"] and r["lower_ft"] == top])
+            on_zone = above.intersection(zone).intersection(inside)
+            if on_zone.area < kinds.INNER_MIN_MM2:
+                continue
+            wide = above.intersection(under).intersection(inside)
+            # Only the pieces that reach this zone: a name far off would not be read as its.
+            seen = unary_union([p for p in getattr(wide, "geoms", [wide])
+                                if p.geom_type == "Polygon" and p.intersection(on_zone).area > 0])
+            if any(b["label"] == a["label"] and s.equals(seen) for b, s in out):
+                continue          # two zones joined by the same area: one name
+            out.append((a, seen))
+    return out
+
+
 def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
     """Place the airspace names with the other labels. Every part of a region that shows
     FLOOR_MM2 or more of the page needs a name, on an edge or inside it; where the edges give none
@@ -235,18 +264,8 @@ def _airspace(page, scene, aero, labels, fixed, keep=lambda ls: ls):
     edge = keep(kinds.edge_labels(page, lines, get("air.cas.label_every_mm")))
     for lab in edge:
         lab.weights = {**scene.weights(), "airspace": 2.0, "strip": 0.0}
-    # Airspace stacked on a control zone is named inside the zone (round 10): tier 3
-    stacked = []
-    for z, zone in cas:
-        if z["type"] != "CTR" or not z["upper_ft"]:
-            continue
-        for a in {r["label"]: r for r, _ in cas if r["lower_ft"] == z["upper_ft"]
-                  and r["type"] != "CTR"}.values():
-            seen = unary_union([g for r, g in cas if r["label"] == a["label"]
-                                and r["lower_ft"] == z["upper_ft"]]).intersection(zone).intersection(inside)
-            if seen.area < kinds.INNER_MIN_MM2:
-                continue
-            stacked.append(kinds.area_label(page, f"s{len(stacked)}", _cas_attrs(a), seen, 3, "cas_stacked"))
+    stacked = [kinds.area_label(page, f"s{n}", _cas_attrs(a), seen, 3, "cas_stacked")
+               for n, (a, seen) in enumerate(_stacked_areas(cas, inside))]
     zones = kinds.zone_labels(page, page.rows(aero, "airspace", 4326), page.rows(aero, "matz", 4326))
     labels = labels + keep(zones)
     price = lambda ls: solve.price(ls, fixed, scene.map, scene.weights(), page.inside)
