@@ -199,8 +199,8 @@ a difference from the CAA chart. Those marked *settings* are values in
 is `reference/matz_overrides.yaml`. These do not come from your review comments: the AIP
 describes a few MATZs only in free-text remarks (Warton's rectangle, Mildenhall's wider stub),
 which have to be read by a person. If a remark changes, the build warns. What came from your
-comments is now a general rule: coast boundaries and large water names. LTMA stays as a
-single abbreviation, by your choice.
+comments is now a general rule: coast boundaries and large water names. LTMA stays as the one
+airspace abbreviation, by your choice; VRP boxes shorten "RAILWAY STATION" to "RLWY STN".
 
 ## 7. Drawing the chart
 

@@ -16,8 +16,10 @@ OWN_AERODROME_M = 1500.0           # a VRP this near an aerodrome of its name is
 
 
 def wrap(name):
-    return "\n".join(textwrap.wrap(name.upper(), WRAP, break_long_words=False,
-                                   break_on_hyphens=False))
+    """The name as its box prints it: "RAILWAY STATION" shortened (organiser, 2026-12-09)."""
+    text = name.upper().replace("RAILWAY STATION", "RLWY\xa0STN")    # never split in two
+    return "\n".join(textwrap.wrap(text, WRAP, break_long_words=False,
+                                   break_on_hyphens=False)).replace("\xa0", " ")
 
 
 def at_own_aerodrome(name, p, aerodromes):

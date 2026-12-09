@@ -4,11 +4,18 @@ Written 2026-12-06, after the first web map. [PLAN.md](PLAN.md) is the full reco
 
 ## Where we are
 
-- Safety fixes 1 to 9 done; the second, third and fourth fix plans are built (the fourth on 2026-12-08/09: [docs/archive/SAFETY_FIXES_4.md](docs/archive/SAFETY_FIXES_4.md), 10 fixes, after the decision of 2026-12-08 not to check a cycle against the last one: [docs/DECISIONS.md](docs/DECISIONS.md)). **Task B run 5 done (2026-12-09, tag `task-b-5`): nothing serious remains** ([docs/TASK_B_RUN5_FINDINGS.md](docs/TASK_B_RUN5_FINDINGS.md)); it recommends fixing its findings 1 (a MATZ with two problems shows only "STUB NOT DRAWN") and 2 (an empty VRP record is silent) before announcing; the organiser decides. Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 to 12 built, **not yet reviewed** (rounds 10 to 12 are in PLAN 7.5). Phase 4 started: `airmap sheet`.
+- Safety fixes 1 to 9 done; the second, third and fourth fix plans are built (the fourth on 2026-12-08/09: [docs/archive/SAFETY_FIXES_4.md](docs/archive/SAFETY_FIXES_4.md), 10 fixes, after the decision of 2026-12-08 not to check a cycle against the last one: [docs/DECISIONS.md](docs/DECISIONS.md)). **Task B run 5 done (2026-12-09, tag `task-b-5`): nothing serious remains** ([docs/TASK_B_RUN5_FINDINGS.md](docs/TASK_B_RUN5_FINDINGS.md)); its findings 1 and 2, recommended before announcing, are fixed (2026-12-09); 3 and 4 (minor) and some stale claims in its part 4 are left. **Before announcing:** push, redraw the tiles and upload them (the deployed data is probably from before safety fixes 2 to 4). Phases 0–2 done. The first printed Solent sheet had rulers the right size and lined up over the real chart (organiser). Phase 3 rounds 9 to 12 built, **not yet reviewed** (rounds 10 to 12 are in PLAN 7.5). Phase 4 started: `airmap sheet`.
 - Web map: `airmap tiles` and [deploy/](deploy/) (Dokploy compose) built. **Deployed on Dokploy (organiser, 2026-12-06)**; auto-deploy on push is not set up yet. Not reviewed.
-- 393 tests pass (367 at `task-b-4`). QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
+- 398 tests pass. QGIS 4.4.0 (`airmap-toolchain:3`, which adds `pmtiles`). GPL-3.0-or-later.
 - `build/aero/` (rebuilt at `task-b-4`), the Solent and Farnborough sheets, all eight review squares and `build/web/solent/` were redrawn on 2026-12-09 after the fourth fix plan. The originals of what stage A of run 4 replaced are in `build/scratch/review4/prep/aero_old_main/` and `old_derived/`.
 - Commits are local: check `git status -sb` before assuming `origin/main` has them.
+
+## Organiser's review notes (2026-12-09)
+
+1. ~~VRP "RAILWAY STATION" to "RLWY STN"~~ **Done** (`vrp_place.wrap`). The Solent and Farnborough sheets are redrawn; the review squares and tiles are not.
+2. **LTMA A 3500'+ on the Farnborough sheet would be clearer outside the zone it is in (e.g. to the south).** Not done. It sits there because of round 10's rule: airspace stacked on a control zone is named inside the zone (`labels/run.py` `_airspace`, `stacked`: here LTMA 3500+ over the CTR SFC-3500). Proposal: let that name go anywhere the same airspace lies on top of controlled airspace with the same upper limit (the CTR, or the CTA 2500-3500 south of it), and let the clutter cost choose. Awaiting the organiser's go-ahead.
+3. **CTA D 2500'-3500' near Godalming would look better mid-zone than along the edge.** The current PDF already has "FARNBOROUGH CTA D 2500'-3500'" flat, mid-zone, west of Godalming. Ask whether they meant "CTA D 2000'-2500'" (along the edge north of Guildford) or saw an older print.
+4. ~~Generation time on the PDFs~~ **Done**: "Built 2026-12-09 22:10 UTC" on sheets, and in the title of review squares (`sheet.built_at`).
 
 ## Organiser's answers (2026-12-06) and what follows from them
 

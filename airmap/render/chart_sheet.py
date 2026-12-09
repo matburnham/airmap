@@ -220,7 +220,7 @@ def page(sq):
     layout.pageCollection().page(0).setPageSize(
         QgsLayoutSize(PAGE_W, PAGE_H, QgsUnitTypes.LayoutMillimeters))
     CS.add_label(layout, f"{sq['title']}  —  Phase 3 cartography, round {ROUND}  —  "
-                 f"1:250,000, {sq['size_km']} km square", CS.M, CS.M,
+                 f"1:250,000, {sq['size_km']} km square  —  built {_sheet().built_at()}", CS.M, CS.M,
                  PAGE_W - 2 * CS.M, 8, S.text_format(10, bold=True))
     y1 = CS.M + CS.TITLE_H
     xs = [CS.M + i * (size + CS.GAP) for i in range(2)]

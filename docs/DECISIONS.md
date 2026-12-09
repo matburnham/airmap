@@ -6,7 +6,7 @@
 |---|---|
 | Code licence | GPL, version 3 or later ([COPYING](../COPYING)) |
 | Where style lives | One settings file, [settings.yaml](../settings.yaml) (done) |
-| Abbreviations | Only the London TMA, to LTMA |
+| Abbreviations | The London TMA to LTMA (the only airspace one); "RAILWAY STATION" in a VRP name to "RLWY STN" (2026-12-09) |
 | Trust in published data (2026-12-08) | The AIP is regulated and assumed right. The build checks that *we read it correctly* (counts, units, box, another source agreeing, e.g. MATZ centre against its aerodrome within 2 km), not that this cycle equals the last. No new snapshot records of a checked cycle; reasons and the limits it leaves in [SAFETY_FIXES_4.md](archive/SAFETY_FIXES_4.md). Existing records (`airspace_areas.json`, `vrp_positions.json`, `coast_checked.yaml`) kept; whether to keep them is open |
 
 ## Open: making it available to others

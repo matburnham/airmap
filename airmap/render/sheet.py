@@ -8,7 +8,7 @@ Used by `airmap sheet`, after the ground map for the area is built.
 import json
 import re
 import textwrap
-from datetime import date
+from datetime import date, datetime, timezone
 
 from pyproj import Proj
 from shapely.geometry import box
@@ -91,6 +91,11 @@ def check_build_is_current(built, fetched):
         raise StaleBuild(f"the aeronautical build is from {built['nats_aip'].get('effective')}, "
                          f"the data fetched is {fetched['nats_aip'].get('effective')} "
                          f"(differs: {', '.join(sorted(set(differ)))}): run bin/airmap aero-build")
+
+
+def built_at():
+    """When a PDF was made, for its face: two prints of one day can be told apart."""
+    return f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC"
 
 
 def data_dates():
@@ -324,7 +329,7 @@ def layout_page(project, crs, area, layers, paper, portrait, extra=(), room=0):
     scale_check(layout, sx, top)
     notes = " ".join([
         dates,
-        f"Built {date.today()}. True north up; magnetic variation not shown; meridian "
+        f"Built {built_at()}. True north up; magnetic variation not shown; meridian "
         f"convergence up to {max_convergence(area):.1f}° at the edges. Heights in feet. "
         "Obstacles below 328 ft AGL may not be shown; cable spans are inferred.",
         NOT_DEPICTED,
