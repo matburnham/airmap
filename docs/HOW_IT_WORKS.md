@@ -17,7 +17,7 @@ record of requirements and decisions; this page is the overview.
 
 | Missing | Note |
 |---|---|
-| A safety review that finds nothing serious | Four runs done; the fifth fix plan is [SAFETY_FIXES_4.md](SAFETY_FIXES_4.md). The deployed web map shows airspace: do not announce it yet |
+| A safety review that finds nothing serious | Four runs done and the fourth fix plan built ([SAFETY_FIXES_4.md](archive/SAFETY_FIXES_4.md)); the fifth run ([TASK_B_RUN5.md](TASK_B_RUN5.md)) is next. The deployed web map shows airspace: do not announce it yet |
 | Review by the organiser of the label placer and the full sheets | Built, partly looked at |
 | Printed check | The 100 mm lines were the right size on the first Solent sheet; later sheets not re-measured |
 | National web map | `airmap tiles` covers one region ([deploy/README.md](../deploy/README.md)) |
@@ -118,7 +118,7 @@ printing: a sheet can now be made with an item missing or the wrong shape.**
 | A height above ground | Printed as "700' AGL" |
 | A MATZ centre | Compared with the aerodrome of the same name, from another source: over 2 km apart is warned "POSITION MAY BE WRONG" (on 2026-11-26 the furthest is Leuchars, 1.5 km; a centre wrong by under 2 km passes). A MATZ with no aerodrome of its name is warned "centre not checked". Nothing else checks it |
 | A VRP position | Compared with its aerodrome (over 60 km is warned) and with `reference/vrp_positions.json` (over 100 m from the position recorded for that name is warned). A VRP whose name is not in that file is checked only against its aerodrome, so a new VRP wrong by under 60 km passes |
-| An obstacle of 1,077 ft or more written in metres | **Passes.** The unit checks catch a bulk fault and a single height under 328 ft, but a tall mast written in metres (five on 2026-11-26) prints at about 30% of its height with no warning. Not checked on purpose: the AIP is regulated data and comparing with an earlier cycle would warn on every real change ([SAFETY_FIXES_4.md](SAFETY_FIXES_4.md)) |
+| An obstacle of 1,077 ft or more written in metres | **Passes.** The unit checks catch a bulk fault and a single height under 328 ft, but a tall mast written in metres (five on 2026-11-26) prints at about 30% of its height with no warning. Not checked on purpose: the AIP is regulated data and comparing with an earlier cycle would warn on every real change ([SAFETY_FIXES_4.md](archive/SAFETY_FIXES_4.md)) |
 
 It still **stops** when a whole source is unusable: a missing file or failed download check; a source
 that parses to nothing, or to under half the count found on 2026-11-26 (a changed namespace or format);

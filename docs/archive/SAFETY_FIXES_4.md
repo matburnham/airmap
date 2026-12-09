@@ -5,9 +5,9 @@ published data"); not built. Fixes 3 and 5 are dropped and fix 4 is changed; the
 
 **Where the findings are.**
 
-- The Opus second pass: [TASK_B_RUN4_FINDINGS_OPUS.md](TASK_B_RUN4_FINDINGS_OPUS.md). "Finding N"
+- The Opus second pass: [TASK_B_RUN4_FINDINGS_OPUS.md](../TASK_B_RUN4_FINDINGS_OPUS.md). "Finding N"
   below means one of these.
-- The Sonnet pass: [TASK_B_RUN4_FINDINGS.md](TASK_B_RUN4_FINDINGS.md). "Sonnet N" below means one
+- The Sonnet pass: [TASK_B_RUN4_FINDINGS.md](../TASK_B_RUN4_FINDINGS.md). "Sonnet N" below means one
   of these.
 
 **What each fix gives.** What is wrong, what to change, the cautious behaviour, the tests and how
@@ -58,7 +58,7 @@ them fail loudly if missing, so they cannot be off silently.
 **Read first:**
 
 - PLAN.md 2.4, 5.6 and 7.5 (from "Safety fixes" on), and docs/HOW_IT_WORKS.md section 4.
-- [docs/archive/SAFETY_FIXES_3.md](archive/SAFETY_FIXES_3.md). Its "Before you start" rules all
+- [docs/archive/SAFETY_FIXES_3.md](SAFETY_FIXES_3.md). Its "Before you start" rules all
   still hold: warn, do not stop, for an item; never silently; a whole source that cannot be used
   stops; one commit per fix, staging only its files; documentation changed in the same commit as
   the code that makes it true or untrue.
